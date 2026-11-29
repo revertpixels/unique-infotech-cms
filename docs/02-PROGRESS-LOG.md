@@ -53,8 +53,9 @@
 - **Missing Table Title Bars & Youth Edit/Cancel Fix (`public/pages/school-admissions.html`, `public/pages/school-break.html`, `public/css/pages/school-break.css`, `public/js/pages/school-break.page.js`, `public/js/pages/admissions.page.js`)**:
   - Added `.lp-card-head` headers (`All students` / `#adm-count`, `All breaks` / `#skb-count`) and moved `#adm-foot` / `#skb-foot` outside horizontal scroll wrappers.
   - Preserved `sessionSel`, `batchSel`, and existing student docs during Youth `#/students` edit mode, guarded closed/switched forms across async doc reads, and called `refreshForm()` after `saved = snapshot()` so unmodified edit cancels close immediately without a false unsaved-changes prompt.
-- **Version Bump & Reports**:
-  - Bumped `APP_VERSION` / `?v=` to `1.8.204` (`367` replacements across `56` files; `60` files changed vs `b2aeda1`), added `docs/reports/v1.8.204-report.md` and `docs/reports/v1.8.204-changes.txt`. **Not deployed yet** (awaiting user approval; next deploy requires `firestore:indexes` -> wait `READY` -> `firestore:rules` -> `hosting`).
+- **Version Bump, Deploy & Reports**:
+  - Bumped `APP_VERSION` / `?v=` to `1.8.204` (`367` replacements across `56` files; `60` files changed vs `b2aeda1`), added `docs/reports/v1.8.204-report.md` and `docs/reports/v1.8.204-changes.txt`.
+  - Deployed `v1.8.199`–`v1.8.204` to `unique-infotech-cms`: `firestore:indexes` (waited until all `34/34` operations `Done = YES` and `33/33` composite indexes + `1` field override `READY`), `firestore:rules`, and `hosting` (`https://unique-infotech-cms.web.app`, `186` files, `65` uploaded). Live Chrome confirmation blocked (`DevToolsActivePort` missing on local Chrome profile).
 
 **Why:**
 - Replace per-page numbered pagers with one predictable 10-row Jump-to bar on high-volume Youth & Kids tables, allow continuous scanning of low-count master setup tables (`Branches`, `Courses/Levels`, `Sessions`), align Kids `Students` & `Break Management` table card headers with Youth Centre, and keep table pagination page intact on post-edit/payment updates.

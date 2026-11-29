@@ -9,41 +9,44 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, deleteField, writeBatch, deleteDoc, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.202';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.202';
-import { buildStats, buildToolbar, renderPager, PAGE_SIZE } from '../components/list-page.js?v=1.8.202';
-import { createSelect } from '../components/ui-select.js?v=1.8.202';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.202';
-import { openMenu } from '../components/ui-menu.js?v=1.8.202';
-import { openPopup } from '../components/modal.js?v=1.8.202';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.202';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.202';
+import { showToast } from '../components/toast.js?v=1.8.203';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.203';
+import { buildStats, buildToolbar, renderPager, PAGE_SIZE } from '../components/list-page.js?v=1.8.203';
+import { createSelect } from '../components/ui-select.js?v=1.8.203';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.203';
+import { openMenu } from '../components/ui-menu.js?v=1.8.203';
+import { openPopup } from '../components/modal.js?v=1.8.203';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.203';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.203';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.202';
-import { formatINR, formatDateIN, initials } from '../utils/formatter.js?v=1.8.202';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.202';
-import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.202';
-import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.202';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.202';
-import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.202';
+} from '../utils/dom-scroll.js?v=1.8.203';
+import { formatINR, formatDateIN, initials } from '../utils/formatter.js?v=1.8.203';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.203';
+import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.203';
+import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.203';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.203';
+import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.203';
 import {
   formatBreakStatusText,
   isBreakOverdueReturn,
+  computeKidsStudentDues,
+  getKidsLateFineConfig,
+  formatDayOrdinal,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.202';
+} from '../utils/school-billing.js?v=1.8.203';
 import {
   createBillingStartSelector,
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.202';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.202';
-import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.202';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
+} from '../utils/school-break-modals.js?v=1.8.203';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.203';
+import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.203';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -53,7 +56,7 @@ import {
   syncKidsDatasetDelta,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.202';
+} from '../services/report.service.js?v=1.8.203';
 
 const COL = 'students';
 const GENDERS = [
@@ -123,7 +126,7 @@ export async function mount({ container, profile, ctx }) {
   if (!isSuper) { addBtn.hidden = true; }
 
   // ---------- list / filter state (declared first, before any use) ----------
-  let students = [], levels = [], batches = [], coursesById = {};
+  let students = [], datasetBills = [], datasetBreaks = [], levels = [], batches = [], coursesById = {};
   let page = 1;
   let admDateFilter = 'all';   // 'all'|'today'|'last7'|'thismonth'|'lastmonth'|'last3months'|'thisyear'|'custom'
   let admDateFrom = '', admDateTo = '';
@@ -362,6 +365,8 @@ export async function mount({ container, profile, ctx }) {
   function applyLoadedData(meta, dataset) {
     const scoped = scopeReferenceDataByCtx(meta || {}, 'school');
     students = (dataset?.studentsList || []).slice();
+    datasetBills = (dataset?.bills || []).slice();
+    datasetBreaks = (dataset?.breaks || []).slice();
     levels = (scoped.coursesList || []).filter((c) => (c.status || 'active') === 'active');
     coursesById = {};
     levels.forEach((c) => { coursesById[c.id] = c; });
@@ -414,14 +419,35 @@ export async function mount({ container, profile, ctx }) {
     }
   }
 
-  const onMutated = () => { if (alive) load({ forceRefresh: false }); };
+  const onMutated = (ev) => {
+    if (!alive) return;
+    const reason = String(ev?.detail?.reason || '');
+    if (reason.startsWith('youth') || reason === 'payment:record') return;
+    load({ forceRefresh: false });
+  };
+  const onKidsPatched = () => {
+    if (!alive) return;
+    const cachedMeta = getCachedReferenceData(profile);
+    const cachedDs = getCachedKidsDataset();
+    if (cachedMeta && cachedDs) applyLoadedData(cachedMeta, cachedDs);
+  };
+  const onOrgUpdated = () => {
+    if (!alive) return;
+    const winEl = $('adm-monthly-window');
+    if (winEl) winEl.textContent = '1st–' + formatDayOrdinal(getKidsLateFineConfig().dueDay);
+    render();
+  };
   window.addEventListener('uic:data-mutated', onMutated);
   window.addEventListener('uic:meta-mutated', onMutated);
+  window.addEventListener('uic:kids-cache-patched', onKidsPatched);
+  window.addEventListener('uic:org-updated', onOrgUpdated);
   cleanupPage = () => {
     closeReasonMenu();
     alive = false;
     window.removeEventListener('uic:data-mutated', onMutated);
     window.removeEventListener('uic:meta-mutated', onMutated);
+    window.removeEventListener('uic:kids-cache-patched', onKidsPatched);
+    window.removeEventListener('uic:org-updated', onOrgUpdated);
     DOC_KEYS.forEach((k) => uploadVersions[k]++);
   };
 
@@ -593,8 +619,17 @@ export async function mount({ container, profile, ctx }) {
       const start = (page - 1) * pageSize;
       const pageList = list.slice(start, start + pageSize);
 
+      const todayStr = localToday();
       pageList.forEach((s) => {
         const c = courseOf(s.courseId);
+        const stLower = String(s.status || 'active').toLowerCase();
+        const showFeeSub = stLower === 'active' || stLower === 'break';
+        const duesInfo = showFeeSub ? computeKidsStudentDues(s, datasetBills, datasetBreaks, todayStr) : { totalDue: 0 };
+        const feeSubHtml = showFeeSub
+          ? (duesInfo.totalDue > 0
+            ? '<span class="adm-sub adm-fee-sub has-due">Due ' + formatINR(duesInfo.totalDue) + '</span>'
+            : '<span class="adm-sub adm-fee-sub is-clear">No dues</span>')
+          : '';
         const tr = document.createElement('tr');
         tr.innerHTML =
           '<td>' + (s.studentId || '-') + '</td>' +
@@ -608,7 +643,7 @@ export async function mount({ container, profile, ctx }) {
           '<span class="adm-sub">' + (s.batchName || '-') + '</span>' +
           '</td>' +
           '<td class="hide-sm">' + formatDateIN(s.admissionDate) + '</td>' +
-          '<td class="hide-md">' + statusPill(s.status || 'active', s) + '</td>';
+          '<td class="hide-md">' + statusPill(s.status || 'active', s) + feeSubHtml + '</td>';
         const tdAct = mk('td', 'adm-actions');
         const kebab = mk('button', 'ui-kebab');
         kebab.type = 'button';
@@ -928,8 +963,11 @@ export async function mount({ container, profile, ctx }) {
       }
     } catch (_) { /* non-fatal */ }
 
-    const bills = await billsFor(s);
-    const dues = dueOf(bills);
+    const [stBills, stBreaks] = await Promise.all([
+      billsFor(s),
+      queryByStudent('breaks', s).catch(() => [])
+    ]);
+    const dues = computeKidsStudentDues(s, stBills, stBreaks).totalDue;
     const feePaid = s.actualAmountReceived ?? s.admissionFee ?? 0;
 
     // 1. Academic & Batch Section
@@ -1470,6 +1508,8 @@ export async function mount({ container, profile, ctx }) {
       feeDue.textContent = formatINR(due);
     }
     monthlyFeeEl.textContent = c ? formatINR(editId ? Number(editRow.monthlyFee ?? monthly) : monthly) : '—';
+    const winEl = $('adm-monthly-window');
+    if (winEl) winEl.textContent = '1st–' + formatDayOrdinal(getKidsLateFineConfig().dueDay);
     if (billingStartSel && !hydrating) {
       const admDateVal = $('adm-admissionDate').value || localToday();
       const feeNum = editId ? Number(editRow.monthlyFee ?? monthly) : monthly;

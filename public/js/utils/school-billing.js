@@ -11,11 +11,11 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, writeBatch, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.202';
-import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.202';
-import { firstMonthlyMonth } from './school-receipt.js?v=1.8.202';
-import { fineFor } from './session-rules.js?v=1.8.202';
-import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.202';
+import { showToast } from '../components/toast.js?v=1.8.203';
+import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.203';
+import { firstMonthlyMonth } from './school-receipt.js?v=1.8.203';
+import { fineFor } from './session-rules.js?v=1.8.203';
+import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.203';
 
 const BILLS_COL = 'bills';
 const PAYMENTS_COL = 'payments';
@@ -23,9 +23,39 @@ const WAIVERS_COL = 'waivers';
 const BREAKS_COL = 'breaks';
 const ENROLMENTS_COL = 'enrolments';
 const STUDENTS_COL = 'students';
-const LATE_FEE_PER_DAY = 1; // Rs 1 per day, organisation-level setting
+export const DEFAULT_KIDS_LATE_FINE_PER_DAY = 1;
+export const DEFAULT_KIDS_DUE_DAY = 10;
 
 function rupees(n) { return Math.round(Number(n || 0) * 100) / 100; }
+
+export function getKidsLateFineConfig(orgConfig = null) {
+  const src = orgConfig || (typeof window !== 'undefined' && window.APP_CACHE && window.APP_CACHE.org) || {};
+  const rawRate = src.kidsLateFinePerDay;
+  const parsedRate = (rawRate === '' || rawRate == null) ? DEFAULT_KIDS_LATE_FINE_PER_DAY : Number(rawRate);
+  const lateFinePerDay = (Number.isFinite(parsedRate) && parsedRate >= 0) ? rupees(parsedRate) : DEFAULT_KIDS_LATE_FINE_PER_DAY;
+  const rawDay = src.kidsDueDay;
+  const parsedDay = (rawDay === '' || rawDay == null) ? DEFAULT_KIDS_DUE_DAY : parseInt(rawDay, 10);
+  const dueDay = (Number.isInteger(parsedDay) && parsedDay >= 1 && parsedDay <= 28) ? parsedDay : DEFAULT_KIDS_DUE_DAY;
+  return { lateFinePerDay, dueDay };
+}
+
+export function formatDayOrdinal(day) {
+  const d = parseInt(day, 10) || DEFAULT_KIDS_DUE_DAY;
+  const mod100 = d % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${d}th`;
+  switch (d % 10) {
+    case 1: return `${d}st`;
+    case 2: return `${d}nd`;
+    case 3: return `${d}rd`;
+    default: return `${d}th`;
+  }
+}
+
+export function formatKidsLateFineRuleText(orgConfig = null) {
+  const { lateFinePerDay, dueDay } = getKidsLateFineConfig(orgConfig);
+  const rateStr = Number.isInteger(lateFinePerDay) ? String(lateFinePerDay) : lateFinePerDay.toFixed(2);
+  return `Late fine ₹${rateStr}/day after the ${formatDayOrdinal(dueDay)}`;
+}
 
 // ---------- calendar YYYY-MM helpers ----------
 
@@ -117,6 +147,123 @@ export function isBreakOverdueReturn(record, asOfDate) {
   return curYM > endYM;
 }
 
+export function isOngoingBreakRecord(br) {
+  if (!br) return false;
+  const st = String(br.status || '').toLowerCase().trim();
+  return (st === 'active' || st === 'approved') && !br.actualReturnDate && !br.actualReturnMonth;
+}
+
+function isBreakRejoinedInMonth(br, curYM) {
+  if (!br || !curYM) return false;
+  if (isOngoingBreakRecord(br) || String(br.status || '').toLowerCase() !== 'completed') return false;
+  const retM = String(br.actualReturnMonth || '').slice(0, 7);
+  const resM = String(br.resumedAtISO || '').slice(0, 7);
+  return retM === curYM || resM === curYM;
+}
+
+// Single source of truth for Unique Kids breaks across Break Management and Dashboard.
+// Filters strictly to non-deleted `ctx === 'school'` students and deduplicates synthetic fallbacks.
+export function normalizeKidsBreaks({ students = [], breaks = [], asOfDate } = {}) {
+  const today = String(asOfDate || localToday()).slice(0, 10);
+  const eligibleStudents = (students || []).filter((s) =>
+    s && (!s.ctx || s.ctx === 'school') && String(s.status || 'active').toLowerCase() !== 'deleted'
+  );
+  const byDocId = new Map();
+  const byCode = new Map();
+  eligibleStudents.forEach((s) => {
+    if (s.id) byDocId.set(s.id, s);
+    if (s.studentId) byCode.set(String(s.studentId), s);
+  });
+
+  const seenIds = new Set();
+  const hasActiveStudentDocId = new Set();
+  const normalized = [];
+
+  for (const raw of (breaks || [])) {
+    if (!raw || (raw.ctx && raw.ctx !== 'school')) continue;
+    if (raw.id && seenIds.has(raw.id)) continue;
+    const stu = byDocId.get(raw.studentId)
+      || (raw.studentCode ? byCode.get(String(raw.studentCode)) : null)
+      || (raw.studentId ? byCode.get(String(raw.studentId)) : null)
+      || null;
+    if (!stu) continue; // exclude orphan or deleted-student break records
+
+    if (raw.id) seenIds.add(raw.id);
+    const stuSt = String(stu.status || 'active').toLowerCase();
+    const stuPermanentlyClosed = ['ended', 'completed', 'dropped'].includes(stuSt);
+    let rec = { ...raw, _student: stu };
+    if (isOngoingBreakRecord(rec) && stuPermanentlyClosed) {
+      rec = { ...rec, status: 'completed' };
+    }
+    if (isOngoingBreakRecord(rec)) {
+      if (hasActiveStudentDocId.has(stu.id)) continue;
+      hasActiveStudentDocId.add(stu.id);
+    }
+    rec._isOngoing = isOngoingBreakRecord(rec);
+    rec._isOverdue = rec._isOngoing && isBreakOverdueReturn(rec, today);
+    normalized.push(rec);
+  }
+
+  for (const stu of eligibleStudents) {
+    if (String(stu.status || 'active').toLowerCase() === 'break' && !hasActiveStudentDocId.has(stu.id)) {
+      hasActiveStudentDocId.add(stu.id);
+      const syn = {
+        id: 'legacy-' + stu.id,
+        ctx: 'school',
+        studentId: stu.id,
+        studentCode: stu.studentId || '',
+        studentName: stu.name || '',
+        startMonth: stu.breakFrom || '',
+        endMonth: stu.breakTo || '',
+        plannedEndMonth: stu.breakTo || '',
+        reason: stu.breakReason || 'Student break',
+        status: 'active',
+        startedBy: stu.breakStartedBy || '',
+        _synthetic: true,
+        _student: stu,
+        _isOngoing: true,
+        _isOverdue: false
+      };
+      syn._isOverdue = isBreakOverdueReturn(syn, today);
+      normalized.push(syn);
+    }
+  }
+
+  normalized.sort((a, b) => {
+    const ao = a._isOngoing ? 0 : 1;
+    const bo = b._isOngoing ? 0 : 1;
+    if (ao !== bo) return ao - bo;
+    return String(b.startMonth || '').localeCompare(String(a.startMonth || ''));
+  });
+  return normalized;
+}
+
+export function summarizeKidsBreaks({ students = [], breaks = [], asOfDate } = {}) {
+  const today = String(asOfDate || localToday()).slice(0, 10);
+  const curYM = today.slice(0, 7);
+  const normalizedBreaks = normalizeKidsBreaks({ students, breaks, asOfDate: today });
+  const ongoingBreaks = normalizedBreaks.filter((b) => b._isOngoing);
+  const overdueBreaks = ongoingBreaks.filter((b) => b._isOverdue);
+  const withinPeriodBreaks = ongoingBreaks.filter((b) => !b._isOverdue);
+  const completedBreaks = normalizedBreaks.filter((b) => !b._isOngoing && String(b.status || '').toLowerCase() === 'completed');
+  const rejoinedThisMonthBreaks = completedBreaks.filter((b) => isBreakRejoinedInMonth(b, curYM));
+  return {
+    asOfDate: today,
+    normalizedBreaks,
+    ongoingBreaks,
+    withinPeriodBreaks,
+    overdueBreaks,
+    completedBreaks,
+    rejoinedThisMonthBreaks,
+    onBreakCount: ongoingBreaks.length,
+    notRejoinedCount: overdueBreaks.length,
+    withinPeriodCount: withinPeriodBreaks.length,
+    completedCount: completedBreaks.length,
+    rejoinedThisMonthCount: rejoinedThisMonthBreaks.length,
+    totalCount: normalizedBreaks.length
+  };
+}
+
 // Allowed options and default for "First monthly billing month" dropdown (Kids Admissions & Upgrades):
 // - Only TWO options are allowed: next month (+1) or month after next (+2) from anchor date.
 // - Full / Difference payment -> default is month after next (+2 months; gap month in between).
@@ -150,9 +297,11 @@ export function monthIsOpen(monthISO) {
   return monthSeq(monthISO) <= monthSeq(today);
 }
 
-// Due date for a month: YYYY-MM-10
-export function dueDateForMonth(monthISO) {
-  return monthISO + '-10';
+// Due date for a month: YYYY-MM-<dueDay> (configured dynamically in org settings, default 10th)
+export function dueDateForMonth(monthISO, orgConfig = null) {
+  if (!monthISO) return '';
+  const { dueDay } = getKidsLateFineConfig(orgConfig);
+  return `${String(monthISO).slice(0, 7)}-${String(dueDay).padStart(2, '0')}`;
 }
 
 function fmtMonthLabel(monthISO) {
@@ -164,11 +313,11 @@ function fmtMonthLabel(monthISO) {
 }
 
 // Days late for a given month (as of asOfDate or today in org timezone).
-// 0 = on or before the 10th of the billing month; Rs 1/day after the 10th.
-export function daysLate(monthISO, asOfDate) {
+// 0 = on or before the configured due day; 1+ = calendar days after due day.
+export function daysLate(monthISO, asOfDate, orgConfig = null) {
   if (!monthISO) return 0;
   const today = asOfDate || localToday();
-  const due = dueDateForMonth(monthISO);
+  const due = dueDateForMonth(monthISO, orgConfig);
   return fineFor(due, today);
 }
 
@@ -219,12 +368,14 @@ export async function generateStudentBills(tx, {
 }
 
 // Compute late fee for an unpaid or partial bill as of today (0 for paid/stopped/break-waived).
-export function computeLateFee(bill, asOfDate) {
+export function computeLateFee(bill, asOfDate, orgConfig = null) {
   if (!bill) return 0;
   const st = String(bill.status || 'unpaid').toLowerCase();
   if (st !== 'unpaid' && st !== 'partial') return 0;
-  const dl = daysLate(bill.month, asOfDate);
-  return dl > 0 ? dl * LATE_FEE_PER_DAY : 0;
+  const { lateFinePerDay } = getKidsLateFineConfig(orgConfig);
+  if (lateFinePerDay <= 0) return 0;
+  const dl = daysLate(bill.month, asOfDate, orgConfig);
+  return dl > 0 ? rupees(dl * lateFinePerDay) : 0;
 }
 
 // ---------- payment recording ----------
@@ -774,7 +925,7 @@ export function computeKidsStudentDues(student, bills = [], breaks = [], asOfDat
     const paid = rupees(b.paidAmount || 0);
     const waived = rupees(b.waivedAmount || 0);
     const rem = Math.max(0, rupees(fee - paid - waived));
-    const lf = daysLate(b.month, today);
+    const lf = computeLateFee(b, today);
     if (rem <= 0 && lf <= 0) continue;
     baseDue = rupees(baseDue + rem);
     lateFeeDue = rupees(lateFeeDue + lf);
@@ -1583,7 +1734,7 @@ export async function upgradeKidsPackage({
   };
 }
 
-export function evaluateKidsPendingBills({ students = [], bills = [], breaks = [], asOfDate } = {}) {
+export function evaluateKidsPendingBills({ students = [], bills = [], breaks = [], asOfDate, orgConfig = null } = {}) {
   const today = asOfDate || localToday();
   const currentMonth = today.slice(0, 7);
   const byDocId = new Map();
@@ -1607,13 +1758,13 @@ export function evaluateKidsPendingBills({ students = [], bills = [], breaks = [
     const breakSet = breakMap.get(student.id) || breakMap.get(student.studentId);
     if (breakSet && breakSet.has(bill.month)) continue;
 
-    const dueDate = bill.dueDate || dueDateForMonth(bill.month);
+    const dueDate = dueDateForMonth(bill.month, orgConfig);
     const feeTotal = rupees(bill.monthlyFee || 0);
     const paidAmt = rupees(bill.paidAmount || 0);
     const waivedAmt = rupees(bill.waivedAmount || 0);
     const baseRemaining = Math.max(0, rupees(feeTotal - paidAmt - waivedAmt));
-    const dl = daysLate(bill.month, today);
-    const lf = dl > 0 ? dl * LATE_FEE_PER_DAY : 0;
+    const dl = daysLate(bill.month, today, orgConfig);
+    const lf = computeLateFee(bill, today, orgConfig);
 
     if (baseRemaining <= 0 && lf <= 0) continue;
 

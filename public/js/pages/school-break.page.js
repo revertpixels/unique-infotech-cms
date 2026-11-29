@@ -2,22 +2,24 @@
 // Whole-month planned breaks, searchable "+ Start break", Extend break (future months only),
 // Resume / Rejoin, tabs, month & status filters, Print/CSV export, and shared dataset caching.
 
-import { showToast } from '../components/toast.js?v=1.8.202';
-import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.202';
-import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.202';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.202';
+import { showToast } from '../components/toast.js?v=1.8.203';
+import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.203';
+import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.203';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.203';
 import {
   ymRange,
   formatBreakPeriod,
   formatShortMonthYear,
-  isBreakOverdueReturn
-} from '../utils/school-billing.js?v=1.8.202';
+  isBreakOverdueReturn,
+  isOngoingBreakRecord,
+  summarizeKidsBreaks
+} from '../utils/school-billing.js?v=1.8.203';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsExtendBreakModal
-} from '../utils/school-break-modals.js?v=1.8.202';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.202';
+} from '../utils/school-break-modals.js?v=1.8.203';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.203';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -28,7 +30,7 @@ import {
   scheduleDelayedSkeleton,
   downloadCsv,
   openPrintSheet
-} from '../services/report.service.js?v=1.8.202';
+} from '../services/report.service.js?v=1.8.203';
 
 let cleanupPage = null;
 export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }
@@ -137,21 +139,17 @@ export async function mount({ container, profile, ctx }) {
     ? hashParams.get('filter')
     : 'all';
 
-  // ---------- tabs & status sync ----------
-  let activeTab = initialFilter;
-  const tabButtons = {
-    active: $('skb-tab-active'),
-    overdue: $('skb-tab-overdue'),
-    completed: $('skb-tab-completed'),
-    all: $('skb-tab-all')
-  };
+  // ---------- status & KPI filter sync ----------
+  let activeStatusFilter = initialFilter;
 
-  function syncTabButtons(val) {
-    Object.entries(tabButtons).forEach(([key, btn]) => {
-      if (!btn) return;
-      const isAct = key === val;
-      btn.classList.toggle('is-active', isAct);
-      btn.setAttribute('aria-selected', String(isAct));
+  function syncStatCardActiveState(val) {
+    const host = $('skb-stats');
+    if (!host) return;
+    const cardTabMap = ['active', 'overdue', 'completed', 'all'];
+    host.querySelectorAll('.lp-stat').forEach((card, idx) => {
+      const matches = (cardTabMap[idx] || 'all') === val;
+      card.classList.toggle('is-active', matches);
+      card.setAttribute('aria-pressed', matches ? 'true' : 'false');
     });
   }
 
@@ -164,10 +162,10 @@ export async function mount({ container, profile, ctx }) {
     },
     {
       id: 'status', label: 'Status', options: [
-        { value: 'all', label: 'All breaks' },
         { value: 'active', label: 'On break' },
-        { value: 'overdue', label: 'Break ended - not rejoined' },
-        { value: 'completed', label: 'Rejoined (history)' }
+        { value: 'overdue', label: 'Not rejoined' },
+        { value: 'completed', label: 'Rejoined' },
+        { value: 'all', label: 'All' }
       ]
     }
   ];
@@ -176,30 +174,16 @@ export async function mount({ container, profile, ctx }) {
     filters: tbFilters,
     onChange: (state) => {
       const nextSt = state?.status || 'all';
-      if (nextSt !== activeTab) {
-        activeTab = nextSt;
-        syncTabButtons(activeTab);
-      }
+      activeStatusFilter = nextSt;
+      syncStatCardActiveState(nextSt);
       page = 1;
       render();
     },
     onRefresh: () => load({ forceRefresh: true })
   });
   tb.setFilterValue('status', initialFilter);
-  syncTabButtons(activeTab);
   const tbHost = $('skb-toolbar');
   if (tbHost) { tbHost.innerHTML = ''; tb.el.classList.add('skb-toolbar-row'); tbHost.appendChild(tb.el); }
-
-  Object.entries(tabButtons).forEach(([key, btn]) => {
-    if (!btn) return;
-    btn.addEventListener('click', () => {
-      activeTab = key;
-      syncTabButtons(key);
-      tb.setFilterValue('status', key);
-      page = 1;
-      render();
-    });
-  });
 
   // ---------- stats (On break, Not rejoined, Rejoined this month, Total records) ----------
   const stats = buildStats([
@@ -213,17 +197,27 @@ export async function mount({ container, profile, ctx }) {
     statsHost.appendChild(stats.el);
     const statCards = stats.el.querySelectorAll('.lp-stat');
     const cardTabMap = ['active', 'overdue', 'completed', 'all'];
+    const applyCardFilter = (idx) => {
+      const t = cardTabMap[idx] || 'all';
+      activeStatusFilter = t;
+      tb.setFilterValue('status', t);
+      syncStatCardActiveState(t);
+      page = 1;
+      render();
+    };
     statCards.forEach((card, idx) => {
       card.classList.add('clickable');
-      card.addEventListener('click', () => {
-        const t = cardTabMap[idx] || 'all';
-        activeTab = t;
-        syncTabButtons(t);
-        tb.setFilterValue('status', t);
-        page = 1;
-        render();
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.addEventListener('click', () => applyCardFilter(idx));
+      card.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          applyCardFilter(idx);
+        }
       });
     });
+    syncStatCardActiveState(initialFilter);
   }
 
   // ---------- state ----------
@@ -260,42 +254,12 @@ export async function mount({ container, profile, ctx }) {
   function applyDataset(dataset, meta = null) {
     if (meta) cachedMeta = meta;
     students = (dataset?.studentsList || []).filter((s) => s.status !== 'deleted');
-    const rawBreaks = (dataset?.breaks || []).map((b) => ({ ...b }));
-
-    // Include any student marked status='break' without a break doc (legacy fallback)
-    const hasActiveBreakDoc = new Set();
-    rawBreaks.forEach((b) => {
-      if (isOngoingBreak(b)) {
-        if (b.studentId) hasActiveBreakDoc.add(b.studentId);
-        if (b.studentCode) hasActiveBreakDoc.add(b.studentCode);
-      }
+    const summary = summarizeKidsBreaks({
+      students,
+      breaks: dataset?.breaks || [],
+      asOfDate: localToday()
     });
-    students.forEach((s) => {
-      if ((s.status || '').toLowerCase() === 'break' && !hasActiveBreakDoc.has(s.id) && !hasActiveBreakDoc.has(s.studentId)) {
-        rawBreaks.push({
-          id: 'legacy-' + s.id,
-          ctx: 'school',
-          studentId: s.id,
-          studentCode: s.studentId || '',
-          studentName: s.name || '',
-          startMonth: s.breakFrom || '',
-          endMonth: s.breakTo || '',
-          plannedEndMonth: s.breakTo || '',
-          reason: s.breakReason || 'Student break',
-          status: 'active',
-          startedBy: s.breakStartedBy || '',
-          _synthetic: true
-        });
-      }
-    });
-
-    rawBreaks.sort((a, b) => {
-      const ao = isOngoingBreak(a) ? 0 : 1;
-      const bo = isOngoingBreak(b) ? 0 : 1;
-      if (ao !== bo) return ao - bo;
-      return String(b.startMonth || '').localeCompare(String(a.startMonth || ''));
-    });
-    breaks = rawBreaks;
+    breaks = summary.normalizedBreaks;
 
     // Populate Month filter with every covered break month
     const monthSet = new Set();
@@ -359,7 +323,7 @@ export async function mount({ container, profile, ctx }) {
 
   function getFilteredList(today) {
     const f = tb.state || {};
-    const statusFilter = f.status || activeTab || 'all';
+    const statusFilter = f.status || activeStatusFilter || 'all';
     const monthFilter = f.month || 'all';
     const q = (f.q || '').toLowerCase().trim();
 
@@ -397,22 +361,20 @@ export async function mount({ container, profile, ctx }) {
     loadErrorEl.hidden = true;
 
     const today = localToday();
-    const curYM = today.slice(0, 7);
-    const ongoingList = breaks.filter((b) => isOngoingBreak(b));
-    const overdueList = ongoingList.filter((b) => isBreakOverdueReturn(b, today));
-    const completedList = breaks.filter((b) => !isOngoingBreak(b) && String(b.status || '').toLowerCase() === 'completed');
-    const rejoinedThisMonthList = breaks.filter((b) => isRejoinedThisMonth(b, curYM));
+    const summary = summarizeKidsBreaks({ students, breaks, asOfDate: today });
+    breaks = summary.normalizedBreaks;
 
-    stats.update(0, ongoingList.length, overdueList.length ? `${overdueList.length} ended - not rejoined` : 'Currently paused');
-    stats.update(1, overdueList.length);
-    stats.update(2, rejoinedThisMonthList.length, `Total history: ${completedList.length}`);
-    stats.update(3, breaks.length);
+    stats.update(
+      0,
+      summary.onBreakCount,
+      summary.notRejoinedCount ? `${summary.notRejoinedCount} ended - not rejoined` : 'Currently paused'
+    );
+    stats.update(1, summary.notRejoinedCount);
+    stats.update(2, summary.rejoinedThisMonthCount, `Total history: ${summary.completedCount}`);
+    stats.update(3, summary.totalCount);
 
-    const setTabCount = (id, n) => { const el = $(id); if (el) el.textContent = String(n); };
-    setTabCount('skb-tab-cnt-active', ongoingList.length);
-    setTabCount('skb-tab-cnt-overdue', overdueList.length);
-    setTabCount('skb-tab-cnt-completed', completedList.length);
-    setTabCount('skb-tab-cnt-all', breaks.length);
+    const effFilter = tb.state?.status || activeStatusFilter || 'all';
+    syncStatCardActiveState(effFilter);
 
     const list = getFilteredList(today);
     lastFilteredList = list;
@@ -553,9 +515,10 @@ export async function mount({ container, profile, ctx }) {
     if (f.month && f.month !== 'all') filterBits.push(`Month: ${formatShortMonthYear(f.month) || f.month}`);
     if (f.q) filterBits.push(`Search: "${f.q}"`);
 
-    const ongoingCnt = breaks.filter((b) => isOngoingBreak(b)).length;
-    const overdueCnt = breaks.filter((b) => isBreakOverdueReturn(b, today)).length;
-    const rejoinedMonthCnt = breaks.filter((b) => isRejoinedThisMonth(b, curYM)).length;
+    const summary = summarizeKidsBreaks({ students, breaks, asOfDate: today });
+    const ongoingCnt = summary.onBreakCount;
+    const overdueCnt = summary.notRejoinedCount;
+    const rejoinedMonthCnt = summary.rejoinedThisMonthCount;
 
     const ok = openPrintSheet({
       title: 'Unique Kids — Break Management Report',
@@ -616,10 +579,12 @@ export async function mount({ container, profile, ctx }) {
   $('skb-load-error-back').addEventListener('click', () => { location.hash = '#/dashboard'; });
   $('skb-no-match-clear').addEventListener('click', () => {
     tb.state.q = '';
+    const searchEl = tbHost ? tbHost.querySelector('input[type="search"]') : null;
+    if (searchEl) searchEl.value = '';
     tb.setFilterValue('month', 'all');
     tb.setFilterValue('status', 'all');
-    activeTab = 'all';
-    syncTabButtons('all');
+    activeStatusFilter = 'all';
+    syncStatCardActiveState('all');
     page = 1;
     render();
   });

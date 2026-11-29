@@ -336,6 +336,9 @@ td.adm-empty { display: table-cell !important; text-align: center !important; ve
 
 /* Secondary (muted) sub-line inside table cells - readable, same size on both pages. */
 .adm-sub { display: block; font-size: 12.5px; color: var(--text-mute); margin-top: 2px; }
+.adm-fee-sub { font-size: 11.5px; font-weight: 600; margin-top: 3px; }
+.adm-fee-sub.has-due { color: var(--danger); }
+.adm-fee-sub.is-clear { color: #15803D; }
 
 /* Pagination footer (shared by Youth and Kids admissions lists). */
 .adm-pager .ui-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }

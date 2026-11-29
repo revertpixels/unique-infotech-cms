@@ -79,6 +79,18 @@
             <div class="ui-input-wrap top"><i data-lucide="map-pin"></i><textarea id="org-address" class="ui-input" rows="3" maxlength="300" placeholder="Street, town, district, state"></textarea></div>
             <div class="ui-err" id="org-address-err"></div>
           </div>
+          <div class="ui-field">
+            <div class="ui-label-row"><label for="org-kidsLateFinePerDay">Late fine per day (₹) — Unique Kids</label></div>
+            <div class="ui-input-wrap"><i data-lucide="indian-rupee"></i><input id="org-kidsLateFinePerDay" class="ui-input" type="number" min="0" step="1" autocomplete="off" placeholder="1"></div>
+            <div class="ui-err" id="org-kidsLateFinePerDay-err"></div>
+            <div class="ui-help">Daily late fine (default ₹1) applied dynamically to unpaid Unique Kids bills after the due day. Paid bills are never recalculated.</div>
+          </div>
+          <div class="ui-field">
+            <div class="ui-label-row"><label for="org-kidsDueDay">Due day of month — Unique Kids</label></div>
+            <div class="ui-input-wrap"><i data-lucide="calendar"></i><input id="org-kidsDueDay" class="ui-input" type="number" min="1" max="28" step="1" autocomplete="off" placeholder="10"></div>
+            <div class="ui-err" id="org-kidsDueDay-err"></div>
+            <div class="ui-help">Day of the billing month (1–28, default 10) when monthly fees fall due; late fine accrues from the next day.</div>
+          </div>
         </div>
       </div>
 

@@ -39,6 +39,47 @@
 
 ---
 
+### [2026-11-29 13:50] Version 1.8.203 — Break Management Polish, Counts Parity, Levels Redirect, Configurable Late Fine & Live Students List Sync
+
+**What was built:**
+- **Break Management (`#/school-break`) UI, Counts Parity & Start Break Popup (`public/pages/school-break.html`, `public/css/pages/school-break.css`, `public/js/pages/school-break.page.js`, `public/js/utils/school-billing.js`, `public/js/utils/school-break-modals.js`, `public/js/pages/dashboard.page.js`, `public/js/services/report.service.js`)**:
+  - Removed the redundant `#skb-tabs` bar from `public/pages/school-break.html` and `school-break.page.js`; kept the 4 clickable/keyboard-accessible KPI cards (`On break`, `Not rejoined`, `Rejoined this month`, `Total records`) with `.is-active` highlight synced with the `Status` dropdown (`On break`, `Not rejoined`, `Rejoined`, `All`).
+  - Added shared `normalizeKidsBreaks`, `summarizeKidsBreaks`, and `isOngoingBreakRecord` helpers in `public/js/utils/school-billing.js` and wired them into both `school-break.page.js` (`applyDataset`, `render`, print summary) and `dashboard.page.js` (`paintKidsDashboardView`), excluding deleted/non-Kids/orphan break docs and deduplicating `legacy-<id>` synthetic fallbacks. Also aligned `ensureKidsStudentsAndBreaks` in `report.service.js` to read `collection(db, 'breaks')` (matching `ensureKidsDataset`) and added `brkServerTotal < existing.breaks.length` check in `syncKidsDatasetDelta`.
+  - Styled `.uk-break-page .sk-table th` in `public/css/pages/school-break.css` identically to Students/Pending table headers (`color-mix(in srgb, var(--primary-soft) 55%, var(--surface))`, uppercase `11.5px` `800` weight, `var(--primary)`).
+  - Updated `openKidsStartBreakModal` in `public/js/utils/school-break-modals.js` to keep the student suggestion dropdown hidden on empty focus, show matches (max `8`) only after typing `>= 1` char or `"No students found"` on unmatched text, hide on clear/select or document outside-click (cleaned up via `onClose`), moved each helper note directly under its own field inside `.sk-break-form` (`.sk-break-rule-help` under notice date, `.sk-bill-start-preview` inside `.sk-period-group`, break-bills help under reason), and added responsive mobile spacing (`@media (max-width: 640px)`).
+- **Removed `"Levels & Fees"` Sidebar Item & Redirected `#/school-levels` (`public/js/core/router.js`)**:
+  - Confirmed `public/pages/courses.html` & `public/js/pages/courses.page.js` (`School Levels` mode in `ctx === 'school'`) already provide full level management (name, admission fee, monthly fee, topics, active/inactive toggle, search/filter, add/edit/duplicate/view/delete) and no `#/school-levels` HTML/JS files existed. Set `'school-levels'` to `redirect: 'courses', nav: false` in `public/js/core/router.js`.
+- **Configurable Kids Late Fine & Due Day (`public/pages/org-details.html`, `public/js/pages/org-details.page.js`, `public/js/utils/school-billing.js`, `public/pages/school-fees.html`, `public/js/pages/school-fees.page.js`, `public/js/pages/pending.page.js`, `public/js/pages/student-profile.page.js`, `public/js/pages/payment-receipt.page.js`, `public/pages/school-admissions.html`, `public/js/pages/school-admissions.page.js`)**:
+  - Added `kidsLateFinePerDay` ("Late fine per day (₹) — Unique Kids", default `1`, `>= 0`) and `kidsDueDay` ("Due day of month — Unique Kids", default `10`, integer `1..28`) inputs to `#/org` (`settings/org_config`), updating `window.APP_CACHE.org`, clearing `kidsPending` cache, and emitting `uic:org-updated`.
+  - Added `getKidsLateFineConfig`, `formatDayOrdinal`, and `formatKidsLateFineRuleText` in `school-billing.js`; updated `dueDateForMonth`, `daysLate`, `computeLateFee`, `computeKidsStudentDues`, `evaluateKidsPendingBills`, `school-fees`, `pending`, `student-profile`, `payment-receipt`, and `school-admissions` payment window to use the configured values dynamically on unpaid/partial bills while leaving existing `paid` bills untouched (`0` recalculation).
+  - Rendered live rule text (`formatKidsLateFineRuleText()`) on Kids Collect Fees (`#sf-billing-badge`, `#sf-late-rule-badge`, `#sf-late-rule-sub`) and Kids Pending (`#pend-subtitle`).
+- **Students Lists Zero-Refresh Post-Payment Updates & Null-State Guard (`public/js/pages/admissions.page.js`, `public/js/pages/school-admissions.page.js`, `public/js/services/report.service.js`, `public/css/pages/admissions.css`, `public/js/pages/pending.page.js`)**:
+  - Updated `report.service.js` (`applyStudentPatchToStudentsLists`, `uic:youth-cache-patched`, `uic:kids-cache-patched`) so payment updates patch Youth `studentsLists` and Kids `kidsDataset` in-place rather than leaving mounted/remounted lists stale.
+  - Added live due/paid sub-lines (`.adm-fee-sub`: `Due ₹...` / `Fees paid` in Youth; `Due ₹...` / `No dues` in Kids via `computeKidsStudentDues`), dynamic `Next due instalment` & live Kids `Outstanding Dues` in `View details`, and `uic:data-mutated` / `uic:youth-cache-patched` / `uic:kids-cache-patched` listeners on both Students pages.
+  - Fixed a race condition caught during E2E navigation in `public/js/pages/pending.page.js` (`loadActiveReport` `finally`/`catch` guarding `state && !state.destroyed` before setting `state.loading = false`).
+- **Version Bump & Reports**:
+  - Bumped `APP_VERSION` / `?v=` to `1.8.203` (`361` replacements across `55` files), added `docs/reports/v1.8.203-report.md` and `docs/reports/v1.8.203-changes.txt`. **Not deployed yet** (awaiting user approval; next deploy still requires `firestore:indexes` -> wait `READY` -> `firestore:rules` -> `hosting`).
+
+**Why:**
+- Eliminate redundant Break Management tabs and mismatched Break KPI counts between `#/school-break` and Kids Dashboard, fix Start Break popup search and mobile/desktop spacing, remove dead `#/school-levels` navigation, let Super Admin configure Kids monthly late fine and due day from `#/org`, and make `#/students` and `#/school-students` update immediately without browser reload after collecting payments.
+
+**Files touched:**
+- `public/pages/school-break.html`, `public/css/pages/school-break.css`, `public/js/pages/school-break.page.js`, `public/js/utils/school-break-modals.js`, `public/js/utils/school-billing.js`, `public/js/pages/dashboard.page.js`, `public/js/core/router.js`
+- `public/pages/org-details.html`, `public/js/pages/org-details.page.js`, `public/pages/school-fees.html`, `public/js/pages/school-fees.page.js`, `public/js/pages/pending.page.js`, `public/js/pages/student-profile.page.js`, `public/js/pages/payment-receipt.page.js`
+- `public/css/pages/admissions.css`, `public/js/pages/admissions.page.js`, `public/pages/school-admissions.html`, `public/js/pages/school-admissions.page.js`, `public/js/services/report.service.js`, `public/` version bump (`55` files)
+- `docs/02-PROGRESS-LOG.md`, `docs/reports/v1.8.203-report.md`, `docs/reports/v1.8.203-changes.txt`
+
+**Firestore changes:**
+- `settings/org_config` optional numeric fields read/written by `#/org` & `APP_CACHE.org`: `kidsLateFinePerDay` (default `1`), `kidsDueDay` (default `10`).
+
+**Tested on:**
+- All 10 automated checks/suites passed **after final `public/` edit** with test/emulator data only: `check-imports.js` (`116` files, `454` imports, `425` exports, `0` errors), UTF-8 scan, `run-tests.mjs`, `verify-router-regression.mjs` (`30` routes), `verify-dashboard.mjs`, `verify-reports.mjs`, `verify-archives.mjs`, `verify-auth-profile.mjs`, `verify-v18201.mjs` (`0` console errors), `verify-kids-break-v196.mjs`.
+
+**Next task:**
+- Review `docs/reports/v1.8.203-report.md` and deploy when approved (`firestore:indexes` -> wait `READY` -> `firestore:rules` -> `hosting`).
+
+---
+
 ### [2026-11-29 12:40] Version 1.8.202 — Live Payment Sync (Youth & Kids), Simplified Kids Collect Fees & Kids Pending 25/Page
 
 **What was built:**

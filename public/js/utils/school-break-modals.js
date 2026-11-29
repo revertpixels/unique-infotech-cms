@@ -6,15 +6,15 @@
 
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.202';
-import { openPopup } from '../components/modal.js?v=1.8.202';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.202';
-import { createSelect } from '../components/ui-select.js?v=1.8.202';
-import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.202';
-import { formatINR } from '../utils/formatter.js?v=1.8.202';
-import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.202';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.202';
-import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.202';
+import { showToast } from '../components/toast.js?v=1.8.203';
+import { openPopup } from '../components/modal.js?v=1.8.203';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.203';
+import { createSelect } from '../components/ui-select.js?v=1.8.203';
+import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.203';
+import { formatINR } from '../utils/formatter.js?v=1.8.203';
+import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.203';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.203';
+import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.203';
 import {
   addMonthsYM,
   ymRange,
@@ -29,7 +29,7 @@ import {
   extendKidsBreak,
   upgradeKidsPackage,
   isBreakOverdueReturn
-} from './school-billing.js?v=1.8.202';
+} from './school-billing.js?v=1.8.203';
 
 function mk(tag, cls, text) {
   const e = document.createElement(tag);
@@ -235,6 +235,7 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
   }
 
   let saving = false;
+  let removeDocClick = null;
   const popup = openPopup({
     title: 'Start Student Break',
     subtitle: selectedStudent
@@ -242,12 +243,19 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
       : 'Search and select an active student to schedule a whole-month break',
     icon: 'pause-circle',
     tone: 'amber',
-    saving: () => saving
+    saving: () => saving,
+    onClose: () => {
+      if (removeDocClick) {
+        removeDocClick();
+        removeDocClick = null;
+      }
+    }
   });
-  const c = popup.container;
+  const c = mk('div', 'sk-break-form');
+  popup.container.appendChild(c);
 
   const duesHost = mk('div');
-  c.appendChild(duesHost);
+  duesHost.hidden = true;
 
   // If no student preselected, render live searchable student selector
   let pickerWrap = null;
@@ -287,12 +295,15 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
     const renderPickMatches = (qRaw) => {
       const q = String(qRaw || '').trim().toLowerCase();
       ddBox.innerHTML = '';
-      const filtered = activePool.filter((s) => {
-        if (!q) return true;
-        return [s.name || '', s.studentId || '', s.phone || ''].join(' ').toLowerCase().includes(q);
-      }).slice(0, 8);
+      if (!q) {
+        ddBox.hidden = true;
+        return;
+      }
+      const filtered = activePool.filter((s) =>
+        [s.name || '', s.studentId || '', s.phone || ''].join(' ').toLowerCase().includes(q)
+      ).slice(0, 8);
       if (!filtered.length) {
-        const em = mk('div', 'skb-modal-suggest-empty', 'No active Unique Kids students match.');
+        const em = mk('div', 'skb-modal-suggest-empty', 'No students found');
         ddBox.appendChild(em);
       } else {
         filtered.forEach((st) => {
@@ -304,6 +315,7 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
           row.addEventListener('click', () => {
             selectedStudent = st;
             ddBox.hidden = true;
+            ddBox.innerHTML = '';
             searchWrap.hidden = true;
             pickedTxt.innerHTML = `Selected: <strong>${st.name || 'Student'}</strong> (${st.studentId || st.id})`;
             pickedBadge.style.display = 'flex';
@@ -318,8 +330,20 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
       ddBox.hidden = false;
     };
 
-    searchInp.addEventListener('focus', () => { if (!selectedStudent) renderPickMatches(searchInp.value); });
+    searchInp.addEventListener('focus', () => {
+      if (!selectedStudent && String(searchInp.value || '').trim()) {
+        renderPickMatches(searchInp.value);
+      }
+    });
     searchInp.addEventListener('input', () => { renderPickMatches(searchInp.value); });
+    const onOutsideClick = (ev) => {
+      if (!pickerWrap.contains(ev.target)) {
+        ddBox.hidden = true;
+      }
+    };
+    document.addEventListener('click', onOutsideClick);
+    removeDocClick = () => document.removeEventListener('click', onOutsideClick);
+
     clearSelBtn.addEventListener('click', () => {
       selectedStudent = null;
       pickedBadge.style.display = 'none';
@@ -327,6 +351,7 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
       clearSelBtn.hidden = true;
       searchWrap.hidden = false;
       duesHost.innerHTML = '';
+      duesHost.hidden = true;
       renderPickMatches(searchInp.value);
       searchInp.focus();
       check();
@@ -334,16 +359,21 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
 
     pickerWrap.append(lr, searchWrap, pickedBadge, ddBox);
     c.appendChild(pickerWrap);
+    c.appendChild(duesHost);
     requestAnimationFrame(() => searchInp.focus());
+  } else {
+    c.appendChild(duesHost);
   }
 
   let duesReqSeq = 0;
   async function checkDues(stu) {
     const seq = ++duesReqSeq;
     duesHost.innerHTML = '';
+    duesHost.hidden = true;
     if (!stu || !stu.id) return;
     const wait = pNote('Checking existing bills & unpaid dues...');
     duesHost.appendChild(wait);
+    duesHost.hidden = false;
 
     const keys = [...new Set([stu.id, stu.studentId].filter(Boolean))];
     const bills = [];
@@ -369,7 +399,10 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
       const dueWarn = mk('div', 'pk-alert warning');
       dueWarn.innerHTML = `<i data-lucide="alert-triangle"></i><span><strong>Unpaid dues warning:</strong> Student has <strong>${formatINR(dues.totalDue)}</strong> pending (${dues.billCount} unpaid bill${dues.billCount === 1 ? '' : 's'}). Existing dues stay payable; you can still start the break.</span>`;
       duesHost.appendChild(dueWarn);
+      duesHost.hidden = false;
       if (typeof lucide !== 'undefined') lucide.createIcons();
+    } else {
+      duesHost.hidden = true;
     }
   }
 
@@ -379,22 +412,17 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
 
   const today = localToday();
   const ruleRange = computeStartBreakRange({ requestDate: today, today });
-  const ruleBanner = mk('div', 'pk-note sk-break-rule-note');
-  const ruleIcon = document.createElement('i');
-  ruleIcon.setAttribute('data-lucide', 'calendar-check');
-  const ruleTxt = mk('span', null, ruleRange.notice);
-  ruleBanner.append(ruleIcon, ruleTxt);
-  c.appendChild(ruleBanner);
 
-  // Request / Notice Date (mid-month rule helper)
+  // Request / Notice Date (helper text placed directly under this field)
   const reqHost = mk('div');
+  const ruleHelpEl = mk('div', 'ui-help sk-break-rule-help', ruleRange.notice);
   createDatePicker(reqHost, {
     value: today,
     min: today.slice(0, 7) + '-01',
     ariaLabel: 'Break notice date',
     onChange: (dt) => {
       const nextR = computeStartBreakRange({ requestDate: dt || today, today });
-      ruleTxt.textContent = nextR.notice;
+      ruleHelpEl.textContent = nextR.notice;
       if (fromPicker) {
         fromPicker.setMin(nextR.minStartMonth);
         fromPicker.value = nextR.autoStartMonth;
@@ -408,11 +436,13 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
       check();
     }
   });
-  c.appendChild(pField('Break notice / effective request date (full current month rule)', reqHost));
+  const noticeField = pField('Break notice / effective request date (full current month rule)', reqHost);
+  noticeField.appendChild(ruleHelpEl);
+  c.appendChild(noticeField);
 
   const fromHost = mk('div');
   const toHost = mk('div');
-  const periodSummary = mk('div', 'sk-bill-start-preview');
+  const periodSummary = mk('div', 'ui-help sk-bill-start-preview');
 
   function updatePeriodNote() {
     const fVal = fromPicker?.value || '';
@@ -435,7 +465,7 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
         if (!toPicker.value || toPicker.value < fromYM) toPicker.value = fromYM;
       }
       const prevM = formatLongMonthYear(addMonthsYM(fromYM, -1));
-      ruleTxt.textContent = `${prevM} is charged in full; break starts ${formatShortMonthYear(fromYM)} (whole months, ₹0 monthly fee).`;
+      ruleHelpEl.textContent = `${prevM} is charged in full; break starts ${formatShortMonthYear(fromYM)} (whole months, ₹0 monthly fee).`;
       updatePeriodNote();
       check();
     }
@@ -447,17 +477,19 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
     onChange: () => { updatePeriodNote(); check(); }
   });
 
-  c.appendChild(pFieldRow(
+  const periodGroup = mk('div', 'sk-period-group');
+  periodGroup.appendChild(pFieldRow(
     pField('Break start month (from next month)', fromHost, { half: true, required: true }),
     pField('Planned end month (inclusive)', toHost, { half: true, required: true })
   ));
-  c.appendChild(periodSummary);
+  periodGroup.appendChild(periodSummary);
+  c.appendChild(periodGroup);
   updatePeriodNote();
 
   const { wrap: reasonWrap, textarea: reasonTa } = pTextarea('Enter reason for student break...');
-  c.appendChild(pField('Reason for break', reasonWrap, { required: true }));
-
-  c.appendChild(pNote('Monthly bills will NOT be generated during break months and they will never appear overdue.'));
+  const reasonField = pField('Reason for break', reasonWrap, { required: true });
+  reasonField.appendChild(mk('div', 'ui-help', 'Monthly bills will NOT be generated during break months and they will never appear overdue.'));
+  c.appendChild(reasonField);
 
   const { okBtn, setSaving } = pButtons(popup, 'Start Break', { icon: 'pause-circle', tone: 'primary' });
 

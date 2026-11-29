@@ -1,14 +1,18 @@
 import { db } from '../config/firebase-config.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.202';
-import { showToast } from '../components/toast.js?v=1.8.202';
-import { createManageDataController } from '../core/data-transfer.js?v=1.8.202';
-import { mount as mountBranchHeads } from './branch-heads.page.js?v=1.8.202';
-import { mountAuthorisedUsers } from './authorised-users.js?v=1.8.202';
-import { syncPublicBranding } from '../services/user-directory.service.js?v=1.8.202';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.203';
+import { showToast } from '../components/toast.js?v=1.8.203';
+import { createManageDataController } from '../core/data-transfer.js?v=1.8.203';
+import { mount as mountBranchHeads } from './branch-heads.page.js?v=1.8.203';
+import { mountAuthorisedUsers } from './authorised-users.js?v=1.8.203';
+import { syncPublicBranding } from '../services/user-directory.service.js?v=1.8.203';
 import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
-const KEYS = ['name', 'tagline', 'phones', 'receiptCode', 'email', 'website', 'address'];
-const DB_FIELD = { name: 'orgName', tagline: 'tagline', phones: 'phones', receiptCode: 'receiptCode', email: 'email', website: 'website', address: 'address' };
+const KEYS = ['name', 'tagline', 'phones', 'receiptCode', 'email', 'website', 'address', 'kidsLateFinePerDay', 'kidsDueDay'];
+const DB_FIELD = {
+  name: 'orgName', tagline: 'tagline', phones: 'phones', receiptCode: 'receiptCode',
+  email: 'email', website: 'website', address: 'address',
+  kidsLateFinePerDay: 'kidsLateFinePerDay', kidsDueDay: 'kidsDueDay'
+};
 const MAX_PHONES = 3;
 const PHONE_RE = /^[0-9+\-\s()]{7,20}$/;
 const RECEIPT_CODE_RE = /^[A-Z0-9]{2,12}$/;
@@ -59,6 +63,16 @@ function validate(v) {
   err._badPhones = badIdx;
   if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) err.email = 'Enter a valid email address.';
   if (v.website && !/^(https?:\/\/)?[^\s.]+(\.[^\s.]+)+$/i.test(v.website)) err.website = 'Enter a valid website, e.g. www.example.com';
+  const lfRaw = String(v.kidsLateFinePerDay ?? '').trim();
+  const lfNum = Number(lfRaw);
+  if (lfRaw === '' || !Number.isFinite(lfNum) || lfNum < 0) {
+    err.kidsLateFinePerDay = 'Enter a valid late fine of ₹0 or more.';
+  }
+  const ddRaw = String(v.kidsDueDay ?? '').trim();
+  const ddNum = Number(ddRaw);
+  if (ddRaw === '' || !Number.isInteger(ddNum) || ddNum < 1 || ddNum > 28) {
+    err.kidsDueDay = 'Enter a whole day between 1 and 28.';
+  }
   return err;
 }
 
@@ -155,7 +169,7 @@ export async function mount({ profile }) {
     if (!isSuper || usersMounted || usersLoading || !usersHost) return;
     usersLoading = true;
     try {
-      const res = await fetch('pages/branch-heads.html?v=1.8.202');
+      const res = await fetch('pages/branch-heads.html?v=1.8.203');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       usersHost.innerHTML = await res.text();
       const ctrl = await mountBranchHeads({ profile });
@@ -266,7 +280,10 @@ export async function mount({ profile }) {
   if (!form || !saveBtn || !discardBtn) return;
 
   const ref = doc(db, 'settings', 'org_config');
-  let saved = { name: '', tagline: '', phones: [], receiptCode: '', email: '', website: '', address: '' };
+  let saved = {
+    name: '', tagline: '', phones: [], receiptCode: '', email: '', website: '', address: '',
+    kidsLateFinePerDay: '1', kidsDueDay: '10'
+  };
   let saving = false;
   let touched = false;
 
@@ -353,6 +370,14 @@ export async function mount({ profile }) {
       saved.email = d.email || '';
       saved.website = d.website || '';
       saved.address = d.address || '';
+      const rawRate = d.kidsLateFinePerDay;
+      saved.kidsLateFinePerDay = (rawRate != null && rawRate !== '' && Number.isFinite(Number(rawRate)) && Number(rawRate) >= 0)
+        ? String(Number(rawRate))
+        : '1';
+      const rawDay = d.kidsDueDay;
+      saved.kidsDueDay = (rawDay != null && rawDay !== '' && Number.isInteger(Number(rawDay)) && Number(rawDay) >= 1 && Number(rawDay) <= 28)
+        ? String(parseInt(rawDay, 10))
+        : '10';
     }
   } catch (e) {
     console.error('[org] load failed', e);
@@ -403,6 +428,8 @@ export async function mount({ profile }) {
       const data = {};
       KEYS.forEach((k) => {
         if (k === 'phones') { data.phones = v.phones; data.phone = v.phones[0] || ''; }
+        else if (k === 'kidsLateFinePerDay') { data[DB_FIELD[k]] = Math.round(Number(v[k]) * 100) / 100; }
+        else if (k === 'kidsDueDay') { data[DB_FIELD[k]] = parseInt(v[k], 10); }
         else { data[DB_FIELD[k]] = v[k]; }
       });
       data.updatedAt = serverTimestamp();
@@ -412,8 +439,16 @@ export async function mount({ profile }) {
       window.APP_CACHE = window.APP_CACHE || {};
       window.APP_CACHE.org = Object.assign({}, window.APP_CACHE.org || {}, {
         orgName: v.name, tagline: v.tagline, phones: v.phones, phone: v.phones[0] || '',
-        receiptCode: v.receiptCode, email: v.email, website: v.website, address: v.address
+        receiptCode: v.receiptCode, email: v.email, website: v.website, address: v.address,
+        kidsLateFinePerDay: data.kidsLateFinePerDay,
+        kidsDueDay: data.kidsDueDay
       });
+      if (window.APP_CACHE.financialReports) {
+        window.APP_CACHE.financialReports.kidsPending = null;
+      }
+      window.dispatchEvent(new CustomEvent('uic:org-updated', {
+        detail: { kidsLateFinePerDay: data.kidsLateFinePerDay, kidsDueDay: data.kidsDueDay }
+      }));
       updateSidebarBrand(v.name, v.tagline);
       syncPublicBranding({ orgName: v.name }).catch(() => { });
       saving = false;

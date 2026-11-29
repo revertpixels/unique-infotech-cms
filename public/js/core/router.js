@@ -1,7 +1,7 @@
-import { APP_VERSION } from './app.js?v=1.8.202';
-import { confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.202';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
-import { consumeRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.202';
+import { APP_VERSION } from './app.js?v=1.8.203';
+import { confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.203';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
+import { consumeRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.203';
 
 const htmlCache = new Map();
 const htmlInflight = new Map();
@@ -114,7 +114,7 @@ export const ROUTES = {
   'school-fees': { label: 'Collect Fees', icon: 'wallet', group: 'Fees', page: 'school-fees', ctx: ['school'], roles: ['superadmin'] },
   'school-pending': { label: 'Pending & Overdue', icon: 'alarm-clock', group: 'Fees', page: 'pending', ctx: ['school'], roles: ['superadmin', 'school_head'] },
   'school-payments': { label: 'Payment History', icon: 'receipt', group: 'Fees', page: 'payments', ctx: ['school'], roles: ['superadmin', 'school_head'] },
-  'school-levels': { label: 'Levels & Fees', icon: 'sliders-horizontal', group: 'Setup', page: 'school-levels', ctx: ['school'], roles: ['superadmin'] },
+  'school-levels': { label: 'School Levels', icon: 'book-open', group: 'Setup', redirect: 'courses', ctx: ['school'], roles: ['superadmin'], nav: false },
   'school-transfer': { label: 'Change Batch', icon: 'shuffle', group: 'Students', page: 'school-transfer', ctx: ['school'], roles: ['superadmin'], nav: false },
   'school-end': { label: 'End Course', icon: 'x-circle', group: 'Students', page: 'school-end', ctx: ['school'], roles: ['superadmin'], nav: false },
   'school-break': { label: 'Break Management', icon: 'pause-circle', group: 'Students', page: 'school-break', ctx: ['school'], roles: ['superadmin', 'school_head'] },

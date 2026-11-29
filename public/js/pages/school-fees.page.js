@@ -4,26 +4,30 @@
 
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.202';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
-import { formatINR, formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.202';
-import { localToday, monthSeq } from '../utils/school-lifecycle.js?v=1.8.202';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.202';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.202';
-import { markRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.202';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.202';
+import { showToast } from '../components/toast.js?v=1.8.203';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
+import { formatINR, formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.203';
+import { localToday, monthSeq } from '../utils/school-lifecycle.js?v=1.8.203';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.203';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.203';
+import { markRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.203';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.203';
 import {
   addMonthsYM,
   ymRange,
   daysLate,
+  dueDateForMonth,
   computeLateFee,
+  getKidsLateFineConfig,
+  formatDayOrdinal,
+  formatKidsLateFineRuleText,
   formatShortMonthYear,
   formatBreakPeriod,
   formatBreakStatusText,
   isBreakOverdueReturn,
   resolveEffectiveBreakMonthRange,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.202';
+} from '../utils/school-billing.js?v=1.8.203';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -35,7 +39,7 @@ import {
   patchKidsStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.202';
+} from '../services/report.service.js?v=1.8.203';
 
 let cleanupPage = null;
 export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }
@@ -129,6 +133,18 @@ export async function mount({ container, profile, ctx }) {
   let currentSuggestions = [];
   let highlightedIndex = -1;
   let selfRefreshingStudentId = '';
+
+  function paintLateRuleText() {
+    const { dueDay } = getKidsLateFineConfig();
+    const ruleTxt = formatKidsLateFineRuleText();
+    const badge = $('sf-billing-badge');
+    if (badge) badge.textContent = `Monthly (1st open · due ${formatDayOrdinal(dueDay)})`;
+    const ruleBadge = $('sf-late-rule-badge');
+    if (ruleBadge) ruleBadge.textContent = ruleTxt;
+    const ruleSub = $('sf-late-rule-sub');
+    if (ruleSub) ruleSub.textContent = ruleTxt;
+  }
+  paintLateRuleText();
 
   function findStudentByKey(key, code = '') {
     return students.find((x) =>
@@ -658,6 +674,7 @@ export async function mount({ container, profile, ctx }) {
     $('sf-m-due').textContent = formatINR(totalBaseDue);
     $('sf-m-due-count').textContent = `${payableBills.length} bill${payableBills.length === 1 ? '' : 's'} unpaid`;
     $('sf-m-late').textContent = formatINR(totalLateDue);
+    paintLateRuleText();
 
     const billsCountEl = $('sf-bills-count');
     if (billsCountEl) billsCountEl.textContent = `${rows.length} month${rows.length === 1 ? '' : 's'}`;
@@ -712,10 +729,13 @@ export async function mount({ container, profile, ctx }) {
           // Month
           const tdMonth = mk('td');
           tdMonth.appendChild(mk('strong', '', monthLabel));
-          if (b.dueDate && (st === 'unpaid' || st === 'partial')) {
-            tdMonth.appendChild(mk('div', 'pf-status-sub', `Due ${formatDateIN(b.dueDate)}`));
+          if (st === 'unpaid' || st === 'partial') {
+            const effDue = dueDateForMonth(b.month) || b.dueDate;
+            if (effDue) tdMonth.appendChild(mk('div', 'pf-status-sub', `Due ${formatDateIN(effDue)}`));
           } else if (st === 'break-waived' && b._breakInfo?.startMonth) {
             tdMonth.appendChild(mk('div', 'pf-status-sub', `Break (${formatBreakPeriod(b._breakInfo.startMonth, b._breakInfo.plannedEndMonth || b._breakInfo.endMonth)})`));
+          } else if (b.dueDate) {
+            tdMonth.appendChild(mk('div', 'pf-status-sub', `Due ${formatDateIN(b.dueDate)}`));
           }
 
           // Fee
@@ -908,10 +928,18 @@ export async function mount({ container, profile, ctx }) {
     });
   }
 
+  const onOrgUpdated = () => {
+    if (!alive) return;
+    paintLateRuleText();
+    if (currentStudent) renderStudentPanel();
+  };
+  window.addEventListener('uic:org-updated', onOrgUpdated);
+
   cleanupPage = () => {
     alive = false;
     window.removeEventListener('uic:data-mutated', onMutated);
     window.removeEventListener('uic:meta-mutated', onMutated);
+    window.removeEventListener('uic:org-updated', onOrgUpdated);
     document.removeEventListener('click', onOutsideClick);
   };
 

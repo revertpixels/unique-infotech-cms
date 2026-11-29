@@ -15,29 +15,29 @@ import {
   arrayUnion,
   addDoc
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.202';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.202';
-import { buildStats, buildToolbar, renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.202';
-import { createSelect } from '../components/ui-select.js?v=1.8.202';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.202';
-import { openMenu } from '../components/ui-menu.js?v=1.8.202';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.202';
-import { openPopup } from '../components/modal.js?v=1.8.202';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.202';
-import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.202';
+import { showToast } from '../components/toast.js?v=1.8.201';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.201';
+import { buildStats, buildToolbar, renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.201';
+import { createSelect } from '../components/ui-select.js?v=1.8.201';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.201';
+import { openMenu } from '../components/ui-menu.js?v=1.8.201';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.201';
+import { openPopup } from '../components/modal.js?v=1.8.201';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.201';
+import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.201';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.202';
-import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.202';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.202';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.202';
-import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.202';
-import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.202';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.202';
-import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.202';
+} from '../utils/dom-scroll.js?v=1.8.201';
+import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.201';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.201';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.201';
+import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.201';
+import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.201';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.201';
+import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.201';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -48,11 +48,11 @@ import {
   scheduleDelayedSkeleton,
   loadStudentPhotos,
   getCachedStudentPhoto
-} from '../services/report.service.js?v=1.8.202';
-import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.202';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.202';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.202';
-import { APP_CACHE } from '../core/app.js?v=1.8.202';
+} from '../services/report.service.js?v=1.8.201';
+import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.201';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.201';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.201';
+import { APP_CACHE } from '../core/app.js?v=1.8.201';
 
 const COL = 'students';
 
@@ -528,7 +528,7 @@ export async function mount({ container, profile, ctx }) {
       applyLoadedAdmissionsData({ meta: cachedMeta, sessList: cachedSess, stRes: cachedStudents });
       const stale = isCacheStale(cachedMeta) || !hasFreshSessionsCache('youth') || isCacheStale(cachedStudents);
       if (stale && !background) {
-        load({ forceRefresh: false, deltaRefresh: true, background: true }).catch(() => {});
+        load({ forceRefresh: false, deltaRefresh: true, background: true }).catch(() => { });
       }
       return;
     }
@@ -581,7 +581,7 @@ export async function mount({ container, profile, ctx }) {
           studentsComplete = true;
           studentsTotalCount = students.length;
           render();
-        }).catch(() => {});
+        }).catch(() => { });
       }
     } catch (e) {
       if (skelTask) skelTask.cancel();
@@ -1450,49 +1450,49 @@ export async function mount({ container, profile, ctx }) {
     onCourseChange();
     updateSeats();
 
-      DOC_KEYS.forEach((k) => {
-        setDocPreview(k, null);
-        const origSrc = getStudentDocSrc(docOriginals[k], getStudentDocMime(docOriginals[k]));
-        if (docOriginals[k] && origSrc) {
-          const preview = $('adm-' + k + '-preview');
-          const upload = $('adm-' + k + '-upload');
-          const emptyEl = upload ? upload.querySelector('.adm-upload-empty') : null;
-          if (preview) {
-            preview.style.display = 'flex';
-            const box = mk('div', 'adm-doc-box');
-            box.style.position = 'relative';
-            box.style.overflow = 'visible';
-            const mime = getStudentDocMime(docOriginals[k]);
-            if (mime.includes('pdf') || /^data:application\/pdf/i.test(origSrc)) {
-              const tag = mk('div', 'adm-doc-thumb', 'PDF');
-              tag.style.cssText = 'display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;background:#EEF2FF;color:#333B84;';
-              box.appendChild(tag);
-            } else {
-              const img = mk('img', 'adm-doc-thumb');
-              img.src = origSrc;
-              img.style.objectFit = (k === 'photo') ? 'cover' : 'contain';
-              if (k === 'signature') img.style.background = '#FFFFFF';
-              box.appendChild(img);
-            }
-            const remove = mk('button', 'adm-doc-remove');
-            remove.type = 'button';
-            remove.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-            remove.setAttribute('aria-label', 'Remove file');
-            remove.addEventListener('click', (ev) => { ev.stopPropagation(); docOriginals[k] = null; setDocPreview(k, null); });
-            box.appendChild(remove);
-            preview.appendChild(box);
-            if (emptyEl) emptyEl.style.display = 'none';
-            if (upload) upload.classList.add('has-preview');
-            const sizeEl = $('adm-' + k + '-size');
-            if (sizeEl) {
-              sizeEl.textContent = 'Saved: ' + formatBytes(docOriginals[k].sizeBytes || 0);
-              sizeEl.className = 'adm-doc-size saved';
-            }
-            if (typeof lucide !== 'undefined') lucide.createIcons();
+    DOC_KEYS.forEach((k) => {
+      setDocPreview(k, null);
+      const origSrc = getStudentDocSrc(docOriginals[k], getStudentDocMime(docOriginals[k]));
+      if (docOriginals[k] && origSrc) {
+        const preview = $('adm-' + k + '-preview');
+        const upload = $('adm-' + k + '-upload');
+        const emptyEl = upload ? upload.querySelector('.adm-upload-empty') : null;
+        if (preview) {
+          preview.style.display = 'flex';
+          const box = mk('div', 'adm-doc-box');
+          box.style.position = 'relative';
+          box.style.overflow = 'visible';
+          const mime = getStudentDocMime(docOriginals[k]);
+          if (mime.includes('pdf') || /^data:application\/pdf/i.test(origSrc)) {
+            const tag = mk('div', 'adm-doc-thumb', 'PDF');
+            tag.style.cssText = 'display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;background:#EEF2FF;color:#333B84;';
+            box.appendChild(tag);
+          } else {
+            const img = mk('img', 'adm-doc-thumb');
+            img.src = origSrc;
+            img.style.objectFit = (k === 'photo') ? 'cover' : 'contain';
+            if (k === 'signature') img.style.background = '#FFFFFF';
+            box.appendChild(img);
           }
-          docFiles[k] = docOriginals[k];
+          const remove = mk('button', 'adm-doc-remove');
+          remove.type = 'button';
+          remove.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+          remove.setAttribute('aria-label', 'Remove file');
+          remove.addEventListener('click', (ev) => { ev.stopPropagation(); docOriginals[k] = null; setDocPreview(k, null); });
+          box.appendChild(remove);
+          preview.appendChild(box);
+          if (emptyEl) emptyEl.style.display = 'none';
+          if (upload) upload.classList.add('has-preview');
+          const sizeEl = $('adm-' + k + '-size');
+          if (sizeEl) {
+            sizeEl.textContent = 'Saved: ' + formatBytes(docOriginals[k].sizeBytes || 0);
+            sizeEl.className = 'adm-doc-size saved';
+          }
+          if (typeof lucide !== 'undefined') lucide.createIcons();
         }
-      });
+        docFiles[k] = docOriginals[k];
+      }
+    });
   }
 
   function snapshot() {
@@ -1721,6 +1721,16 @@ export async function mount({ container, profile, ctx }) {
 
             const tdSt2 = mk('td', 'hide-md');
             tdSt2.appendChild(mk('span', 'adm-pill ' + pill.cls, pill.label));
+            if (pill.value !== 'dropped' && pill.value !== 'archived') {
+              const bal = Number.isFinite(Number(s.balanceDue))
+                ? Math.max(0, Number(s.balanceDue))
+                : Math.max(0, Number(s.feeTotal || 0) - Number(s.paidAmount ?? s.totalPaid ?? 0));
+              if (bal > 0) {
+                tdSt2.appendChild(mk('span', 'adm-sub adm-fee-sub has-due', 'Due ' + formatINR(bal)));
+              } else if (Number(s.feeTotal || 0) > 0 || Number(s.paidAmount || s.totalPaid || 0) > 0 || s.fullPaid) {
+                tdSt2.appendChild(mk('span', 'adm-sub adm-fee-sub is-clear', 'Fees paid'));
+              }
+            }
             tr.appendChild(tdSt2);
 
             const tdAct = mk('td', 'adm-actions');
@@ -1860,7 +1870,7 @@ export async function mount({ container, profile, ctx }) {
               slot.replaceWith(avImg);
             }
           });
-        }).catch(() => {});
+        }).catch(() => { });
       }
     } catch (e) {
       console.error('[admissions] render failed', e);
@@ -2498,7 +2508,17 @@ export async function mount({ container, profile, ctx }) {
 
     const payments = await fetchStudentPayments(s.id).catch(() => []);
     const { total: feeTotal, paid, outstanding: balance } = calculateStudentFinancials(s, payments);
-    const nextDue = (s.feeSchedule && Array.isArray(s.feeSchedule) && s.feeSchedule.length > 0) ? formatDateIN(s.feeSchedule[0].due) || '-' : '-';
+    const paidInstSet = new Set(Array.isArray(s.paidInstallments) ? s.paidInstallments.map((n) => Number(n)) : []);
+    payments.forEach((p) => {
+      if (String(p.type || '').toUpperCase().trim() === 'IN' && p.installmentNo != null) {
+        paidInstSet.add(Number(p.installmentNo));
+      }
+    });
+    const sched = Array.isArray(s.feeSchedule) ? s.feeSchedule : [];
+    const nextUnpaidInst = sched.find((item) => !item?.paid && !paidInstSet.has(Number(item?.no ?? item?.installmentNo)));
+    const nextDue = nextUnpaidInst
+      ? (formatDateIN(nextUnpaidInst.due) || '-')
+      : ((balance <= 0 && (sched.length > 0 || s.fullPaid || s.paymentPlan === 'full')) ? 'All paid' : '-');
 
     const sections = [
       {
@@ -2530,7 +2550,7 @@ export async function mount({ container, profile, ctx }) {
       {
         id: 'fees', icon: 'wallet', title: 'Fees', rows: [
           ['Total course fee', formatINR(feeTotal)],
-          ['Paid at admission', formatINR(paid)],
+          ['Total paid', formatINR(paid)],
           ['Balance', formatINR(balance)],
           ['Next due instalment', nextDue]
         ]
@@ -3127,7 +3147,7 @@ export async function mount({ container, profile, ctx }) {
               by: (profile && profile.email) || 'admin',
               at: new Date().toISOString()
             });
-          } catch (_) {}
+          } catch (_) { }
 
           showToast({ type: 'success', message: `Student marked as dropped from ${s.sessionName || 'session'}` });
         } else {
@@ -3301,14 +3321,43 @@ export async function mount({ container, profile, ctx }) {
   const onSessionsChanged = async () => {
     await load();
   };
+  const onYouthPatched = (ev) => {
+    const patchedStu = ev?.detail?.student;
+    if (!patchedStu || !patchedStu.id) return;
+    const idx = students.findIndex((x) => x && x.id === patchedStu.id);
+    if (idx >= 0) {
+      students[idx] = patchedStu;
+      render();
+    } else {
+      load({ forceRefresh: false });
+    }
+  };
+  const onDataMutated = (ev) => {
+    const detail = ev?.detail || {};
+    const reason = String(detail.reason || '');
+    if (reason.startsWith('kids')) return;
+    if (reason === 'payment:record' && detail.studentDocId) {
+      const freshList = getCachedYouthStudents({ profile, includeAllSessions: true });
+      if (freshList && Array.isArray(freshList.list)) {
+        students = freshList.list.slice();
+        render();
+      }
+      return;
+    }
+    load({ forceRefresh: false });
+  };
   window.__admSessionCleanup && window.__admSessionCleanup();
   window.addEventListener('uic:session-selected', onToolbarSessionChange);
   window.addEventListener('uic:sessions-loaded', onToolbarSessionChange);
   window.addEventListener('uic:sessions-changed', onSessionsChanged);
+  window.addEventListener('uic:youth-cache-patched', onYouthPatched);
+  window.addEventListener('uic:data-mutated', onDataMutated);
   window.__admSessionCleanup = () => {
     window.removeEventListener('uic:session-selected', onToolbarSessionChange);
     window.removeEventListener('uic:sessions-loaded', onToolbarSessionChange);
     window.removeEventListener('uic:sessions-changed', onSessionsChanged);
+    window.removeEventListener('uic:youth-cache-patched', onYouthPatched);
+    window.removeEventListener('uic:data-mutated', onDataMutated);
   };
 
   await load();
@@ -3319,7 +3368,7 @@ export async function mount({ container, profile, ctx }) {
     try {
       history.replaceState(null, '', '#/students');
       window.dispatchEvent(new CustomEvent('uic:route-url-replaced'));
-    } catch (_) {}
+    } catch (_) { }
     markRouteScrollHandled();
     await openForm(null);
   }

@@ -11,20 +11,20 @@ import {
   serverTimestamp,
   runTransaction
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.202';
-import { openPopup } from '../components/modal.js?v=1.8.202';
-import { createSelect } from '../components/ui-select.js?v=1.8.202';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.202';
-import { openMenu } from '../components/ui-menu.js?v=1.8.202';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.202';
-import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.202';
-import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.202';
-import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.202';
-import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.202';
-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.202';
-import { todayISO } from '../utils/session-rules.js?v=1.8.202';
-import { getSelectedSessionId } from '../core/sessions.js?v=1.8.202';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.202';
+import { showToast } from '../components/toast.js?v=1.8.203';
+import { openPopup } from '../components/modal.js?v=1.8.203';
+import { createSelect } from '../components/ui-select.js?v=1.8.203';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.203';
+import { openMenu } from '../components/ui-menu.js?v=1.8.203';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.203';
+import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.203';
+import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.203';
+import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.203';
+import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.203';
+import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.203';
+import { todayISO } from '../utils/session-rules.js?v=1.8.203';
+import { getSelectedSessionId } from '../core/sessions.js?v=1.8.203';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.203';
 import {
   fetchStudentPayments,
   recordPaymentTx,
@@ -35,8 +35,8 @@ import {
   calculateStudentFinancials,
   buildReceiptMenuItems,
   repairStudentAdmissionPayment
-} from '../services/payment.service.js?v=1.8.202';
-import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.202';
+} from '../services/payment.service.js?v=1.8.203';
+import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.203';
 import {
   isBreakOverdueReturn,
   formatBreakStatusText,
@@ -44,14 +44,16 @@ import {
   formatShortMonthYear,
   computeKidsStudentDues,
   computeLateFee,
+  dueDateForMonth,
+  formatKidsLateFineRuleText,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.202';
+} from '../utils/school-billing.js?v=1.8.203';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.202';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.202';
+} from '../utils/school-break-modals.js?v=1.8.203';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.203';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -62,7 +64,7 @@ import {
   patchYouthStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.202';
+} from '../services/report.service.js?v=1.8.203';
 
 const COL = 'students';
 const QUALIFICATIONS = ['VIII Pass', 'Secondary (X) Pass', 'Higher Secondary (XII) Pass', 'ITI', 'Diploma', 'Undergraduate (Graduate)', 'Postgraduate', 'Other'];
@@ -3497,10 +3499,11 @@ async function renderKidsPaymentsTab() {
       const isBreak = st === 'break-waived';
       const isStopped = st === 'stopped' || st === 'cancelled';
       const isPayable = st === 'unpaid' || st === 'partial';
-      const lf = isPayable ? Math.max(Number(b.lateFee || 0), computeLateFee(b)) : (isPaid ? Number(b.lateFee || 0) : 0);
+      const lf = isPayable ? computeLateFee(b) : (isPaid ? Number(b.lateFee || 0) : 0);
 
       const monthTd = mk('td', 'font-semibold', b.month ? formatShortMonthYear(b.month) : '-');
-      const dueTd = mk('td', '', isBreak || isStopped ? '—' : formatDateIN(b.dueDate));
+      const effDue = isPayable ? (dueDateForMonth(b.month) || b.dueDate) : b.dueDate;
+      const dueTd = mk('td', '', isBreak || isStopped ? '—' : formatDateIN(effDue));
       const feeTd = mk('td', 'num', isBreak ? '₹0' : formatINR(b.monthlyFee || 0));
       const lateTd = mk('td', lf > 0 ? 'num text-danger' : 'num text-mute', formatINR(lf));
       const paidTd = mk('td', 'num font-semibold text-success', formatINR(b.paidAmount || 0));
@@ -3783,11 +3786,14 @@ function openNotifyModal(outstanding) {
   });
 
   const branchPhone = currentUserProfile.branchPhone || 'our branch office';
+  const fineRuleLine = s.ctx === 'school'
+    ? `Kindly note that ${formatKidsLateFineRuleText().replace(/^L/, 'l')} of the due month.\n\n`
+    : `Kindly note that late fine of Rs 1/day accrues after the 10th of the due month.\n\n`;
   const defaultMsg =
     `Dear ${studentDisplayName},\n\n` +
     `This is a friendly reminder regarding your course "${s.courseName || 'Computer Course'}" at ${branchDisplayName}.\n` +
     `Your current outstanding balance is ${formatINR(outstanding)}.\n` +
-    `Kindly note that late fine of Rs 1/day accrues after the 10th of the due month.\n\n` +
+    fineRuleLine +
     `Please clear the pending fees at the earliest. For queries, contact ${branchPhone}.\n\n` +
     `Thank you,\nUnique Infotech Management`;
 

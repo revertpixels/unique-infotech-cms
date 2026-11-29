@@ -1,31 +1,32 @@
 // dashboard.page.js — Read-only Youth Centre Dashboard (#/dashboard) + preserved Unique Kids placeholder.
 
-import { ROUTES } from '../core/router.js?v=1.8.202';
+import { ROUTES } from '../core/router.js?v=1.8.203';
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.202';
+import { createSelect } from '../components/ui-select.js?v=1.8.203';
 import {
   renderDonutChart,
   renderBarChart,
   renderStackedBarChart,
   renderLineChart
-} from '../components/charts.js?v=1.8.202';
-import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.202';
-import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.202';
-import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
-import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.202';
-import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.202';
-import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.202';
-import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.202';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.202';
+} from '../components/charts.js?v=1.8.203';
+import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.203';
+import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.203';
+import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
+import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.203';
+import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.203';
+import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.203';
+import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.203';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.203';
 import {
   isBreakOverdueReturn,
+  summarizeKidsBreaks,
   formatBreakPeriod,
   formatShortMonthYear,
   evaluateKidsPendingBills,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.202';
-import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.202';
+} from '../utils/school-billing.js?v=1.8.203';
+import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.203';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -52,7 +53,7 @@ import {
   modeDisplayMeta,
   formatINR,
   fmtDate
-} from '../services/report.service.js?v=1.8.202';
+} from '../services/report.service.js?v=1.8.203';
 
 let state = null;
 let profileListener = null;
@@ -1079,27 +1080,17 @@ export function mount({ profile, ctx } = {}) {
       const bills = dataset.bills || [];
       const breaks = dataset.breaks || [];
 
-      // Exclude on-break, completed, ended, dropped from Active count (Rule 6)
+      const breakSummary = summarizeKidsBreaks({ students, breaks, asOfDate: today });
       const activeKids = students.filter((s) => (s.status || 'active') === 'active');
-      const onBreakKids = students.filter((s) => (s.status || 'active') === 'break');
-      const ongoingBreakBySid = new Map();
-      breaks.forEach((b) => {
-        const st = String(b.status || '').toLowerCase();
-        if ((st === 'active' || st === 'approved') && !b.actualReturnDate && !b.actualReturnMonth) {
-          if (b.studentId) ongoingBreakBySid.set(b.studentId, b);
-          if (b.studentCode) ongoingBreakBySid.set(b.studentCode, b);
-        }
-      });
-
-      const breakRows = onBreakKids.map((s) => {
-        const ab = ongoingBreakBySid.get(s.id) || (s.studentId ? ongoingBreakBySid.get(s.studentId) : null) || null;
-        const startMonth = ab?.startMonth || s.breakFrom || '';
-        const plannedEnd = ab?.plannedEndMonth || ab?.endMonth || s.breakTo || '';
-        const overdue = isBreakOverdueReturn(ab || s, today);
-        return { student: s, breakDoc: ab, startMonth, plannedEnd, reason: ab?.reason || s.breakReason || '-', overdue };
+      const breakRows = breakSummary.ongoingBreaks.map((ab) => {
+        const s = ab._student || {};
+        const startMonth = ab.startMonth || s.breakFrom || '';
+        const plannedEnd = ab.plannedEndMonth || ab.endMonth || s.breakTo || '';
+        const overdue = Boolean(ab._isOverdue);
+        return { student: s, breakDoc: ab._synthetic ? null : ab, startMonth, plannedEnd, reason: ab.reason || s.breakReason || '-', overdue };
       }).sort((a, b) => (a.overdue === b.overdue ? String(a.plannedEnd).localeCompare(String(b.plannedEnd)) : (a.overdue ? -1 : 1)));
 
-      const overdueCount = breakRows.filter((r) => r.overdue).length;
+      const overdueCount = breakSummary.notRejoinedCount;
       const collectedTotal = (histRes?.entries || []).reduce((a, e) => a + Number(e.totalReceived || 0), 0);
       const pendingItems = evaluateKidsPendingBills({ students, bills, breaks, asOfDate: today })
         .filter((it) => it.status === 'due' || it.status === 'overdue');
@@ -1107,9 +1098,9 @@ export function mount({ profile, ctx } = {}) {
       const overdueTotal = pendingItems.filter((it) => it.status === 'overdue').reduce((a, it) => a + Number(it.totalPayable || 0), 0);
 
       setTxtEl('dash-kids-students', String(activeKids.length));
-      setTxtEl('dash-kids-students-sub', `${students.length} total records`);
-      setTxtEl('dash-kids-break', String(onBreakKids.length));
-      setTxtEl('dash-kids-break-sub', onBreakKids.length ? `${onBreakKids.length} paused (₹0 bills)` : 'None on break');
+      setTxtEl('dash-kids-students-sub', `${students.filter((s) => (s.status || 'active') !== 'deleted').length} total records`);
+      setTxtEl('dash-kids-break', String(breakSummary.onBreakCount));
+      setTxtEl('dash-kids-break-sub', breakSummary.onBreakCount ? `${breakSummary.onBreakCount} paused (₹0 bills)` : 'None on break');
       setTxtEl('dash-kids-break-overdue', String(overdueCount));
       if (histRes) setTxtEl('dash-kids-collected', formatINR(collectedTotal));
       emitPendingBadgeCount('school', countUniquePendingStudents(pendingItems));

@@ -1,0 +1,3262 @@
+﻿diff --git a/docs/02-PROGRESS-LOG.md b/docs/02-PROGRESS-LOG.md
+index 4830110..343629a 100644
+--- a/docs/02-PROGRESS-LOG.md
++++ b/docs/02-PROGRESS-LOG.md
+@@ -39,6 +39,47 @@
+ 
+ ---
+ 
++### [2026-11-29 13:50] Version 1.8.203 — Break Management Polish, Counts Parity, Levels Redirect, Configurable Late Fine & Live Students List Sync
++
++**What was built:**
++- **Break Management (`#/school-break`) UI, Counts Parity & Start Break Popup (`public/pages/school-break.html`, `public/css/pages/school-break.css`, `public/js/pages/school-break.page.js`, `public/js/utils/school-billing.js`, `public/js/utils/school-break-modals.js`, `public/js/pages/dashboard.page.js`, `public/js/services/report.service.js`)**:
++  - Removed the redundant `#skb-tabs` bar from `public/pages/school-break.html` and `school-break.page.js`; kept the 4 clickable/keyboard-accessible KPI cards (`On break`, `Not rejoined`, `Rejoined this month`, `Total records`) with `.is-active` highlight synced with the `Status` dropdown (`On break`, `Not rejoined`, `Rejoined`, `All`).
++  - Added shared `normalizeKidsBreaks`, `summarizeKidsBreaks`, and `isOngoingBreakRecord` helpers in `public/js/utils/school-billing.js` and wired them into both `school-break.page.js` (`applyDataset`, `render`, print summary) and `dashboard.page.js` (`paintKidsDashboardView`), excluding deleted/non-Kids/orphan break docs and deduplicating `legacy-<id>` synthetic fallbacks. Also aligned `ensureKidsStudentsAndBreaks` in `report.service.js` to read `collection(db, 'breaks')` (matching `ensureKidsDataset`) and added `brkServerTotal < existing.breaks.length` check in `syncKidsDatasetDelta`.
++  - Styled `.uk-break-page .sk-table th` in `public/css/pages/school-break.css` identically to Students/Pending table headers (`color-mix(in srgb, var(--primary-soft) 55%, var(--surface))`, uppercase `11.5px` `800` weight, `var(--primary)`).
++  - Updated `openKidsStartBreakModal` in `public/js/utils/school-break-modals.js` to keep the student suggestion dropdown hidden on empty focus, show matches (max `8`) only after typing `>= 1` char or `"No students found"` on unmatched text, hide on clear/select or document outside-click (cleaned up via `onClose`), moved each helper note directly under its own field inside `.sk-break-form` (`.sk-break-rule-help` under notice date, `.sk-bill-start-preview` inside `.sk-period-group`, break-bills help under reason), and added responsive mobile spacing (`@media (max-width: 640px)`).
++- **Removed `"Levels & Fees"` Sidebar Item & Redirected `#/school-levels` (`public/js/core/router.js`)**:
++  - Confirmed `public/pages/courses.html` & `public/js/pages/courses.page.js` (`School Levels` mode in `ctx === 'school'`) already provide full level management (name, admission fee, monthly fee, topics, active/inactive toggle, search/filter, add/edit/duplicate/view/delete) and no `#/school-levels` HTML/JS files existed. Set `'school-levels'` to `redirect: 'courses', nav: false` in `public/js/core/router.js`.
++- **Configurable Kids Late Fine & Due Day (`public/pages/org-details.html`, `public/js/pages/org-details.page.js`, `public/js/utils/school-billing.js`, `public/pages/school-fees.html`, `public/js/pages/school-fees.page.js`, `public/js/pages/pending.page.js`, `public/js/pages/student-profile.page.js`, `public/js/pages/payment-receipt.page.js`, `public/pages/school-admissions.html`, `public/js/pages/school-admissions.page.js`)**:
++  - Added `kidsLateFinePerDay` ("Late fine per day (₹) — Unique Kids", default `1`, `>= 0`) and `kidsDueDay` ("Due day of month — Unique Kids", default `10`, integer `1..28`) inputs to `#/org` (`settings/org_config`), updating `window.APP_CACHE.org`, clearing `kidsPending` cache, and emitting `uic:org-updated`.
++  - Added `getKidsLateFineConfig`, `formatDayOrdinal`, and `formatKidsLateFineRuleText` in `school-billing.js`; updated `dueDateForMonth`, `daysLate`, `computeLateFee`, `computeKidsStudentDues`, `evaluateKidsPendingBills`, `school-fees`, `pending`, `student-profile`, `payment-receipt`, and `school-admissions` payment window to use the configured values dynamically on unpaid/partial bills while leaving existing `paid` bills untouched (`0` recalculation).
++  - Rendered live rule text (`formatKidsLateFineRuleText()`) on Kids Collect Fees (`#sf-billing-badge`, `#sf-late-rule-badge`, `#sf-late-rule-sub`) and Kids Pending (`#pend-subtitle`).
++- **Students Lists Zero-Refresh Post-Payment Updates & Null-State Guard (`public/js/pages/admissions.page.js`, `public/js/pages/school-admissions.page.js`, `public/js/services/report.service.js`, `public/css/pages/admissions.css`, `public/js/pages/pending.page.js`)**:
++  - Updated `report.service.js` (`applyStudentPatchToStudentsLists`, `uic:youth-cache-patched`, `uic:kids-cache-patched`) so payment updates patch Youth `studentsLists` and Kids `kidsDataset` in-place rather than leaving mounted/remounted lists stale.
++  - Added live due/paid sub-lines (`.adm-fee-sub`: `Due ₹...` / `Fees paid` in Youth; `Due ₹...` / `No dues` in Kids via `computeKidsStudentDues`), dynamic `Next due instalment` & live Kids `Outstanding Dues` in `View details`, and `uic:data-mutated` / `uic:youth-cache-patched` / `uic:kids-cache-patched` listeners on both Students pages.
++  - Fixed a race condition caught during E2E navigation in `public/js/pages/pending.page.js` (`loadActiveReport` `finally`/`catch` guarding `state && !state.destroyed` before setting `state.loading = false`).
++- **Version Bump & Reports**:
++  - Bumped `APP_VERSION` / `?v=` to `1.8.203` (`361` replacements across `55` files), added `docs/reports/v1.8.203-report.md` and `docs/reports/v1.8.203-changes.txt`. **Not deployed yet** (awaiting user approval; next deploy still requires `firestore:indexes` -> wait `READY` -> `firestore:rules` -> `hosting`).
++
++**Why:**
++- Eliminate redundant Break Management tabs and mismatched Break KPI counts between `#/school-break` and Kids Dashboard, fix Start Break popup search and mobile/desktop spacing, remove dead `#/school-levels` navigation, let Super Admin configure Kids monthly late fine and due day from `#/org`, and make `#/students` and `#/school-students` update immediately without browser reload after collecting payments.
++
++**Files touched:**
++- `public/pages/school-break.html`, `public/css/pages/school-break.css`, `public/js/pages/school-break.page.js`, `public/js/utils/school-break-modals.js`, `public/js/utils/school-billing.js`, `public/js/pages/dashboard.page.js`, `public/js/core/router.js`
++- `public/pages/org-details.html`, `public/js/pages/org-details.page.js`, `public/pages/school-fees.html`, `public/js/pages/school-fees.page.js`, `public/js/pages/pending.page.js`, `public/js/pages/student-profile.page.js`, `public/js/pages/payment-receipt.page.js`
++- `public/css/pages/admissions.css`, `public/js/pages/admissions.page.js`, `public/pages/school-admissions.html`, `public/js/pages/school-admissions.page.js`, `public/js/services/report.service.js`, `public/` version bump (`55` files)
++- `docs/02-PROGRESS-LOG.md`, `docs/reports/v1.8.203-report.md`, `docs/reports/v1.8.203-changes.txt`
++
++**Firestore changes:**
++- `settings/org_config` optional numeric fields read/written by `#/org` & `APP_CACHE.org`: `kidsLateFinePerDay` (default `1`), `kidsDueDay` (default `10`).
++
++**Tested on:**
++- All 10 automated checks/suites passed **after final `public/` edit** with test/emulator data only: `check-imports.js` (`116` files, `454` imports, `425` exports, `0` errors), UTF-8 scan, `run-tests.mjs`, `verify-router-regression.mjs` (`30` routes), `verify-dashboard.mjs`, `verify-reports.mjs`, `verify-archives.mjs`, `verify-auth-profile.mjs`, `verify-v18201.mjs` (`0` console errors), `verify-kids-break-v196.mjs`.
++
++**Next task:**
++- Review `docs/reports/v1.8.203-report.md` and deploy when approved (`firestore:indexes` -> wait `READY` -> `firestore:rules` -> `hosting`).
++
++---
++
+ ### [2026-11-29 12:40] Version 1.8.202 — Live Payment Sync (Youth & Kids), Simplified Kids Collect Fees & Kids Pending 25/Page
+ 
+ **What was built:**
+diff --git a/public/css/pages/admissions.css b/public/css/pages/admissions.css
+index a8b8419..61b9e0e 100644
+--- a/public/css/pages/admissions.css
++++ b/public/css/pages/admissions.css
+@@ -336,6 +336,9 @@ td.adm-empty { display: table-cell !important; text-align: center !important; ve
+ 
+ /* Secondary (muted) sub-line inside table cells - readable, same size on both pages. */
+ .adm-sub { display: block; font-size: 12.5px; color: var(--text-mute); margin-top: 2px; }
++.adm-fee-sub { font-size: 11.5px; font-weight: 600; margin-top: 3px; }
++.adm-fee-sub.has-due { color: var(--danger); }
++.adm-fee-sub.is-clear { color: #15803D; }
+ 
+ /* Pagination footer (shared by Youth and Kids admissions lists). */
+ .adm-pager .ui-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+diff --git a/public/css/pages/school-break.css b/public/css/pages/school-break.css
+index f8cf09e..ebdd9d1 100644
+--- a/public/css/pages/school-break.css
++++ b/public/css/pages/school-break.css
+@@ -2,12 +2,11 @@
+ .uk-break-page { width: 100%; max-width: none; margin: 0; min-width: 0; }
+ .uk-break-page .sk-head-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+ .uk-break-page .sk-head-row .pg-head { margin-bottom: 0; }
+-.uk-break-page .skb-tabs { margin-top: 12px; margin-bottom: 12px; }
+-.uk-break-page .sk-toolbar-row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
++.uk-break-page .sk-toolbar-row { display: flex; gap: 10px; align-items: center; margin-top: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+ .uk-break-page .sk-table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; margin-top: 12px; }
+ .uk-break-page .sk-scroll { overflow: auto; }
+ .uk-break-page .sk-table { width: 100%; border-collapse: collapse; }
+-.uk-break-page .sk-table th { text-align: left; font-size: 12px; color: var(--text-mute); padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--bg); white-space: nowrap; }
++.uk-break-page .sk-table th { text-align: left; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--primary); padding: 11px 12px; border-bottom: 1px solid color-mix(in srgb, var(--primary) 14%, var(--surface)); background: color-mix(in srgb, var(--primary-soft) 55%, var(--surface)); white-space: nowrap; }
+ .uk-break-page .sk-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+ .uk-break-page .sk-table tr:hover td { background: var(--bg); }
+ .uk-break-page .sk-id b { font-size: 13px; }
+@@ -70,3 +69,49 @@
+ .skb-modal-suggest-item:hover { background: var(--bg); color: var(--primary); }
+ .skb-modal-suggest-meta { font-size: 11.5px; color: var(--text-mute); }
+ .skb-modal-suggest-empty { padding: 12px; font-size: 12.5px; color: var(--text-mute); text-align: center; }
++
++/* Start Break popup unified spacing & responsive alignment (360px / 768px / 1440px) */
++.sk-break-form {
++  display: flex;
++  flex-direction: column;
++  gap: 14px;
++}
++.sk-break-form .ui-field,
++.sk-break-form .pk-field-full,
++.sk-break-form .pk-field-half,
++.sk-break-form .pk-field-row-2 {
++  margin: 0;
++}
++.sk-break-form .ui-help {
++  margin-top: 6px;
++  font-size: 12px;
++  line-height: 1.45;
++  color: var(--text-mute);
++}
++.sk-break-form .sk-break-rule-help {
++  color: var(--primary);
++  font-weight: 600;
++}
++.sk-break-form .sk-period-group {
++  display: flex;
++  flex-direction: column;
++  gap: 6px;
++}
++.sk-break-form .sk-bill-start-preview {
++  margin-top: 0;
++}
++.sk-break-form .pk-note {
++  margin: 0;
++}
++.sk-break-form .pk-dues-warn {
++  margin: 0;
++}
++.uk-break-page .lp-stat.clickable.is-active {
++  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 34%, transparent), var(--shadow-md);
++}
++@media (max-width: 640px) {
++  .sk-break-form .pk-field-row-2 {
++    grid-template-columns: 1fr;
++    gap: 12px;
++  }
++}
+diff --git a/public/index.html b/public/index.html
+index 60d7d5a..adb5f08 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -9,10 +9,10 @@
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+-  <link rel="stylesheet" href="css/main.css?v=1.8.202">
+-  <link rel="stylesheet" href="css/components/multi-select.css?v=1.8.202">
+-  <link rel="stylesheet" href="css/pages/login.css?v=1.8.202">
+-  <script>window.__BUILD__ = '1.8.202';</script>
++  <link rel="stylesheet" href="css/main.css?v=1.8.203">
++  <link rel="stylesheet" href="css/components/multi-select.css?v=1.8.203">
++  <link rel="stylesheet" href="css/pages/login.css?v=1.8.203">
++  <script>window.__BUILD__ = '1.8.203';</script>
+   <style>
+     body.auth-pending {
+       visibility: hidden;
+@@ -31,18 +31,18 @@
+     </div>
+   </div>
+   <script type="module">
+-    import { getContext, setContext, loadSavedContext } from './js/core/app.js?v=1.8.202';
+-    import { tryRestoreSession, activateSession, stopInactivityTracking, setUnauthenticatedHandler, logout } from './js/core/guard.js?v=1.8.202';
+-    import { startRouter, stopRouter, prefetchMainPages } from './js/core/router.js?v=1.8.202';
+-    import { confirmLeave, clearDirty } from './js/utils/unsaved-guard.js?v=1.8.202';
+-    import { renderSidebar, setActiveRoute, setCollapsed, toggleDrawer, closeDrawer, initSidebar, destroySidebar } from './js/components/sidebar.js?v=1.8.202';
+-    import { renderTopbar, setPageTitle, setSwitcherActive } from './js/components/topbar.js?v=1.8.202';
+-    import { clearPersistedBranchBatchFilters } from './js/components/branch-batch-filter.js?v=1.8.202';
+-    import { initDatasetSession, stopDatasetSession } from './js/core/dataset-session.js?v=1.8.202';
+-    import { invalidateFinancialCache } from './js/services/report.service.js?v=1.8.202';
+-    import { loadUsersDirectory, clearUsersDirectoryCache, loadPublicBranding, syncPublicBranding } from './js/services/user-directory.service.js?v=1.8.202';
+-    import { renderLoginView } from './js/pages/login.page.js?v=1.8.202';
+-    import { playSwitchSound, preloadSwitchSound, preloadLogoutSound } from './js/utils/sound.js?v=1.8.202';
++    import { getContext, setContext, loadSavedContext } from './js/core/app.js?v=1.8.203';
++    import { tryRestoreSession, activateSession, stopInactivityTracking, setUnauthenticatedHandler, logout } from './js/core/guard.js?v=1.8.203';
++    import { startRouter, stopRouter, prefetchMainPages } from './js/core/router.js?v=1.8.203';
++    import { confirmLeave, clearDirty } from './js/utils/unsaved-guard.js?v=1.8.203';
++    import { renderSidebar, setActiveRoute, setCollapsed, toggleDrawer, closeDrawer, initSidebar, destroySidebar } from './js/components/sidebar.js?v=1.8.203';
++    import { renderTopbar, setPageTitle, setSwitcherActive } from './js/components/topbar.js?v=1.8.203';
++    import { clearPersistedBranchBatchFilters } from './js/components/branch-batch-filter.js?v=1.8.203';
++    import { initDatasetSession, stopDatasetSession } from './js/core/dataset-session.js?v=1.8.203';
++    import { invalidateFinancialCache } from './js/services/report.service.js?v=1.8.203';
++    import { loadUsersDirectory, clearUsersDirectoryCache, loadPublicBranding, syncPublicBranding } from './js/services/user-directory.service.js?v=1.8.203';
++    import { renderLoginView } from './js/pages/login.page.js?v=1.8.203';
++    import { playSwitchSound, preloadSwitchSound, preloadLogoutSound } from './js/utils/sound.js?v=1.8.203';
+     import { db } from './js/config/firebase-config.js';
+     import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+ 
+@@ -112,7 +112,7 @@
+         const pendingNotice = sessionStorage.getItem('pending_verification_notice');
+         if (pendingNotice) {
+           sessionStorage.removeItem('pending_verification_notice');
+-          import('./js/components/toast.js?v=1.8.202').then(({ showToast }) => {
++          import('./js/components/toast.js?v=1.8.203').then(({ showToast }) => {
+             showToast({
+               type: 'info',
+               title: 'Email Verification',
+@@ -296,6 +296,6 @@
+       }
+     })();
+   </script>
+-  <script type="module" src="js/core/app.js?v=1.8.202"></script>
++  <script type="module" src="js/core/app.js?v=1.8.203"></script>
+ </body>
+ </html>
+diff --git a/public/js/components/branch-batch-filter.js b/public/js/components/branch-batch-filter.js
+index e2c32c1..6298d9b 100644
+--- a/public/js/components/branch-batch-filter.js
++++ b/public/js/components/branch-batch-filter.js
+@@ -3,7 +3,7 @@
+ // locks branch for Branch Heads (and single-branch Kids mode), and locks Batch until a branch
+ // is chosen for Super Admin.
+ 
+-import { createSelect } from './ui-select.js?v=1.8.202';
++import { createSelect } from './ui-select.js?v=1.8.203';
+ 
+ const STORAGE_PREFIX = 'uicms.bb.';
+ 
+diff --git a/public/js/components/payment-details-modal.js b/public/js/components/payment-details-modal.js
+index 38766f3..cfee2d6 100644
+--- a/public/js/components/payment-details-modal.js
++++ b/public/js/components/payment-details-modal.js
+@@ -1,13 +1,13 @@
+ // payment-details-modal.js — Shared read-only Payment Details modal helper for Payment History & Dashboard.
+ 
+-import { openPopup } from './modal.js?v=1.8.202';
+-import { showToast } from './toast.js?v=1.8.202';
++import { openPopup } from './modal.js?v=1.8.203';
++import { showToast } from './toast.js?v=1.8.203';
+ import {
+   buildPaymentDetailsModel,
+   getCachedBillForEntry,
+   getCachedStudentPhoto
+-} from '../services/report.service.js?v=1.8.202';
+-import { formatPersonName } from '../utils/formatter.js?v=1.8.202';
++} from '../services/report.service.js?v=1.8.203';
++import { formatPersonName } from '../utils/formatter.js?v=1.8.203';
+ 
+ function mk(tag, cls, text) {
+   const el = document.createElement(tag);
+diff --git a/public/js/components/payment-popup.js b/public/js/components/payment-popup.js
+index e43f69f..15a1490 100644
+--- a/public/js/components/payment-popup.js
++++ b/public/js/components/payment-popup.js
+@@ -1,12 +1,12 @@
+ // payment-popup.js — Single Shared Payment Popup for Student Profile and Pay Fees
+ import { auth } from '../config/firebase-config.js';
+-import { openPopup } from './modal.js?v=1.8.202';
+-import { createSelect } from './ui-select.js?v=1.8.202';
+-import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.202';
+-import { todayISO } from '../utils/session-rules.js?v=1.8.202';
+-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.202';
+-import { showToast } from './toast.js?v=1.8.202';
+-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.202';
++import { openPopup } from './modal.js?v=1.8.203';
++import { createSelect } from './ui-select.js?v=1.8.203';
++import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.203';
++import { todayISO } from '../utils/session-rules.js?v=1.8.203';
++import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.203';
++import { showToast } from './toast.js?v=1.8.203';
++import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.203';
+ import {
+   recordPayment,
+   recordAdmissionWithPayment,
+@@ -16,14 +16,14 @@ import {
+   isAdmissionFeePaid,
+   isMaterialFeePaid,
+   isExamFeePaid
+-} from '../services/payment.service.js?v=1.8.202';
++} from '../services/payment.service.js?v=1.8.203';
+ import {
+   computeLateFee,
+   formatShortMonthYear,
+   fetchOpenKidsBillsForStudent,
+   recordKidsBillPayment,
+   recordKidsAllBillsPayment
+-} from '../utils/school-billing.js?v=1.8.202';
++} from '../utils/school-billing.js?v=1.8.203';
+ 
+ function formatDateTime(d) {
+   const dt = d instanceof Date ? d : new Date(d);
+diff --git a/public/js/components/profile-modal.js b/public/js/components/profile-modal.js
+index 7387c1f..5cfc10d 100644
+--- a/public/js/components/profile-modal.js
++++ b/public/js/components/profile-modal.js
+@@ -1,17 +1,17 @@
+ import { auth } from '../config/firebase-config.js';
+-import { openPopup } from './modal.js?v=1.8.202';
+-import { showToast } from './toast.js?v=1.8.202';
+-import { confirmDialog } from './ui-confirm.js?v=1.8.202';
+-import { cropSquareAvatarToBlob, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.202';
+-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.202';
++import { openPopup } from './modal.js?v=1.8.203';
++import { showToast } from './toast.js?v=1.8.203';
++import { confirmDialog } from './ui-confirm.js?v=1.8.203';
++import { cropSquareAvatarToBlob, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.203';
++import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.203';
+ import {
+   getRoleTitle,
+   getUserTitle,
+   resolveUserDisplay,
+   saveOwnPhoto,
+   saveUserFields
+-} from '../services/user-directory.service.js?v=1.8.202';
+-import { changeSuperAdminPassword, mapAuthError } from '../core/auth.js?v=1.8.202';
++} from '../services/user-directory.service.js?v=1.8.203';
++import { changeSuperAdminPassword, mapAuthError } from '../core/auth.js?v=1.8.203';
+ 
+ function el(tag, cls, text) {
+   const node = document.createElement(tag);
+diff --git a/public/js/components/sidebar.js b/public/js/components/sidebar.js
+index 5685ddb..7d6a6fc 100644
+--- a/public/js/components/sidebar.js
++++ b/public/js/components/sidebar.js
+@@ -1,8 +1,8 @@
+-import { ROUTES } from '../core/router.js?v=1.8.202';
+-import { APP_VERSION } from '../core/app.js?v=1.8.202';
+-import { getRunningPeriod, getNextDueDate, formatDayMonth } from '../utils/date.utils.js?v=1.8.202';
+-import { getRunningSession, toPeriod, daysLeft, expectedStatus } from '../core/sessions.js?v=1.8.202';
+-import { getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.202';
++import { ROUTES } from '../core/router.js?v=1.8.203';
++import { APP_VERSION } from '../core/app.js?v=1.8.203';
++import { getRunningPeriod, getNextDueDate, formatDayMonth } from '../utils/date.utils.js?v=1.8.203';
++import { getRunningSession, toPeriod, daysLeft, expectedStatus } from '../core/sessions.js?v=1.8.203';
++import { getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.203';
+ 
+ let removeSidebarProfileListener = null;
+ let removeSidebarBadgeListener = null;
+diff --git a/public/js/components/topbar.js b/public/js/components/topbar.js
+index fd84b7f..bfb78cd 100644
+--- a/public/js/components/topbar.js
++++ b/public/js/components/topbar.js
+@@ -1,9 +1,9 @@
+-import { getRunningPeriod, getPeriodOptions } from '../utils/date.utils.js?v=1.8.202';
+-import { loadSessions, getSelectedSessionId, setSelectedSession } from '../core/sessions.js?v=1.8.202';
+-import { confirmLeave } from '../utils/unsaved-guard.js?v=1.8.202';
+-import { formatPersonName } from '../utils/formatter.js?v=1.8.202';
+-import { getRoleTitle, getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.202';
+-import { openProfileModal } from './profile-modal.js?v=1.8.202';
++import { getRunningPeriod, getPeriodOptions } from '../utils/date.utils.js?v=1.8.203';
++import { loadSessions, getSelectedSessionId, setSelectedSession } from '../core/sessions.js?v=1.8.203';
++import { confirmLeave } from '../utils/unsaved-guard.js?v=1.8.203';
++import { formatPersonName } from '../utils/formatter.js?v=1.8.203';
++import { getRoleTitle, getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.203';
++import { openProfileModal } from './profile-modal.js?v=1.8.203';
+ 
+ let topbarProfileCleanup = null;
+ 
+diff --git a/public/js/core/app.js b/public/js/core/app.js
+index a17ff88..f434bf7 100644
+--- a/public/js/core/app.js
++++ b/public/js/core/app.js
+@@ -1,6 +1,6 @@
+ import { app } from '../config/firebase-config.js';
+ 
+-export const APP_VERSION = '1.8.202';
++export const APP_VERSION = '1.8.203';
+ 
+ export const APP_CACHE = {
+   currentUser: null,
+diff --git a/public/js/core/data-transfer.js b/public/js/core/data-transfer.js
+index b97ec15..1adaf24 100644
+--- a/public/js/core/data-transfer.js
++++ b/public/js/core/data-transfer.js
+@@ -12,9 +12,9 @@ import {
+   ref as storageRef,
+   uploadBytesResumable
+ } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { getDatasetGeneration, initDatasetSession } from './dataset-session.js?v=1.8.202';
+-import { getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { getDatasetGeneration, initDatasetSession } from './dataset-session.js?v=1.8.203';
++import { getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.203';
+ 
+ const MAX_BYTES = 95 * 1024 * 1024;
+ const UNLOCK_IDLE_MS = 10 * 60 * 1000;
+diff --git a/public/js/core/guard.js b/public/js/core/guard.js
+index b6a0e01..e5ae4ad 100644
+--- a/public/js/core/guard.js
++++ b/public/js/core/guard.js
+@@ -1,13 +1,13 @@
+ import { auth, db } from '../config/firebase-config.js';
+ import { terminate, clearIndexedDbPersistence } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { clearAppCache } from './app.js?v=1.8.202';
+-import { clearRouterCache } from './router.js?v=1.8.202';
++import { clearAppCache } from './app.js?v=1.8.203';
++import { clearRouterCache } from './router.js?v=1.8.203';
+ import { resolveSession, signOutUser } from './auth.js';
+-import { playLogoutSound } from '../utils/sound.js?v=1.8.202';
+-import { clearAllReportCaches } from '../services/report.service.js?v=1.8.202';
+-import { invalidateArchiveReminderCache } from '../services/archive.service.js?v=1.8.202';
+-import { clearUsersDirectoryCache } from '../services/user-directory.service.js?v=1.8.202';
+-import { clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.202';
++import { playLogoutSound } from '../utils/sound.js?v=1.8.203';
++import { clearAllReportCaches } from '../services/report.service.js?v=1.8.203';
++import { invalidateArchiveReminderCache } from '../services/archive.service.js?v=1.8.203';
++import { clearUsersDirectoryCache } from '../services/user-directory.service.js?v=1.8.203';
++import { clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.203';
+ 
+ const INACTIVITY_LIMIT_MS = 30 * 60 * 1000;
+ const LOGOUT_MIN_TRANSITION_MS = 1200;
+diff --git a/public/js/core/router.js b/public/js/core/router.js
+index 31d2fdc..79771fb 100644
+--- a/public/js/core/router.js
++++ b/public/js/core/router.js
+@@ -1,7 +1,7 @@
+-import { APP_VERSION } from './app.js?v=1.8.202';
+-import { confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.202';
+-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
+-import { consumeRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.202';
++import { APP_VERSION } from './app.js?v=1.8.203';
++import { confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.203';
++import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
++import { consumeRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.203';
+ 
+ const htmlCache = new Map();
+ const htmlInflight = new Map();
+@@ -114,7 +114,7 @@ export const ROUTES = {
+   'school-fees': { label: 'Collect Fees', icon: 'wallet', group: 'Fees', page: 'school-fees', ctx: ['school'], roles: ['superadmin'] },
+   'school-pending': { label: 'Pending & Overdue', icon: 'alarm-clock', group: 'Fees', page: 'pending', ctx: ['school'], roles: ['superadmin', 'school_head'] },
+   'school-payments': { label: 'Payment History', icon: 'receipt', group: 'Fees', page: 'payments', ctx: ['school'], roles: ['superadmin', 'school_head'] },
+-  'school-levels': { label: 'Levels & Fees', icon: 'sliders-horizontal', group: 'Setup', page: 'school-levels', ctx: ['school'], roles: ['superadmin'] },
++  'school-levels': { label: 'School Levels', icon: 'book-open', group: 'Setup', redirect: 'courses', ctx: ['school'], roles: ['superadmin'], nav: false },
+   'school-transfer': { label: 'Change Batch', icon: 'shuffle', group: 'Students', page: 'school-transfer', ctx: ['school'], roles: ['superadmin'], nav: false },
+   'school-end': { label: 'End Course', icon: 'x-circle', group: 'Students', page: 'school-end', ctx: ['school'], roles: ['superadmin'], nav: false },
+   'school-break': { label: 'Break Management', icon: 'pause-circle', group: 'Students', page: 'school-break', ctx: ['school'], roles: ['superadmin', 'school_head'] },
+diff --git a/public/js/core/sessions.js b/public/js/core/sessions.js
+index 9c34a5d..43c4769 100644
+--- a/public/js/core/sessions.js
++++ b/public/js/core/sessions.js
+@@ -1,6 +1,6 @@
+ import { db } from '../config/firebase-config.js';
+ import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { todayISO as istTodayISO } from '../utils/session-rules.js?v=1.8.202';
++import { todayISO as istTodayISO } from '../utils/session-rules.js?v=1.8.203';
+ 
+ // Shared session state lives on window so every module copy sees the same data.
+ const SESSION_STALE_MS = 30000;
+diff --git a/public/js/pages/admission-receipt.page.js b/public/js/pages/admission-receipt.page.js
+index 77e54b7..22c1dec 100644
+--- a/public/js/pages/admission-receipt.page.js
++++ b/public/js/pages/admission-receipt.page.js
+@@ -10,11 +10,11 @@ import {
+   query,
+   where
+ } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { createSelect } from '../components/ui-select.js?v=1.8.202';
+-import { buildYouthReceiptData, fmtRs } from '../utils/admission-receipt.js?v=1.8.202';
+-import { downloadYouthReceiptPdf } from '../utils/admission-receipt-pdf.js?v=1.8.202';
+-import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { createSelect } from '../components/ui-select.js?v=1.8.203';
++import { buildYouthReceiptData, fmtRs } from '../utils/admission-receipt.js?v=1.8.203';
++import { downloadYouthReceiptPdf } from '../utils/admission-receipt-pdf.js?v=1.8.203';
++import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.203';
+ 
+ const COL = 'students';
+ let studentDocId = '';
+diff --git a/public/js/pages/admissions.page.js b/public/js/pages/admissions.page.js
+index 9e99882..8d7ad49 100644
+--- a/public/js/pages/admissions.page.js
++++ b/public/js/pages/admissions.page.js
+@@ -15,29 +15,29 @@ import {
+   arrayUnion,
+   addDoc
+ } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.202';
+-import { buildStats, buildToolbar, renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.202';
+-import { createSelect } from '../components/ui-select.js?v=1.8.202';
+-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.202';
+-import { openMenu } from '../components/ui-menu.js?v=1.8.202';
+-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.202';
+-import { openPopup } from '../components/modal.js?v=1.8.202';
+-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.202';
+-import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.201';
++import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.201';
++import { buildStats, buildToolbar, renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.201';
++import { createSelect } from '../components/ui-select.js?v=1.8.201';
++import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.201';
++import { openMenu } from '../components/ui-menu.js?v=1.8.201';
++import { confirmDialog } from '../components/ui-confirm.js?v=1.8.201';
++import { openPopup } from '../components/modal.js?v=1.8.201';
++import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.201';
++import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.201';
+ import {
+   scrollElementBelowTopbar,
+   focusFirstFormField,
+   cancelPendingScroll,
+   markRouteScrollHandled
+-} from '../utils/dom-scroll.js?v=1.8.202';
+-import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.202';
+-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.202';
+-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.202';
+-import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.202';
+-import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.202';
+-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.202';
+-import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.202';
++} from '../utils/dom-scroll.js?v=1.8.201';
++import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.201';
++import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.201';
++import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.201';
++import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.201';
++import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.201';
++import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.201';
++import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.201';
+ import {
+   ensureReferenceData,
+   getCachedReferenceData,
+@@ -48,11 +48,11 @@ import {
+   scheduleDelayedSkeleton,
+   loadStudentPhotos,
+   getCachedStudentPhoto
+-} from '../services/report.service.js?v=1.8.202';
+-import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.202';
+-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.202';
+-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.202';
+-import { APP_CACHE } from '../core/app.js?v=1.8.202';
++} from '../services/report.service.js?v=1.8.201';
++import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.201';
++import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.201';
++import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.201';
++import { APP_CACHE } from '../core/app.js?v=1.8.201';
+ 
+ const COL = 'students';
+ 
+@@ -528,7 +528,7 @@ export async function mount({ container, profile, ctx }) {
+       applyLoadedAdmissionsData({ meta: cachedMeta, sessList: cachedSess, stRes: cachedStudents });
+       const stale = isCacheStale(cachedMeta) || !hasFreshSessionsCache('youth') || isCacheStale(cachedStudents);
+       if (stale && !background) {
+-        load({ forceRefresh: false, deltaRefresh: true, background: true }).catch(() => {});
++        load({ forceRefresh: false, deltaRefresh: true, background: true }).catch(() => { });
+       }
+       return;
+     }
+@@ -581,7 +581,7 @@ export async function mount({ container, profile, ctx }) {
+           studentsComplete = true;
+           studentsTotalCount = students.length;
+           render();
+-        }).catch(() => {});
++        }).catch(() => { });
+       }
+     } catch (e) {
+       if (skelTask) skelTask.cancel();
+@@ -1450,49 +1450,49 @@ export async function mount({ container, profile, ctx }) {
+     onCourseChange();
+     updateSeats();
+ 
+-      DOC_KEYS.forEach((k) => {
+-        setDocPreview(k, null);
+-        const origSrc = getStudentDocSrc(docOriginals[k], getStudentDocMime(docOriginals[k]));
+-        if (docOriginals[k] && origSrc) {
+-          const preview = $('adm-' + k + '-preview');
+-          const upload = $('adm-' + k + '-upload');
+-          const emptyEl = upload ? upload.querySelector('.adm-upload-empty') : null;
+-          if (preview) {
+-            preview.style.display = 'flex';
+-            const box = mk('div', 'adm-doc-box');
+-            box.style.position = 'relative';
+-            box.style.overflow = 'visible';
+-            const mime = getStudentDocMime(docOriginals[k]);
+-            if (mime.includes('pdf') || /^data:application\/pdf/i.test(origSrc)) {
+-              const tag = mk('div', 'adm-doc-thumb', 'PDF');
+-              tag.style.cssText = 'display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;background:#EEF2FF;color:#333B84;';
+-              box.appendChild(tag);
+-            } else {
+-              const img = mk('img', 'adm-doc-thumb');
+-              img.src = origSrc;
+-              img.style.objectFit = (k === 'photo') ? 'cover' : 'contain';
+-              if (k === 'signature') img.style.background = '#FFFFFF';
+-              box.appendChild(img);
+-            }
+-            const remove = mk('button', 'adm-doc-remove');
+-            remove.type = 'button';
+-            remove.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+-            remove.setAttribute('aria-label', 'Remove file');
+-            remove.addEventListener('click', (ev) => { ev.stopPropagation(); docOriginals[k] = null; setDocPreview(k, null); });
+-            box.appendChild(remove);
+-            preview.appendChild(box);
+-            if (emptyEl) emptyEl.style.display = 'none';
+-            if (upload) upload.classList.add('has-preview');
+-            const sizeEl = $('adm-' + k + '-size');
+-            if (sizeEl) {
+-              sizeEl.textContent = 'Saved: ' + formatBytes(docOriginals[k].sizeBytes || 0);
+-              sizeEl.className = 'adm-doc-size saved';
+-            }
+-            if (typeof lucide !== 'undefined') lucide.createIcons();
++    DOC_KEYS.forEach((k) => {
++      setDocPreview(k, null);
++      const origSrc = getStudentDocSrc(docOriginals[k], getStudentDocMime(docOriginals[k]));
++      if (docOriginals[k] && origSrc) {
++        const preview = $('adm-' + k + '-preview');
++        const upload = $('adm-' + k + '-upload');
++        const emptyEl = upload ? upload.querySelector('.adm-upload-empty') : null;
++        if (preview) {
++          preview.style.display = 'flex';
++          const box = mk('div', 'adm-doc-box');
++          box.style.position = 'relative';
++          box.style.overflow = 'visible';
++          const mime = getStudentDocMime(docOriginals[k]);
++          if (mime.includes('pdf') || /^data:application\/pdf/i.test(origSrc)) {
++            const tag = mk('div', 'adm-doc-thumb', 'PDF');
++            tag.style.cssText = 'display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;background:#EEF2FF;color:#333B84;';
++            box.appendChild(tag);
++          } else {
++            const img = mk('img', 'adm-doc-thumb');
++            img.src = origSrc;
++            img.style.objectFit = (k === 'photo') ? 'cover' : 'contain';
++            if (k === 'signature') img.style.background = '#FFFFFF';
++            box.appendChild(img);
++          }
++          const remove = mk('button', 'adm-doc-remove');
++          remove.type = 'button';
++          remove.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
++          remove.setAttribute('aria-label', 'Remove file');
++          remove.addEventListener('click', (ev) => { ev.stopPropagation(); docOriginals[k] = null; setDocPreview(k, null); });
++          box.appendChild(remove);
++          preview.appendChild(box);
++          if (emptyEl) emptyEl.style.display = 'none';
++          if (upload) upload.classList.add('has-preview');
++          const sizeEl = $('adm-' + k + '-size');
++          if (sizeEl) {
++            sizeEl.textContent = 'Saved: ' + formatBytes(docOriginals[k].sizeBytes || 0);
++            sizeEl.className = 'adm-doc-size saved';
+           }
+-          docFiles[k] = docOriginals[k];
++          if (typeof lucide !== 'undefined') lucide.createIcons();
+         }
+-      });
++        docFiles[k] = docOriginals[k];
++      }
++    });
+   }
+ 
+   function snapshot() {
+@@ -1721,6 +1721,16 @@ export async function mount({ container, profile, ctx }) {
+ 
+             const tdSt2 = mk('td', 'hide-md');
+             tdSt2.appendChild(mk('span', 'adm-pill ' + pill.cls, pill.label));
++            if (pill.value !== 'dropped' && pill.value !== 'archived') {
++              const bal = Number.isFinite(Number(s.balanceDue))
++                ? Math.max(0, Number(s.balanceDue))
++                : Math.max(0, Number(s.feeTotal || 0) - Number(s.paidAmount ?? s.totalPaid ?? 0));
++              if (bal > 0) {
++                tdSt2.appendChild(mk('span', 'adm-sub adm-fee-sub has-due', 'Due ' + formatINR(bal)));
++              } else if (Number(s.feeTotal || 0) > 0 || Number(s.paidAmount || s.totalPaid || 0) > 0 || s.fullPaid) {
++                tdSt2.appendChild(mk('span', 'adm-sub adm-fee-sub is-clear', 'Fees paid'));
++              }
++            }
+             tr.appendChild(tdSt2);
+ 
+             const tdAct = mk('td', 'adm-actions');
+@@ -1860,7 +1870,7 @@ export async function mount({ container, profile, ctx }) {
+               slot.replaceWith(avImg);
+             }
+           });
+-        }).catch(() => {});
++        }).catch(() => { });
+       }
+     } catch (e) {
+       console.error('[admissions] render failed', e);
+@@ -2498,7 +2508,17 @@ export async function mount({ container, profile, ctx }) {
+ 
+     const payments = await fetchStudentPayments(s.id).catch(() => []);
+     const { total: feeTotal, paid, outstanding: balance } = calculateStudentFinancials(s, payments);
+-    const nextDue = (s.feeSchedule && Array.isArray(s.feeSchedule) && s.feeSchedule.length > 0) ? formatDateIN(s.feeSchedule[0].due) || '-' : '-';
++    const paidInstSet = new Set(Array.isArray(s.paidInstallments) ? s.paidInstallments.map((n) => Number(n)) : []);
++    payments.forEach((p) => {
++      if (String(p.type || '').toUpperCase().trim() === 'IN' && p.installmentNo != null) {
++        paidInstSet.add(Number(p.installmentNo));
++      }
++    });
++    const sched = Array.isArray(s.feeSchedule) ? s.feeSchedule : [];
++    const nextUnpaidInst = sched.find((item) => !item?.paid && !paidInstSet.has(Number(item?.no ?? item?.installmentNo)));
++    const nextDue = nextUnpaidInst
++      ? (formatDateIN(nextUnpaidInst.due) || '-')
++      : ((balance <= 0 && (sched.length > 0 || s.fullPaid || s.paymentPlan === 'full')) ? 'All paid' : '-');
+ 
+     const sections = [
+       {
+@@ -2530,7 +2550,7 @@ export async function mount({ container, profile, ctx }) {
+       {
+         id: 'fees', icon: 'wallet', title: 'Fees', rows: [
+           ['Total course fee', formatINR(feeTotal)],
+-          ['Paid at admission', formatINR(paid)],
++          ['Total paid', formatINR(paid)],
+           ['Balance', formatINR(balance)],
+           ['Next due instalment', nextDue]
+         ]
+@@ -3127,7 +3147,7 @@ export async function mount({ container, profile, ctx }) {
+               by: (profile && profile.email) || 'admin',
+               at: new Date().toISOString()
+             });
+-          } catch (_) {}
++          } catch (_) { }
+ 
+           showToast({ type: 'success', message: `Student marked as dropped from ${s.sessionName || 'session'}` });
+         } else {
+@@ -3301,14 +3321,43 @@ export async function mount({ container, profile, ctx }) {
+   const onSessionsChanged = async () => {
+     await load();
+   };
++  const onYouthPatched = (ev) => {
++    const patchedStu = ev?.detail?.student;
++    if (!patchedStu || !patchedStu.id) return;
++    const idx = students.findIndex((x) => x && x.id === patchedStu.id);
++    if (idx >= 0) {
++      students[idx] = patchedStu;
++      render();
++    } else {
++      load({ forceRefresh: false });
++    }
++  };
++  const onDataMutated = (ev) => {
++    const detail = ev?.detail || {};
++    const reason = String(detail.reason || '');
++    if (reason.startsWith('kids')) return;
++    if (reason === 'payment:record' && detail.studentDocId) {
++      const freshList = getCachedYouthStudents({ profile, includeAllSessions: true });
++      if (freshList && Array.isArray(freshList.list)) {
++        students = freshList.list.slice();
++        render();
++      }
++      return;
++    }
++    load({ forceRefresh: false });
++  };
+   window.__admSessionCleanup && window.__admSessionCleanup();
+   window.addEventListener('uic:session-selected', onToolbarSessionChange);
+   window.addEventListener('uic:sessions-loaded', onToolbarSessionChange);
+   window.addEventListener('uic:sessions-changed', onSessionsChanged);
++  window.addEventListener('uic:youth-cache-patched', onYouthPatched);
++  window.addEventListener('uic:data-mutated', onDataMutated);
+   window.__admSessionCleanup = () => {
+     window.removeEventListener('uic:session-selected', onToolbarSessionChange);
+     window.removeEventListener('uic:sessions-loaded', onToolbarSessionChange);
+     window.removeEventListener('uic:sessions-changed', onSessionsChanged);
++    window.removeEventListener('uic:youth-cache-patched', onYouthPatched);
++    window.removeEventListener('uic:data-mutated', onDataMutated);
+   };
+ 
+   await load();
+@@ -3319,7 +3368,7 @@ export async function mount({ container, profile, ctx }) {
+     try {
+       history.replaceState(null, '', '#/students');
+       window.dispatchEvent(new CustomEvent('uic:route-url-replaced'));
+-    } catch (_) {}
++    } catch (_) { }
+     markRouteScrollHandled();
+     await openForm(null);
+   }
+diff --git a/public/js/pages/archives.page.js b/public/js/pages/archives.page.js
+index e12b6c4..142cb3e 100644
+--- a/public/js/pages/archives.page.js
++++ b/public/js/pages/archives.page.js
+@@ -1,5 +1,5 @@
+ // archives.page.js — Youth Centre Archives UI (Phase 1: Download, Password Encryption, Verify & History)
+-import { getContext } from '../core/app.js?v=1.8.202';
++import { getContext } from '../core/app.js?v=1.8.203';
+ import {
+   PAGE_SIZE,
+   buildStats,
+@@ -7,12 +7,12 @@ import {
+   buildTableCard,
+   renderPager,
+   renderEmptyTableState
+-} from '../components/list-page.js?v=1.8.202';
+-import { openPopup } from '../components/modal.js?v=1.8.202';
+-import { openMenu } from '../components/ui-menu.js?v=1.8.202';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { fmtDate } from '../utils/session-rules.js?v=1.8.202';
+-import { formatINR } from '../utils/formatter.js?v=1.8.202';
++} from '../components/list-page.js?v=1.8.203';
++import { openPopup } from '../components/modal.js?v=1.8.203';
++import { openMenu } from '../components/ui-menu.js?v=1.8.203';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { fmtDate } from '../utils/session-rules.js?v=1.8.203';
++import { formatINR } from '../utils/formatter.js?v=1.8.203';
+ import {
+   ENABLE_ARCHIVE_SESSION_DELETE,
+   computeArchiveSessionStatus,
+@@ -21,7 +21,7 @@ import {
+   scanSessionForExport,
+   buildAndDownloadArchiveZip,
+   verifyLocalArchiveZip
+-} from '../services/archive.service.js?v=1.8.202';
++} from '../services/archive.service.js?v=1.8.203';
+ 
+ let cleanups = [];
+ 
+diff --git a/public/js/pages/authorised-users.js b/public/js/pages/authorised-users.js
+index c3825f8..33a8c64 100644
+--- a/public/js/pages/authorised-users.js
++++ b/public/js/pages/authorised-users.js
+@@ -1,20 +1,20 @@
+ import { db } from '../config/firebase-config.js';
+ import { collection, getDocs } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { openPopup } from '../components/modal.js?v=1.8.202';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.202';
+-import { openMenu } from '../components/ui-menu.js?v=1.8.202';
+-import { PAGE_SIZE, renderPager } from '../components/list-page.js?v=1.8.202';
+-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.202';
+-import { sendResetEmailForUser, mapAuthError } from '../core/auth.js?v=1.8.202';
+-import { openPhotoCropModal, openChangePasswordModal } from '../components/profile-modal.js?v=1.8.202';
++import { openPopup } from '../components/modal.js?v=1.8.203';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { confirmDialog } from '../components/ui-confirm.js?v=1.8.203';
++import { openMenu } from '../components/ui-menu.js?v=1.8.203';
++import { PAGE_SIZE, renderPager } from '../components/list-page.js?v=1.8.203';
++import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.203';
++import { sendResetEmailForUser, mapAuthError } from '../core/auth.js?v=1.8.203';
++import { openPhotoCropModal, openChangePasswordModal } from '../components/profile-modal.js?v=1.8.203';
+ import {
+   getRoleTitle,
+   getRolePluralTitle,
+   loadUsersDirectory,
+   resolveUserDisplay,
+   saveUserFields
+-} from '../services/user-directory.service.js?v=1.8.202';
++} from '../services/user-directory.service.js?v=1.8.203';
+ 
+ function el(tag, cls, text) {
+   const node = document.createElement(tag);
+diff --git a/public/js/pages/batches.page.js b/public/js/pages/batches.page.js
+index 32704f7..18fa477 100644
+--- a/public/js/pages/batches.page.js
++++ b/public/js/pages/batches.page.js
+@@ -1,16 +1,16 @@
+ import { db } from '../config/firebase-config.js';
+ import { collection, getDocs, getDoc, query, where, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, deleteField } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.202';
+-import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.202';
+-import { createSelect } from '../components/ui-select.js?v=1.8.202';
+-import { createMultiSelect } from '../components/multi-select.js?v=1.8.202';
+-import { openMenu } from '../components/ui-menu.js?v=1.8.202';
+-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.202';
+-import { loadSessions, getSelectedSessionId, getSelectedSession, getCachedSessions } from '../core/sessions.js?v=1.8.202';
+-import { ensureReferenceData, loadAllYouthSessionsForCompare, getCachedReferenceData } from '../services/report.service.js?v=1.8.202';
+-import { batchAllowsCourse, batchCourseLabel, batchCourseTooltip, isCourseActive } from '../utils/session-rules.js?v=1.8.202';
+-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.203';
++import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.203';
++import { createSelect } from '../components/ui-select.js?v=1.8.203';
++import { createMultiSelect } from '../components/multi-select.js?v=1.8.203';
++import { openMenu } from '../components/ui-menu.js?v=1.8.203';
++import { confirmDialog } from '../components/ui-confirm.js?v=1.8.203';
++import { loadSessions, getSelectedSessionId, getSelectedSession, getCachedSessions } from '../core/sessions.js?v=1.8.203';
++import { ensureReferenceData, loadAllYouthSessionsForCompare, getCachedReferenceData } from '../services/report.service.js?v=1.8.203';
++import { batchAllowsCourse, batchCourseLabel, batchCourseTooltip, isCourseActive } from '../utils/session-rules.js?v=1.8.203';
++import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
+ // Batches Part 2A/2B: add/edit form, delete, student capacity
+ 
+ const TEXT_KEYS = ['name', 'code', 'capacity'];
+diff --git a/public/js/pages/branch-heads.page.js b/public/js/pages/branch-heads.page.js
+index 750599c..9615ee8 100644
+--- a/public/js/pages/branch-heads.page.js
++++ b/public/js/pages/branch-heads.page.js
+@@ -1,13 +1,13 @@
+ import { db } from '../config/firebase-config.js';
+ import { collection, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, query, where, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { createSelect } from '../components/ui-select.js?v=1.8.202';
+-import { openMenu } from '../components/ui-menu.js?v=1.8.202';
+-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.202';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.202';
+-import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.202';
+-import { formatPersonName } from '../utils/formatter.js?v=1.8.202';
+-import { loadUsersDirectory, getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.202';
++import { createSelect } from '../components/ui-select.js?v=1.8.203';
++import { openMenu } from '../components/ui-menu.js?v=1.8.203';
++import { confirmDialog } from '../components/ui-confirm.js?v=1.8.203';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.203';
++import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.203';
++import { formatPersonName } from '../utils/formatter.js?v=1.8.203';
++import { loadUsersDirectory, getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.203';
+ 
+ const TEXT_KEYS = ['name', 'email', 'phone'];
+ const KEYS = ['name', 'email', 'phone', 'branchId', 'status'];
+diff --git a/public/js/pages/branches.page.js b/public/js/pages/branches.page.js
+index 86c1b19..440ead3 100644
+--- a/public/js/pages/branches.page.js
++++ b/public/js/pages/branches.page.js
+@@ -4,10 +4,10 @@ import { createSelect } from '../components/ui-select.js';
+ import { openMenu } from '../components/ui-menu.js';
+ import { confirmDialog } from '../components/ui-confirm.js';
+ import { showToast } from '../components/toast.js';
+-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.202';
+-import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.202';
+-import { formatPersonName } from '../utils/formatter.js?v=1.8.202';
+-import { getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.202';
++import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.203';
++import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.203';
++import { formatPersonName } from '../utils/formatter.js?v=1.8.203';
++import { getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.203';
+ 
+ let unbindBranchesBranding = null;
+ 
+diff --git a/public/js/pages/courses.page.js b/public/js/pages/courses.page.js
+index 1519efb..5cc6977 100644
+--- a/public/js/pages/courses.page.js
++++ b/public/js/pages/courses.page.js
+@@ -1,20 +1,20 @@
+ import { db } from '../config/firebase-config.js';
+-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.202';
++import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.203';
+ import { collection, getDocs, query, where, doc, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+ import { createSelect } from '../components/ui-select.js';
+ import { openMenu } from '../components/ui-menu.js';
+ import { confirmDialog } from '../components/ui-confirm.js';
+ import { showToast } from '../components/toast.js';
+-import { buildStats, buildToolbar, renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.202';
+-import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.202';
+-import { isCourseActive } from '../utils/session-rules.js?v=1.8.202';
++import { buildStats, buildToolbar, renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.203';
++import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.203';
++import { isCourseActive } from '../utils/session-rules.js?v=1.8.203';
+ import {
+   ensureReferenceData,
+   getCachedReferenceData,
+   scopeReferenceDataByCtx,
+   isCacheStale,
+   scheduleDelayedSkeleton
+-} from '../services/report.service.js?v=1.8.202';
++} from '../services/report.service.js?v=1.8.203';
+ 
+ const ENDED = ['ended', 'closed', 'completed', 'archived', 'cancelled'];
+ const LOCK_FIELDS = { admission: 'Admission fee', installment: 'Installment amount', material: 'Material fee' };
+diff --git a/public/js/pages/dashboard.page.js b/public/js/pages/dashboard.page.js
+index 9dc4eb5..fd31e84 100644
+--- a/public/js/pages/dashboard.page.js
++++ b/public/js/pages/dashboard.page.js
+@@ -1,31 +1,32 @@
+ // dashboard.page.js — Read-only Youth Centre Dashboard (#/dashboard) + preserved Unique Kids placeholder.
+ 
+-import { ROUTES } from '../core/router.js?v=1.8.202';
++import { ROUTES } from '../core/router.js?v=1.8.203';
+ import { db } from '../config/firebase-config.js';
+ import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { createSelect } from '../components/ui-select.js?v=1.8.202';
++import { createSelect } from '../components/ui-select.js?v=1.8.203';
+ import {
+   renderDonutChart,
+   renderBarChart,
+   renderStackedBarChart,
+   renderLineChart
+-} from '../components/charts.js?v=1.8.202';
+-import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.202';
+-import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.202';
+-import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
+-import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.202';
+-import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.202';
+-import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.202';
+-import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.202';
+-import { localToday } from '../utils/school-lifecycle.js?v=1.8.202';
++} from '../components/charts.js?v=1.8.203';
++import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.203';
++import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.203';
++import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
++import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.203';
++import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.203';
++import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.203';
++import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.203';
++import { localToday } from '../utils/school-lifecycle.js?v=1.8.203';
+ import {
+   isBreakOverdueReturn,
++  summarizeKidsBreaks,
+   formatBreakPeriod,
+   formatShortMonthYear,
+   evaluateKidsPendingBills,
+   syncOpenKidsBills
+-} from '../utils/school-billing.js?v=1.8.202';
+-import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.202';
++} from '../utils/school-billing.js?v=1.8.203';
++import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.203';
+ import {
+   ensureReferenceData,
+   getCachedReferenceData,
+@@ -52,7 +53,7 @@ import {
+   modeDisplayMeta,
+   formatINR,
+   fmtDate
+-} from '../services/report.service.js?v=1.8.202';
++} from '../services/report.service.js?v=1.8.203';
+ 
+ let state = null;
+ let profileListener = null;
+@@ -1079,27 +1080,17 @@ export function mount({ profile, ctx } = {}) {
+       const bills = dataset.bills || [];
+       const breaks = dataset.breaks || [];
+ 
+-      // Exclude on-break, completed, ended, dropped from Active count (Rule 6)
++      const breakSummary = summarizeKidsBreaks({ students, breaks, asOfDate: today });
+       const activeKids = students.filter((s) => (s.status || 'active') === 'active');
+-      const onBreakKids = students.filter((s) => (s.status || 'active') === 'break');
+-      const ongoingBreakBySid = new Map();
+-      breaks.forEach((b) => {
+-        const st = String(b.status || '').toLowerCase();
+-        if ((st === 'active' || st === 'approved') && !b.actualReturnDate && !b.actualReturnMonth) {
+-          if (b.studentId) ongoingBreakBySid.set(b.studentId, b);
+-          if (b.studentCode) ongoingBreakBySid.set(b.studentCode, b);
+-        }
+-      });
+-
+-      const breakRows = onBreakKids.map((s) => {
+-        const ab = ongoingBreakBySid.get(s.id) || (s.studentId ? ongoingBreakBySid.get(s.studentId) : null) || null;
+-        const startMonth = ab?.startMonth || s.breakFrom || '';
+-        const plannedEnd = ab?.plannedEndMonth || ab?.endMonth || s.breakTo || '';
+-        const overdue = isBreakOverdueReturn(ab || s, today);
+-        return { student: s, breakDoc: ab, startMonth, plannedEnd, reason: ab?.reason || s.breakReason || '-', overdue };
++      const breakRows = breakSummary.ongoingBreaks.map((ab) => {
++        const s = ab._student || {};
++        const startMonth = ab.startMonth || s.breakFrom || '';
++        const plannedEnd = ab.plannedEndMonth || ab.endMonth || s.breakTo || '';
++        const overdue = Boolean(ab._isOverdue);
++        return { student: s, breakDoc: ab._synthetic ? null : ab, startMonth, plannedEnd, reason: ab.reason || s.breakReason || '-', overdue };
+       }).sort((a, b) => (a.overdue === b.overdue ? String(a.plannedEnd).localeCompare(String(b.plannedEnd)) : (a.overdue ? -1 : 1)));
+ 
+-      const overdueCount = breakRows.filter((r) => r.overdue).length;
++      const overdueCount = breakSummary.notRejoinedCount;
+       const collectedTotal = (histRes?.entries || []).reduce((a, e) => a + Number(e.totalReceived || 0), 0);
+       const pendingItems = evaluateKidsPendingBills({ students, bills, breaks, asOfDate: today })
+         .filter((it) => it.status === 'due' || it.status === 'overdue');
+@@ -1107,9 +1098,9 @@ export function mount({ profile, ctx } = {}) {
+       const overdueTotal = pendingItems.filter((it) => it.status === 'overdue').reduce((a, it) => a + Number(it.totalPayable || 0), 0);
+ 
+       setTxtEl('dash-kids-students', String(activeKids.length));
+-      setTxtEl('dash-kids-students-sub', `${students.length} total records`);
+-      setTxtEl('dash-kids-break', String(onBreakKids.length));
+-      setTxtEl('dash-kids-break-sub', onBreakKids.length ? `${onBreakKids.length} paused (₹0 bills)` : 'None on break');
++      setTxtEl('dash-kids-students-sub', `${students.filter((s) => (s.status || 'active') !== 'deleted').length} total records`);
++      setTxtEl('dash-kids-break', String(breakSummary.onBreakCount));
++      setTxtEl('dash-kids-break-sub', breakSummary.onBreakCount ? `${breakSummary.onBreakCount} paused (₹0 bills)` : 'None on break');
+       setTxtEl('dash-kids-break-overdue', String(overdueCount));
+       if (histRes) setTxtEl('dash-kids-collected', formatINR(collectedTotal));
+       emitPendingBadgeCount('school', countUniquePendingStudents(pendingItems));
+diff --git a/public/js/pages/login.page.js b/public/js/pages/login.page.js
+index 8d75c07..31e7e4a 100644
+--- a/public/js/pages/login.page.js
++++ b/public/js/pages/login.page.js
+@@ -5,9 +5,9 @@ import {
+   resolveSession,
+   sendResetEmailForUser,
+   mapAuthError
+-} from '../core/auth.js?v=1.8.202';
+-import { preloadLoginSound, playLoginSound, stopLoginSound } from '../utils/sound.js?v=1.8.202';
+-import { getRoleTitle, getRolePluralTitle, getPublicBranding, loadPublicBranding } from '../services/user-directory.service.js?v=1.8.202';
++} from '../core/auth.js?v=1.8.203';
++import { preloadLoginSound, playLoginSound, stopLoginSound } from '../utils/sound.js?v=1.8.203';
++import { getRoleTitle, getRolePluralTitle, getPublicBranding, loadPublicBranding } from '../services/user-directory.service.js?v=1.8.203';
+ 
+ const URL_REASONS = {
+   timeout: true,
+diff --git a/public/js/pages/org-details.page.js b/public/js/pages/org-details.page.js
+index ad4522c..b2c057a 100644
+--- a/public/js/pages/org-details.page.js
++++ b/public/js/pages/org-details.page.js
+@@ -1,14 +1,18 @@
+ import { db } from '../config/firebase-config.js';
+-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.202';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { createManageDataController } from '../core/data-transfer.js?v=1.8.202';
+-import { mount as mountBranchHeads } from './branch-heads.page.js?v=1.8.202';
+-import { mountAuthorisedUsers } from './authorised-users.js?v=1.8.202';
+-import { syncPublicBranding } from '../services/user-directory.service.js?v=1.8.202';
++import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.203';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { createManageDataController } from '../core/data-transfer.js?v=1.8.203';
++import { mount as mountBranchHeads } from './branch-heads.page.js?v=1.8.203';
++import { mountAuthorisedUsers } from './authorised-users.js?v=1.8.203';
++import { syncPublicBranding } from '../services/user-directory.service.js?v=1.8.203';
+ import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+ 
+-const KEYS = ['name', 'tagline', 'phones', 'receiptCode', 'email', 'website', 'address'];
+-const DB_FIELD = { name: 'orgName', tagline: 'tagline', phones: 'phones', receiptCode: 'receiptCode', email: 'email', website: 'website', address: 'address' };
++const KEYS = ['name', 'tagline', 'phones', 'receiptCode', 'email', 'website', 'address', 'kidsLateFinePerDay', 'kidsDueDay'];
++const DB_FIELD = {
++  name: 'orgName', tagline: 'tagline', phones: 'phones', receiptCode: 'receiptCode',
++  email: 'email', website: 'website', address: 'address',
++  kidsLateFinePerDay: 'kidsLateFinePerDay', kidsDueDay: 'kidsDueDay'
++};
+ const MAX_PHONES = 3;
+ const PHONE_RE = /^[0-9+\-\s()]{7,20}$/;
+ const RECEIPT_CODE_RE = /^[A-Z0-9]{2,12}$/;
+@@ -59,6 +63,16 @@ function validate(v) {
+   err._badPhones = badIdx;
+   if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) err.email = 'Enter a valid email address.';
+   if (v.website && !/^(https?:\/\/)?[^\s.]+(\.[^\s.]+)+$/i.test(v.website)) err.website = 'Enter a valid website, e.g. www.example.com';
++  const lfRaw = String(v.kidsLateFinePerDay ?? '').trim();
++  const lfNum = Number(lfRaw);
++  if (lfRaw === '' || !Number.isFinite(lfNum) || lfNum < 0) {
++    err.kidsLateFinePerDay = 'Enter a valid late fine of ₹0 or more.';
++  }
++  const ddRaw = String(v.kidsDueDay ?? '').trim();
++  const ddNum = Number(ddRaw);
++  if (ddRaw === '' || !Number.isInteger(ddNum) || ddNum < 1 || ddNum > 28) {
++    err.kidsDueDay = 'Enter a whole day between 1 and 28.';
++  }
+   return err;
+ }
+ 
+@@ -155,7 +169,7 @@ export async function mount({ profile }) {
+     if (!isSuper || usersMounted || usersLoading || !usersHost) return;
+     usersLoading = true;
+     try {
+-      const res = await fetch('pages/branch-heads.html?v=1.8.202');
++      const res = await fetch('pages/branch-heads.html?v=1.8.203');
+       if (!res.ok) throw new Error('HTTP ' + res.status);
+       usersHost.innerHTML = await res.text();
+       const ctrl = await mountBranchHeads({ profile });
+@@ -266,7 +280,10 @@ export async function mount({ profile }) {
+   if (!form || !saveBtn || !discardBtn) return;
+ 
+   const ref = doc(db, 'settings', 'org_config');
+-  let saved = { name: '', tagline: '', phones: [], receiptCode: '', email: '', website: '', address: '' };
++  let saved = {
++    name: '', tagline: '', phones: [], receiptCode: '', email: '', website: '', address: '',
++    kidsLateFinePerDay: '1', kidsDueDay: '10'
++  };
+   let saving = false;
+   let touched = false;
+ 
+@@ -353,6 +370,14 @@ export async function mount({ profile }) {
+       saved.email = d.email || '';
+       saved.website = d.website || '';
+       saved.address = d.address || '';
++      const rawRate = d.kidsLateFinePerDay;
++      saved.kidsLateFinePerDay = (rawRate != null && rawRate !== '' && Number.isFinite(Number(rawRate)) && Number(rawRate) >= 0)
++        ? String(Number(rawRate))
++        : '1';
++      const rawDay = d.kidsDueDay;
++      saved.kidsDueDay = (rawDay != null && rawDay !== '' && Number.isInteger(Number(rawDay)) && Number(rawDay) >= 1 && Number(rawDay) <= 28)
++        ? String(parseInt(rawDay, 10))
++        : '10';
+     }
+   } catch (e) {
+     console.error('[org] load failed', e);
+@@ -403,6 +428,8 @@ export async function mount({ profile }) {
+       const data = {};
+       KEYS.forEach((k) => {
+         if (k === 'phones') { data.phones = v.phones; data.phone = v.phones[0] || ''; }
++        else if (k === 'kidsLateFinePerDay') { data[DB_FIELD[k]] = Math.round(Number(v[k]) * 100) / 100; }
++        else if (k === 'kidsDueDay') { data[DB_FIELD[k]] = parseInt(v[k], 10); }
+         else { data[DB_FIELD[k]] = v[k]; }
+       });
+       data.updatedAt = serverTimestamp();
+@@ -412,8 +439,16 @@ export async function mount({ profile }) {
+       window.APP_CACHE = window.APP_CACHE || {};
+       window.APP_CACHE.org = Object.assign({}, window.APP_CACHE.org || {}, {
+         orgName: v.name, tagline: v.tagline, phones: v.phones, phone: v.phones[0] || '',
+-        receiptCode: v.receiptCode, email: v.email, website: v.website, address: v.address
++        receiptCode: v.receiptCode, email: v.email, website: v.website, address: v.address,
++        kidsLateFinePerDay: data.kidsLateFinePerDay,
++        kidsDueDay: data.kidsDueDay
+       });
++      if (window.APP_CACHE.financialReports) {
++        window.APP_CACHE.financialReports.kidsPending = null;
++      }
++      window.dispatchEvent(new CustomEvent('uic:org-updated', {
++        detail: { kidsLateFinePerDay: data.kidsLateFinePerDay, kidsDueDay: data.kidsDueDay }
++      }));
+       updateSidebarBrand(v.name, v.tagline);
+       syncPublicBranding({ orgName: v.name }).catch(() => { });
+       saving = false;
+diff --git a/public/js/pages/pay-fees.page.js b/public/js/pages/pay-fees.page.js
+index 85cd66d..994a8b8 100644
+--- a/public/js/pages/pay-fees.page.js
++++ b/public/js/pages/pay-fees.page.js
+@@ -11,14 +11,14 @@ import {
+   runTransaction,
+   serverTimestamp
+ } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { createSelect } from '../components/ui-select.js?v=1.8.202';
+-import { openPopup } from '../components/modal.js?v=1.8.202';
+-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.202';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { getSelectedSessionId, getCachedSessions, loadSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.202';
+-import { todayISO, fmtDate, examWindowOf, installmentSchedule } from '../utils/session-rules.js?v=1.8.202';
+-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.202';
+-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.202';
++import { createSelect } from '../components/ui-select.js?v=1.8.203';
++import { openPopup } from '../components/modal.js?v=1.8.203';
++import { confirmDialog } from '../components/ui-confirm.js?v=1.8.203';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { getSelectedSessionId, getCachedSessions, loadSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.203';
++import { todayISO, fmtDate, examWindowOf, installmentSchedule } from '../utils/session-rules.js?v=1.8.203';
++import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.203';
++import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.203';
+ import {
+   ensureReferenceData,
+   getCachedReferenceData,
+@@ -27,7 +27,7 @@ import {
+   getCachedYouthStudents,
+   patchYouthStudentInWarmCaches,
+   isCacheStale
+-} from '../services/report.service.js?v=1.8.202';
++} from '../services/report.service.js?v=1.8.203';
+ import {
+   calculateLateFee,
+   fetchStudentPayments,
+@@ -37,7 +37,7 @@ import {
+   courseBalanceWithoutExam,
+   calculateStudentFinancials,
+   repairStudentAdmissionPayment
+-} from '../services/payment.service.js?v=1.8.202';
++} from '../services/payment.service.js?v=1.8.203';
+ 
+ let currentUserProfile = null;
+ let currentCtx = 'youth';
+diff --git a/public/js/pages/payment-receipt.page.js b/public/js/pages/payment-receipt.page.js
+index a6149a8..6f0a019 100644
+--- a/public/js/pages/payment-receipt.page.js
++++ b/public/js/pages/payment-receipt.page.js
+@@ -2,19 +2,19 @@
+ // Matches reference-templates/monthly-payment-receipt (2).html and monthly-payment-receipt-late-fine (1).html
+ import { db } from '../config/firebase-config.js';
+ import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { inWords } from '../utils/admission-receipt.js?v=1.8.202';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.202';
+-import { formatPersonName } from '../utils/formatter.js?v=1.8.202';
+-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.202';
+-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
+-import { dueDateForMonth, formatShortMonthYear } from '../utils/school-billing.js?v=1.8.202';
++import { inWords } from '../utils/admission-receipt.js?v=1.8.203';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.203';
++import { formatPersonName } from '../utils/formatter.js?v=1.8.203';
++import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.203';
++import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
++import { dueDateForMonth, formatShortMonthYear, getKidsLateFineConfig, formatDayOrdinal } from '../utils/school-billing.js?v=1.8.203';
+ import {
+   fetchStudentPayments,
+   isInstallmentPaid,
+   installmentCourseFee,
+   installmentBalanceDue
+-} from '../services/payment.service.js?v=1.8.202';
++} from '../services/payment.service.js?v=1.8.203';
+ 
+ function $(id) {
+   return document.getElementById(id);
+@@ -608,10 +608,12 @@ function renderKidsReceiptHTML({ student, payment, org, orgLogo, bills, photoUrl
+     : (batchMonths.length > 1
+       ? `Monthly Fees (${formatShortMonthYear(batchMonths[0])} – ${formatShortMonthYear(batchMonths[batchMonths.length - 1])}, ${batchMonths.length} months)`
+       : (monthStr ? `Monthly Fee (${formatShortMonthYear(monthStr)})` : 'Monthly Tuition Fee'));
++  const { dueDay } = getKidsLateFineConfig();
++  const dueOrdinal = formatDayOrdinal(dueDay);
+   const dueDateText = isUpgrade
+     ? 'At Upgrade'
+     : (batchMonths.length > 1
+-      ? `10th of each month (${batchMonths.length} bills)`
++      ? `${dueOrdinal} of each month (${batchMonths.length} bills)`
+       : (thisBill?.dueDate ? fmtDate(thisBill.dueDate) : (monthStr ? fmtDate(dueDateForMonth(monthStr)) : '—')));
+   const lateFineText = (waivedAmt > 0 || payment.waived)
+     ? `Waived (${payment.waivedByDesignation || payment.recordedByDesignation || getRoleTitle('superadmin')})`
+@@ -764,10 +766,13 @@ function renderKidsReceiptHTML({ student, payment, org, orgLogo, bills, photoUrl
+             const rowAmt = isCur
+               ? (allocMatch ? Number(allocMatch.amountPaid ?? (allocMatch.feeCovered + allocMatch.lateFeeCovered)) : totalReceived)
+               : Number(b.monthlyFee || 0);
++            const dueText = (st === 'unpaid' || st === 'partial')
++              ? (b.month ? dueDateForMonth(b.month) : (b.dueDate || ''))
++              : (b.dueDate || (b.month ? dueDateForMonth(b.month) : ''));
+             return `
+               <tr class="${isCur ? 'cur' : ''}">
+                 <td>${escapeHtml(b.month ? formatShortMonthYear(b.month) : 'Monthly bill')} ${isCur ? '(this receipt)' : ''}</td>
+-                <td>${escapeHtml(fmtDate(b.dueDate || (b.month ? dueDateForMonth(b.month) : '')))}</td>
++                <td>${escapeHtml(fmtDate(dueText))}</td>
+                 <td><span class="mpr-pill ${pillCls}">${stLabel}</span></td>
+                 <td>${fmtMoney(rowAmt)}</td>
+               </tr>
+@@ -781,7 +786,7 @@ function renderKidsReceiptHTML({ student, payment, org, orgLogo, bills, photoUrl
+     <div class="mpr-sec">
+       <ol class="mpr-terms">
+         <li>Fees once paid are not refundable or transferable.</li>
+-        <li>Monthly bills open on the 1st and are due by the 10th of each month.</li>
++        <li>Monthly bills open on the 1st and are due by the ${escapeHtml(dueOrdinal)} of each month.</li>
+         <li>Please keep this receipt safe. It is computer-generated and valid with the authorised signature.</li>
+       </ol>
+     </div>
+diff --git a/public/js/pages/payments.page.js b/public/js/pages/payments.page.js
+index 0bb930b..0069c19 100644
+--- a/public/js/pages/payments.page.js
++++ b/public/js/pages/payments.page.js
+@@ -1,17 +1,17 @@
+ // payments.page.js — Payment History page for Youth Centre (#/payments) & Unique Kids (#/school-payments).
+ // Follows Rule 1 (global toolbar session only, plain-text subtitle) & Rule 2 (shared [ Branch -> Batch ] box).
+ 
+-import { createSelect } from '../components/ui-select.js?v=1.8.202';
+-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.202';
+-import { openPopup } from '../components/modal.js?v=1.8.202';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.202';
++import { createSelect } from '../components/ui-select.js?v=1.8.203';
++import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.203';
++import { openPopup } from '../components/modal.js?v=1.8.203';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.203';
+ import {
+   getCachedSessions,
+   loadSessions,
+   getSelectedSession,
+   hasFreshSessionsCache
+-} from '../core/sessions.js?v=1.8.202';
++} from '../core/sessions.js?v=1.8.203';
+ import {
+   ensureReferenceData,
+   getCachedReferenceData,
+@@ -43,9 +43,9 @@ import {
+   formatINR,
+   fmtDate,
+   todayISO
+-} from '../services/report.service.js?v=1.8.202';
+-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.202';
+-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.202';
++} from '../services/report.service.js?v=1.8.203';
++import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.203';
++import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.203';
+ 
+ let state = null;
+ let sessionListener = null;
+diff --git a/public/js/pages/pending.page.js b/public/js/pages/pending.page.js
+index 06b0ead..7fa1e5c 100644
+--- a/public/js/pages/pending.page.js
++++ b/public/js/pages/pending.page.js
+@@ -1,18 +1,18 @@
+ // pending.page.js — Shared Overdue Payments view for Youth Centre (#/pending) & Unique Kids (#/school-pending).
+ // Matches payments.page.js layout (no inner scroll, shared 10-row pager, short codes, icon actions, details popup).
+ 
+-import { createSelect } from '../components/ui-select.js?v=1.8.202';
+-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.202';
+-import { openPopup } from '../components/modal.js?v=1.8.202';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.202';
+-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.202';
++import { createSelect } from '../components/ui-select.js?v=1.8.203';
++import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.203';
++import { openPopup } from '../components/modal.js?v=1.8.203';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.203';
++import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.203';
+ import {
+   getCachedSessions,
+   loadSessions,
+   getSelectedSession,
+   hasFreshSessionsCache
+-} from '../core/sessions.js?v=1.8.202';
++} from '../core/sessions.js?v=1.8.203';
+ import {
+   ensureReferenceData,
+   getCachedReferenceData,
+@@ -43,8 +43,9 @@ import {
+   formatINR,
+   fmtDate,
+   todayISO
+-} from '../services/report.service.js?v=1.8.202';
+-import { initials } from '../utils/formatter.js?v=1.8.202';
++} from '../services/report.service.js?v=1.8.203';
++import { initials } from '../utils/formatter.js?v=1.8.203';
++import { formatKidsLateFineRuleText } from '../utils/school-billing.js?v=1.8.203';
+ 
+ const KIDS_PENDING_PAGE_SIZE = 25;
+ function getPageSize() {
+@@ -56,6 +57,7 @@ let sessionListener = null;
+ let sessionsLoadedListener = null;
+ let sessionsChangedListener = null;
+ let dataMutatedListener = null;
++let orgUpdatedListener = null;
+ let lastMountedCtx = null;
+ let collectingStudentDocId = '';
+ 
+@@ -114,7 +116,7 @@ function updateSubtitle(activeSess) {
+   const sub = $('pend-subtitle');
+   if (!sub) return;
+   if (state.ctx === 'school') {
+-    sub.textContent = 'Unique Kids — Past-due monthly fees awaiting collection.';
++    sub.textContent = `Unique Kids — Past-due monthly fees awaiting collection. ${formatKidsLateFineRuleText()}.`;
+     return;
+   }
+   if (activeSess) {
+@@ -450,6 +452,12 @@ function bindEvents() {
+     bootstrapData({ forceRefresh: state.ctx === 'school', deltaRefresh: state.ctx === 'youth', background: true }).catch(() => {});
+   };
+   window.addEventListener('uic:data-mutated', dataMutatedListener);
++  orgUpdatedListener = () => {
++    if (!state || state.destroyed || state.ctx !== 'school') return;
++    updateSubtitle(null);
++    bootstrapData({ forceRefresh: true, background: false }).catch(() => {});
++  };
++  window.addEventListener('uic:org-updated', orgUpdatedListener);
+ }
+ 
+ function resetAllFilters({ skipRender = false } = {}) {
+@@ -579,7 +587,7 @@ async function bootstrapData({ forceRefresh = false, deltaRefresh = false, backg
+     await loadActiveReport({ forceRefresh, deltaRefresh, background, skelTask });
+   } catch (err) {
+     if (skelTask) skelTask.cancel();
+-    if (!background) {
++    if (!background && state && !state.destroyed) {
+       console.error('[pending] bootstrap error', err);
+       showLoadError(err);
+     }
+@@ -656,13 +664,13 @@ async function loadActiveReport({ forceRefresh = false, deltaRefresh = false, ba
+     }
+   } catch (err) {
+     if (activeSkel) activeSkel.cancel();
+-    if (!background) {
++    if (!background && state && !state.destroyed) {
+       console.error('[pending] load failed', err);
+       showLoadError(err);
+     }
+   } finally {
+     if (activeSkel) activeSkel.cancel();
+-    if (!background) {
++    if (!background && state && !state.destroyed) {
+       state.loading = false;
+       hideSkeleton();
+       if (refreshBtn) {
+@@ -1457,5 +1465,9 @@ export function unmount() {
+     window.removeEventListener('uic:data-mutated', dataMutatedListener);
+     dataMutatedListener = null;
+   }
++  if (orgUpdatedListener) {
++    window.removeEventListener('uic:org-updated', orgUpdatedListener);
++    orgUpdatedListener = null;
++  }
+   state = null;
+ }
+diff --git a/public/js/pages/reports.page.js b/public/js/pages/reports.page.js
+index 96506de..b435898 100644
+--- a/public/js/pages/reports.page.js
++++ b/public/js/pages/reports.page.js
+@@ -1,17 +1,17 @@
+ // reports.page.js — Read-only Youth Centre Reports page (#/reports)
+ // Keeps v1.8.179 joined KPI stat strips, header, filter bar & compact card radius with restored v1.8.178 multi-colour charts.
+ 
+-import { createSelect } from '../components/ui-select.js?v=1.8.202';
+-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.202';
+-import { renderDonutChart, renderBarChart, renderStackedBarChart, renderLineChart } from '../components/charts.js?v=1.8.202';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.202';
++import { createSelect } from '../components/ui-select.js?v=1.8.203';
++import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.203';
++import { renderDonutChart, renderBarChart, renderStackedBarChart, renderLineChart } from '../components/charts.js?v=1.8.203';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { renderEmptyTableState } from '../components/list-page.js?v=1.8.203';
+ import {
+   getCachedSessions,
+   loadSessions,
+   getSelectedSession,
+   hasFreshSessionsCache
+-} from '../core/sessions.js?v=1.8.202';
++} from '../core/sessions.js?v=1.8.203';
+ import {
+   ensureReferenceData,
+   getCachedReferenceData,
+@@ -34,8 +34,8 @@ import {
+   formatINR,
+   fmtDate,
+   todayISO
+-} from '../services/report.service.js?v=1.8.202';
+-import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
++} from '../services/report.service.js?v=1.8.203';
++import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
+ 
+ const FILTER_STORAGE_PREFIX = 'uicms.rep.v1.';
+ 
+diff --git a/public/js/pages/school-admission-receipt.page.js b/public/js/pages/school-admission-receipt.page.js
+index 74e72d9..92693b9 100644
+--- a/public/js/pages/school-admission-receipt.page.js
++++ b/public/js/pages/school-admission-receipt.page.js
+@@ -3,12 +3,12 @@
+ // Scope: Super Admin.
+ import { db } from '../config/firebase-config.js';
+ import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { createSelect } from '../components/ui-select.js?v=1.8.202';
+-import { formatDateIN } from '../utils/formatter.js?v=1.8.202';
+-import { buildSchoolReceiptData, fmtRs } from '../utils/school-receipt.js?v=1.8.202';
+-import { downloadSchoolReceiptPdf } from '../utils/school-receipt-pdf.js?v=1.8.202';
+-import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { createSelect } from '../components/ui-select.js?v=1.8.203';
++import { formatDateIN } from '../utils/formatter.js?v=1.8.203';
++import { buildSchoolReceiptData, fmtRs } from '../utils/school-receipt.js?v=1.8.203';
++import { downloadSchoolReceiptPdf } from '../utils/school-receipt-pdf.js?v=1.8.203';
++import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.203';
+ 
+ const COL = 'students';
+ let studentDocId = '';
+diff --git a/public/js/pages/school-admissions.page.js b/public/js/pages/school-admissions.page.js
+index 4a3f5ea..2ff7240 100644
+--- a/public/js/pages/school-admissions.page.js
++++ b/public/js/pages/school-admissions.page.js
+@@ -9,41 +9,44 @@ import {
+   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
+   runTransaction, deleteField, writeBatch, deleteDoc, arrayUnion
+ } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.202';
+-import { buildStats, buildToolbar, renderPager, PAGE_SIZE } from '../components/list-page.js?v=1.8.202';
+-import { createSelect } from '../components/ui-select.js?v=1.8.202';
+-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.202';
+-import { openMenu } from '../components/ui-menu.js?v=1.8.202';
+-import { openPopup } from '../components/modal.js?v=1.8.202';
+-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.202';
+-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.203';
++import { buildStats, buildToolbar, renderPager, PAGE_SIZE } from '../components/list-page.js?v=1.8.203';
++import { createSelect } from '../components/ui-select.js?v=1.8.203';
++import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.203';
++import { openMenu } from '../components/ui-menu.js?v=1.8.203';
++import { openPopup } from '../components/modal.js?v=1.8.203';
++import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.203';
++import { confirmDialog } from '../components/ui-confirm.js?v=1.8.203';
+ import {
+   scrollElementBelowTopbar,
+   focusFirstFormField,
+   cancelPendingScroll,
+   markRouteScrollHandled
+-} from '../utils/dom-scroll.js?v=1.8.202';
+-import { formatINR, formatDateIN, initials } from '../utils/formatter.js?v=1.8.202';
+-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.202';
+-import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.202';
+-import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.202';
+-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.202';
+-import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.202';
++} from '../utils/dom-scroll.js?v=1.8.203';
++import { formatINR, formatDateIN, initials } from '../utils/formatter.js?v=1.8.203';
++import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.203';
++import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.203';
++import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.203';
++import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.203';
++import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.203';
+ import {
+   formatBreakStatusText,
+   isBreakOverdueReturn,
++  computeKidsStudentDues,
++  getKidsLateFineConfig,
++  formatDayOrdinal,
+   syncOpenKidsBills
+-} from '../utils/school-billing.js?v=1.8.202';
++} from '../utils/school-billing.js?v=1.8.203';
+ import {
+   createBillingStartSelector,
+   openKidsStartBreakModal,
+   openKidsResumeBreakModal,
+   openKidsUpgradePackageModal
+-} from '../utils/school-break-modals.js?v=1.8.202';
+-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.202';
+-import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.202';
+-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
++} from '../utils/school-break-modals.js?v=1.8.203';
++import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.203';
++import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.203';
++import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
+ import {
+   ensureReferenceData,
+   getCachedReferenceData,
+@@ -53,7 +56,7 @@ import {
+   syncKidsDatasetDelta,
+   isCacheStale,
+   scheduleDelayedSkeleton
+-} from '../services/report.service.js?v=1.8.202';
++} from '../services/report.service.js?v=1.8.203';
+ 
+ const COL = 'students';
+ const GENDERS = [
+@@ -123,7 +126,7 @@ export async function mount({ container, profile, ctx }) {
+   if (!isSuper) { addBtn.hidden = true; }
+ 
+   // ---------- list / filter state (declared first, before any use) ----------
+-  let students = [], levels = [], batches = [], coursesById = {};
++  let students = [], datasetBills = [], datasetBreaks = [], levels = [], batches = [], coursesById = {};
+   let page = 1;
+   let admDateFilter = 'all';   // 'all'|'today'|'last7'|'thismonth'|'lastmonth'|'last3months'|'thisyear'|'custom'
+   let admDateFrom = '', admDateTo = '';
+@@ -362,6 +365,8 @@ export async function mount({ container, profile, ctx }) {
+   function applyLoadedData(meta, dataset) {
+     const scoped = scopeReferenceDataByCtx(meta || {}, 'school');
+     students = (dataset?.studentsList || []).slice();
++    datasetBills = (dataset?.bills || []).slice();
++    datasetBreaks = (dataset?.breaks || []).slice();
+     levels = (scoped.coursesList || []).filter((c) => (c.status || 'active') === 'active');
+     coursesById = {};
+     levels.forEach((c) => { coursesById[c.id] = c; });
+@@ -414,14 +419,35 @@ export async function mount({ container, profile, ctx }) {
+     }
+   }
+ 
+-  const onMutated = () => { if (alive) load({ forceRefresh: false }); };
++  const onMutated = (ev) => {
++    if (!alive) return;
++    const reason = String(ev?.detail?.reason || '');
++    if (reason.startsWith('youth') || reason === 'payment:record') return;
++    load({ forceRefresh: false });
++  };
++  const onKidsPatched = () => {
++    if (!alive) return;
++    const cachedMeta = getCachedReferenceData(profile);
++    const cachedDs = getCachedKidsDataset();
++    if (cachedMeta && cachedDs) applyLoadedData(cachedMeta, cachedDs);
++  };
++  const onOrgUpdated = () => {
++    if (!alive) return;
++    const winEl = $('adm-monthly-window');
++    if (winEl) winEl.textContent = '1st–' + formatDayOrdinal(getKidsLateFineConfig().dueDay);
++    render();
++  };
+   window.addEventListener('uic:data-mutated', onMutated);
+   window.addEventListener('uic:meta-mutated', onMutated);
++  window.addEventListener('uic:kids-cache-patched', onKidsPatched);
++  window.addEventListener('uic:org-updated', onOrgUpdated);
+   cleanupPage = () => {
+     closeReasonMenu();
+     alive = false;
+     window.removeEventListener('uic:data-mutated', onMutated);
+     window.removeEventListener('uic:meta-mutated', onMutated);
++    window.removeEventListener('uic:kids-cache-patched', onKidsPatched);
++    window.removeEventListener('uic:org-updated', onOrgUpdated);
+     DOC_KEYS.forEach((k) => uploadVersions[k]++);
+   };
+ 
+@@ -593,8 +619,17 @@ export async function mount({ container, profile, ctx }) {
+       const start = (page - 1) * pageSize;
+       const pageList = list.slice(start, start + pageSize);
+ 
++      const todayStr = localToday();
+       pageList.forEach((s) => {
+         const c = courseOf(s.courseId);
++        const stLower = String(s.status || 'active').toLowerCase();
++        const showFeeSub = stLower === 'active' || stLower === 'break';
++        const duesInfo = showFeeSub ? computeKidsStudentDues(s, datasetBills, datasetBreaks, todayStr) : { totalDue: 0 };
++        const feeSubHtml = showFeeSub
++          ? (duesInfo.totalDue > 0
++            ? '<span class="adm-sub adm-fee-sub has-due">Due ' + formatINR(duesInfo.totalDue) + '</span>'
++            : '<span class="adm-sub adm-fee-sub is-clear">No dues</span>')
++          : '';
+         const tr = document.createElement('tr');
+         tr.innerHTML =
+           '<td>' + (s.studentId || '-') + '</td>' +
+@@ -608,7 +643,7 @@ export async function mount({ container, profile, ctx }) {
+           '<span class="adm-sub">' + (s.batchName || '-') + '</span>' +
+           '</td>' +
+           '<td class="hide-sm">' + formatDateIN(s.admissionDate) + '</td>' +
+-          '<td class="hide-md">' + statusPill(s.status || 'active', s) + '</td>';
++          '<td class="hide-md">' + statusPill(s.status || 'active', s) + feeSubHtml + '</td>';
+         const tdAct = mk('td', 'adm-actions');
+         const kebab = mk('button', 'ui-kebab');
+         kebab.type = 'button';
+@@ -928,8 +963,11 @@ export async function mount({ container, profile, ctx }) {
+       }
+     } catch (_) { /* non-fatal */ }
+ 
+-    const bills = await billsFor(s);
+-    const dues = dueOf(bills);
++    const [stBills, stBreaks] = await Promise.all([
++      billsFor(s),
++      queryByStudent('breaks', s).catch(() => [])
++    ]);
++    const dues = computeKidsStudentDues(s, stBills, stBreaks).totalDue;
+     const feePaid = s.actualAmountReceived ?? s.admissionFee ?? 0;
+ 
+     // 1. Academic & Batch Section
+@@ -1470,6 +1508,8 @@ export async function mount({ container, profile, ctx }) {
+       feeDue.textContent = formatINR(due);
+     }
+     monthlyFeeEl.textContent = c ? formatINR(editId ? Number(editRow.monthlyFee ?? monthly) : monthly) : '—';
++    const winEl = $('adm-monthly-window');
++    if (winEl) winEl.textContent = '1st–' + formatDayOrdinal(getKidsLateFineConfig().dueDay);
+     if (billingStartSel && !hydrating) {
+       const admDateVal = $('adm-admissionDate').value || localToday();
+       const feeNum = editId ? Number(editRow.monthlyFee ?? monthly) : monthly;
+diff --git a/public/js/pages/school-break.page.js b/public/js/pages/school-break.page.js
+index 886f78d..0363de3 100644
+--- a/public/js/pages/school-break.page.js
++++ b/public/js/pages/school-break.page.js
+@@ -2,22 +2,24 @@
+ // Whole-month planned breaks, searchable "+ Start break", Extend break (future months only),
+ // Resume / Rejoin, tabs, month & status filters, Print/CSV export, and shared dataset caching.
+ 
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.202';
+-import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.202';
+-import { localToday } from '../utils/school-lifecycle.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.203';
++import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.203';
++import { localToday } from '../utils/school-lifecycle.js?v=1.8.203';
+ import {
+   ymRange,
+   formatBreakPeriod,
+   formatShortMonthYear,
+-  isBreakOverdueReturn
+-} from '../utils/school-billing.js?v=1.8.202';
++  isBreakOverdueReturn,
++  isOngoingBreakRecord,
++  summarizeKidsBreaks
++} from '../utils/school-billing.js?v=1.8.203';
+ import {
+   openKidsStartBreakModal,
+   openKidsResumeBreakModal,
+   openKidsExtendBreakModal
+-} from '../utils/school-break-modals.js?v=1.8.202';
+-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.202';
++} from '../utils/school-break-modals.js?v=1.8.203';
++import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.203';
+ import {
+   ensureReferenceData,
+   getCachedReferenceData,
+@@ -28,7 +30,7 @@ import {
+   scheduleDelayedSkeleton,
+   downloadCsv,
+   openPrintSheet
+-} from '../services/report.service.js?v=1.8.202';
++} from '../services/report.service.js?v=1.8.203';
+ 
+ let cleanupPage = null;
+ export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }
+@@ -137,21 +139,17 @@ export async function mount({ container, profile, ctx }) {
+     ? hashParams.get('filter')
+     : 'all';
+ 
+-  // ---------- tabs & status sync ----------
+-  let activeTab = initialFilter;
+-  const tabButtons = {
+-    active: $('skb-tab-active'),
+-    overdue: $('skb-tab-overdue'),
+-    completed: $('skb-tab-completed'),
+-    all: $('skb-tab-all')
+-  };
++  // ---------- status & KPI filter sync ----------
++  let activeStatusFilter = initialFilter;
+ 
+-  function syncTabButtons(val) {
+-    Object.entries(tabButtons).forEach(([key, btn]) => {
+-      if (!btn) return;
+-      const isAct = key === val;
+-      btn.classList.toggle('is-active', isAct);
+-      btn.setAttribute('aria-selected', String(isAct));
++  function syncStatCardActiveState(val) {
++    const host = $('skb-stats');
++    if (!host) return;
++    const cardTabMap = ['active', 'overdue', 'completed', 'all'];
++    host.querySelectorAll('.lp-stat').forEach((card, idx) => {
++      const matches = (cardTabMap[idx] || 'all') === val;
++      card.classList.toggle('is-active', matches);
++      card.setAttribute('aria-pressed', matches ? 'true' : 'false');
+     });
+   }
+ 
+@@ -164,10 +162,10 @@ export async function mount({ container, profile, ctx }) {
+     },
+     {
+       id: 'status', label: 'Status', options: [
+-        { value: 'all', label: 'All breaks' },
+         { value: 'active', label: 'On break' },
+-        { value: 'overdue', label: 'Break ended - not rejoined' },
+-        { value: 'completed', label: 'Rejoined (history)' }
++        { value: 'overdue', label: 'Not rejoined' },
++        { value: 'completed', label: 'Rejoined' },
++        { value: 'all', label: 'All' }
+       ]
+     }
+   ];
+@@ -176,31 +174,17 @@ export async function mount({ container, profile, ctx }) {
+     filters: tbFilters,
+     onChange: (state) => {
+       const nextSt = state?.status || 'all';
+-      if (nextSt !== activeTab) {
+-        activeTab = nextSt;
+-        syncTabButtons(activeTab);
+-      }
++      activeStatusFilter = nextSt;
++      syncStatCardActiveState(nextSt);
+       page = 1;
+       render();
+     },
+     onRefresh: () => load({ forceRefresh: true })
+   });
+   tb.setFilterValue('status', initialFilter);
+-  syncTabButtons(activeTab);
+   const tbHost = $('skb-toolbar');
+   if (tbHost) { tbHost.innerHTML = ''; tb.el.classList.add('skb-toolbar-row'); tbHost.appendChild(tb.el); }
+ 
+-  Object.entries(tabButtons).forEach(([key, btn]) => {
+-    if (!btn) return;
+-    btn.addEventListener('click', () => {
+-      activeTab = key;
+-      syncTabButtons(key);
+-      tb.setFilterValue('status', key);
+-      page = 1;
+-      render();
+-    });
+-  });
+-
+   // ---------- stats (On break, Not rejoined, Rejoined this month, Total records) ----------
+   const stats = buildStats([
+     { label: 'On break', value: 0, sub: 'Currently paused', icon: 'pause-circle', tone: 'amber' },
+@@ -213,17 +197,27 @@ export async function mount({ container, profile, ctx }) {
+     statsHost.appendChild(stats.el);
+     const statCards = stats.el.querySelectorAll('.lp-stat');
+     const cardTabMap = ['active', 'overdue', 'completed', 'all'];
++    const applyCardFilter = (idx) => {
++      const t = cardTabMap[idx] || 'all';
++      activeStatusFilter = t;
++      tb.setFilterValue('status', t);
++      syncStatCardActiveState(t);
++      page = 1;
++      render();
++    };
+     statCards.forEach((card, idx) => {
+       card.classList.add('clickable');
+-      card.addEventListener('click', () => {
+-        const t = cardTabMap[idx] || 'all';
+-        activeTab = t;
+-        syncTabButtons(t);
+-        tb.setFilterValue('status', t);
+-        page = 1;
+-        render();
++      card.setAttribute('role', 'button');
++      card.setAttribute('tabindex', '0');
++      card.addEventListener('click', () => applyCardFilter(idx));
++      card.addEventListener('keydown', (ev) => {
++        if (ev.key === 'Enter' || ev.key === ' ') {
++          ev.preventDefault();
++          applyCardFilter(idx);
++        }
+       });
+     });
++    syncStatCardActiveState(initialFilter);
+   }
+ 
+   // ---------- state ----------
+@@ -260,42 +254,12 @@ export async function mount({ container, profile, ctx }) {
+   function applyDataset(dataset, meta = null) {
+     if (meta) cachedMeta = meta;
+     students = (dataset?.studentsList || []).filter((s) => s.status !== 'deleted');
+-    const rawBreaks = (dataset?.breaks || []).map((b) => ({ ...b }));
+-
+-    // Include any student marked status='break' without a break doc (legacy fallback)
+-    const hasActiveBreakDoc = new Set();
+-    rawBreaks.forEach((b) => {
+-      if (isOngoingBreak(b)) {
+-        if (b.studentId) hasActiveBreakDoc.add(b.studentId);
+-        if (b.studentCode) hasActiveBreakDoc.add(b.studentCode);
+-      }
+-    });
+-    students.forEach((s) => {
+-      if ((s.status || '').toLowerCase() === 'break' && !hasActiveBreakDoc.has(s.id) && !hasActiveBreakDoc.has(s.studentId)) {
+-        rawBreaks.push({
+-          id: 'legacy-' + s.id,
+-          ctx: 'school',
+-          studentId: s.id,
+-          studentCode: s.studentId || '',
+-          studentName: s.name || '',
+-          startMonth: s.breakFrom || '',
+-          endMonth: s.breakTo || '',
+-          plannedEndMonth: s.breakTo || '',
+-          reason: s.breakReason || 'Student break',
+-          status: 'active',
+-          startedBy: s.breakStartedBy || '',
+-          _synthetic: true
+-        });
+-      }
++    const summary = summarizeKidsBreaks({
++      students,
++      breaks: dataset?.breaks || [],
++      asOfDate: localToday()
+     });
+-
+-    rawBreaks.sort((a, b) => {
+-      const ao = isOngoingBreak(a) ? 0 : 1;
+-      const bo = isOngoingBreak(b) ? 0 : 1;
+-      if (ao !== bo) return ao - bo;
+-      return String(b.startMonth || '').localeCompare(String(a.startMonth || ''));
+-    });
+-    breaks = rawBreaks;
++    breaks = summary.normalizedBreaks;
+ 
+     // Populate Month filter with every covered break month
+     const monthSet = new Set();
+@@ -359,7 +323,7 @@ export async function mount({ container, profile, ctx }) {
+ 
+   function getFilteredList(today) {
+     const f = tb.state || {};
+-    const statusFilter = f.status || activeTab || 'all';
++    const statusFilter = f.status || activeStatusFilter || 'all';
+     const monthFilter = f.month || 'all';
+     const q = (f.q || '').toLowerCase().trim();
+ 
+@@ -397,22 +361,20 @@ export async function mount({ container, profile, ctx }) {
+     loadErrorEl.hidden = true;
+ 
+     const today = localToday();
+-    const curYM = today.slice(0, 7);
+-    const ongoingList = breaks.filter((b) => isOngoingBreak(b));
+-    const overdueList = ongoingList.filter((b) => isBreakOverdueReturn(b, today));
+-    const completedList = breaks.filter((b) => !isOngoingBreak(b) && String(b.status || '').toLowerCase() === 'completed');
+-    const rejoinedThisMonthList = breaks.filter((b) => isRejoinedThisMonth(b, curYM));
+-
+-    stats.update(0, ongoingList.length, overdueList.length ? `${overdueList.length} ended - not rejoined` : 'Currently paused');
+-    stats.update(1, overdueList.length);
+-    stats.update(2, rejoinedThisMonthList.length, `Total history: ${completedList.length}`);
+-    stats.update(3, breaks.length);
+-
+-    const setTabCount = (id, n) => { const el = $(id); if (el) el.textContent = String(n); };
+-    setTabCount('skb-tab-cnt-active', ongoingList.length);
+-    setTabCount('skb-tab-cnt-overdue', overdueList.length);
+-    setTabCount('skb-tab-cnt-completed', completedList.length);
+-    setTabCount('skb-tab-cnt-all', breaks.length);
++    const summary = summarizeKidsBreaks({ students, breaks, asOfDate: today });
++    breaks = summary.normalizedBreaks;
++
++    stats.update(
++      0,
++      summary.onBreakCount,
++      summary.notRejoinedCount ? `${summary.notRejoinedCount} ended - not rejoined` : 'Currently paused'
++    );
++    stats.update(1, summary.notRejoinedCount);
++    stats.update(2, summary.rejoinedThisMonthCount, `Total history: ${summary.completedCount}`);
++    stats.update(3, summary.totalCount);
++
++    const effFilter = tb.state?.status || activeStatusFilter || 'all';
++    syncStatCardActiveState(effFilter);
+ 
+     const list = getFilteredList(today);
+     lastFilteredList = list;
+@@ -553,9 +515,10 @@ export async function mount({ container, profile, ctx }) {
+     if (f.month && f.month !== 'all') filterBits.push(`Month: ${formatShortMonthYear(f.month) || f.month}`);
+     if (f.q) filterBits.push(`Search: "${f.q}"`);
+ 
+-    const ongoingCnt = breaks.filter((b) => isOngoingBreak(b)).length;
+-    const overdueCnt = breaks.filter((b) => isBreakOverdueReturn(b, today)).length;
+-    const rejoinedMonthCnt = breaks.filter((b) => isRejoinedThisMonth(b, curYM)).length;
++    const summary = summarizeKidsBreaks({ students, breaks, asOfDate: today });
++    const ongoingCnt = summary.onBreakCount;
++    const overdueCnt = summary.notRejoinedCount;
++    const rejoinedMonthCnt = summary.rejoinedThisMonthCount;
+ 
+     const ok = openPrintSheet({
+       title: 'Unique Kids — Break Management Report',
+@@ -616,10 +579,12 @@ export async function mount({ container, profile, ctx }) {
+   $('skb-load-error-back').addEventListener('click', () => { location.hash = '#/dashboard'; });
+   $('skb-no-match-clear').addEventListener('click', () => {
+     tb.state.q = '';
++    const searchEl = tbHost ? tbHost.querySelector('input[type="search"]') : null;
++    if (searchEl) searchEl.value = '';
+     tb.setFilterValue('month', 'all');
+     tb.setFilterValue('status', 'all');
+-    activeTab = 'all';
+-    syncTabButtons('all');
++    activeStatusFilter = 'all';
++    syncStatCardActiveState('all');
+     page = 1;
+     render();
+   });
+diff --git a/public/js/pages/school-delete.page.js b/public/js/pages/school-delete.page.js
+index 23a444a..4f813a5 100644
+--- a/public/js/pages/school-delete.page.js
++++ b/public/js/pages/school-delete.page.js
+@@ -6,9 +6,9 @@
+ // disabled. No browser-only partial-delete fallback is provided.
+ import { db } from '../config/firebase-config.js';
+ import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.202';
+-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.203';
++import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
+ 
+ const COL = 'students';
+ 
+diff --git a/public/js/pages/school-end.page.js b/public/js/pages/school-end.page.js
+index 530d9d4..36dd2b6 100644
+--- a/public/js/pages/school-end.page.js
++++ b/public/js/pages/school-end.page.js
+@@ -4,10 +4,10 @@
+ // are preserved. Idempotent (repeated clicks do not duplicate end events).
+ import { db } from '../config/firebase-config.js';
+ import { doc, getDoc, getDocs, query, where, updateDoc, runTransaction, serverTimestamp, collection } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { localToday, nextMonth } from '../utils/school-lifecycle.js?v=1.8.202';
+-import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.202';
+-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { localToday, nextMonth } from '../utils/school-lifecycle.js?v=1.8.203';
++import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.203';
++import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
+ 
+ const COL = 'students';
+ const ENROLMENTS_COL = 'enrolments';
+diff --git a/public/js/pages/school-fee-payment.page.js b/public/js/pages/school-fee-payment.page.js
+index ef6be54..378a768 100644
+--- a/public/js/pages/school-fee-payment.page.js
++++ b/public/js/pages/school-fee-payment.page.js
+@@ -2,11 +2,11 @@
+ // Super Admin only. Shows bill details and opens the shared payment modal.
+ import { db } from '../config/firebase-config.js';
+ import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { formatINR } from '../utils/formatter.js?v=1.8.202';
+-import { computeLateFee, fetchOpenKidsBillsForStudent } from '../utils/school-billing.js?v=1.8.202';
+-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.202';
+-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { formatINR } from '../utils/formatter.js?v=1.8.203';
++import { computeLateFee, fetchOpenKidsBillsForStudent } from '../utils/school-billing.js?v=1.8.203';
++import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.203';
++import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
+ 
+ const BILLS_COL = 'bills';
+ 
+diff --git a/public/js/pages/school-fees.page.js b/public/js/pages/school-fees.page.js
+index 2862cf2..d00484a 100644
+--- a/public/js/pages/school-fees.page.js
++++ b/public/js/pages/school-fees.page.js
+@@ -4,26 +4,30 @@
+ 
+ import { db } from '../config/firebase-config.js';
+ import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
+-import { formatINR, formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.202';
+-import { localToday, monthSeq } from '../utils/school-lifecycle.js?v=1.8.202';
+-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.202';
+-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.202';
+-import { markRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.202';
+-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
++import { formatINR, formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.203';
++import { localToday, monthSeq } from '../utils/school-lifecycle.js?v=1.8.203';
++import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.203';
++import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.203';
++import { markRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.203';
++import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.203';
+ import {
+   addMonthsYM,
+   ymRange,
+   daysLate,
++  dueDateForMonth,
+   computeLateFee,
++  getKidsLateFineConfig,
++  formatDayOrdinal,
++  formatKidsLateFineRuleText,
+   formatShortMonthYear,
+   formatBreakPeriod,
+   formatBreakStatusText,
+   isBreakOverdueReturn,
+   resolveEffectiveBreakMonthRange,
+   syncOpenKidsBills
+-} from '../utils/school-billing.js?v=1.8.202';
++} from '../utils/school-billing.js?v=1.8.203';
+ import {
+   ensureReferenceData,
+   getCachedReferenceData,
+@@ -35,7 +39,7 @@ import {
+   patchKidsStudentInWarmCaches,
+   isCacheStale,
+   scheduleDelayedSkeleton
+-} from '../services/report.service.js?v=1.8.202';
++} from '../services/report.service.js?v=1.8.203';
+ 
+ let cleanupPage = null;
+ export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }
+@@ -130,6 +134,18 @@ export async function mount({ container, profile, ctx }) {
+   let highlightedIndex = -1;
+   let selfRefreshingStudentId = '';
+ 
++  function paintLateRuleText() {
++    const { dueDay } = getKidsLateFineConfig();
++    const ruleTxt = formatKidsLateFineRuleText();
++    const badge = $('sf-billing-badge');
++    if (badge) badge.textContent = `Monthly (1st open · due ${formatDayOrdinal(dueDay)})`;
++    const ruleBadge = $('sf-late-rule-badge');
++    if (ruleBadge) ruleBadge.textContent = ruleTxt;
++    const ruleSub = $('sf-late-rule-sub');
++    if (ruleSub) ruleSub.textContent = ruleTxt;
++  }
++  paintLateRuleText();
++
+   function findStudentByKey(key, code = '') {
+     return students.find((x) =>
+       x.id === key ||
+@@ -658,6 +674,7 @@ export async function mount({ container, profile, ctx }) {
+     $('sf-m-due').textContent = formatINR(totalBaseDue);
+     $('sf-m-due-count').textContent = `${payableBills.length} bill${payableBills.length === 1 ? '' : 's'} unpaid`;
+     $('sf-m-late').textContent = formatINR(totalLateDue);
++    paintLateRuleText();
+ 
+     const billsCountEl = $('sf-bills-count');
+     if (billsCountEl) billsCountEl.textContent = `${rows.length} month${rows.length === 1 ? '' : 's'}`;
+@@ -712,10 +729,13 @@ export async function mount({ container, profile, ctx }) {
+           // Month
+           const tdMonth = mk('td');
+           tdMonth.appendChild(mk('strong', '', monthLabel));
+-          if (b.dueDate && (st === 'unpaid' || st === 'partial')) {
+-            tdMonth.appendChild(mk('div', 'pf-status-sub', `Due ${formatDateIN(b.dueDate)}`));
++          if (st === 'unpaid' || st === 'partial') {
++            const effDue = dueDateForMonth(b.month) || b.dueDate;
++            if (effDue) tdMonth.appendChild(mk('div', 'pf-status-sub', `Due ${formatDateIN(effDue)}`));
+           } else if (st === 'break-waived' && b._breakInfo?.startMonth) {
+             tdMonth.appendChild(mk('div', 'pf-status-sub', `Break (${formatBreakPeriod(b._breakInfo.startMonth, b._breakInfo.plannedEndMonth || b._breakInfo.endMonth)})`));
++          } else if (b.dueDate) {
++            tdMonth.appendChild(mk('div', 'pf-status-sub', `Due ${formatDateIN(b.dueDate)}`));
+           }
+ 
+           // Fee
+@@ -908,10 +928,18 @@ export async function mount({ container, profile, ctx }) {
+     });
+   }
+ 
++  const onOrgUpdated = () => {
++    if (!alive) return;
++    paintLateRuleText();
++    if (currentStudent) renderStudentPanel();
++  };
++  window.addEventListener('uic:org-updated', onOrgUpdated);
++
+   cleanupPage = () => {
+     alive = false;
+     window.removeEventListener('uic:data-mutated', onMutated);
+     window.removeEventListener('uic:meta-mutated', onMutated);
++    window.removeEventListener('uic:org-updated', onOrgUpdated);
+     document.removeEventListener('click', onOutsideClick);
+   };
+ 
+diff --git a/public/js/pages/school-students.page.js b/public/js/pages/school-students.page.js
+index 051c282..2410232 100644
+--- a/public/js/pages/school-students.page.js
++++ b/public/js/pages/school-students.page.js
+@@ -4,18 +4,18 @@
+ // permanent delete). Search by name, Student ID, or parent phone. Siblings may share phone.
+ import { db } from '../config/firebase-config.js';
+ import { collection, getDocs, query, where, doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.202';
+-import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.202';
+-import { createSelect } from '../components/ui-select.js?v=1.8.202';
+-import { openMenu } from '../components/ui-menu.js?v=1.8.202';
+-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.202';
+-import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.202';
+-import { isCourseActive } from '../utils/session-rules.js?v=1.8.202';
+-import { localToday } from '../utils/school-lifecycle.js?v=1.8.202';
+-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
+-import { loadStudentPhotos, getCachedStudentPhoto } from '../services/report.service.js?v=1.8.202';
+-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.203';
++import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.203';
++import { createSelect } from '../components/ui-select.js?v=1.8.203';
++import { openMenu } from '../components/ui-menu.js?v=1.8.203';
++import { confirmDialog } from '../components/ui-confirm.js?v=1.8.203';
++import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.203';
++import { isCourseActive } from '../utils/session-rules.js?v=1.8.203';
++import { localToday } from '../utils/school-lifecycle.js?v=1.8.203';
++import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
++import { loadStudentPhotos, getCachedStudentPhoto } from '../services/report.service.js?v=1.8.203';
++import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.203';
+ 
+ const COL = 'students';
+ const GENDER_LABELS = { male: 'Male', female: 'Female', other: 'Other' };
+diff --git a/public/js/pages/school-transfer.page.js b/public/js/pages/school-transfer.page.js
+index 8a85375..961cf39 100644
+--- a/public/js/pages/school-transfer.page.js
++++ b/public/js/pages/school-transfer.page.js
+@@ -4,11 +4,11 @@
+ // Youth: youth context, same authorised branch/session/course.
+ import { db } from '../config/firebase-config.js';
+ import { doc, getDoc, getDocs, query, where, updateDoc, runTransaction, serverTimestamp, collection } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.202';
+-import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.202';
+-import { localToday } from '../utils/school-lifecycle.js?v=1.8.202';
+-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.203';
++import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.203';
++import { localToday } from '../utils/school-lifecycle.js?v=1.8.203';
++import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
+ 
+ const COL = 'students';
+ const ENROLMENTS_COL = 'enrolments';
+diff --git a/public/js/pages/sessions.page.js b/public/js/pages/sessions.page.js
+index 5d441f0..2b31516 100644
+--- a/public/js/pages/sessions.page.js
++++ b/public/js/pages/sessions.page.js
+@@ -4,10 +4,10 @@ import { createSelect } from '../components/ui-select.js';
+ import { openMenu } from '../components/ui-menu.js';
+ import { confirmDialog } from '../components/ui-confirm.js';
+ import { showToast } from '../components/toast.js';
+-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.202';
+-import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.202';
+-import { notifySessionsChanged, todayISO, expectedStatus, statusMismatch, daysLeft } from '../core/sessions.js?v=1.8.202';
+-import { firstInstallmentOf, admissionState, installmentSchedule, sessionPattern, fmtDate } from '../utils/session-rules.js?v=1.8.202';
++import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.203';
++import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.203';
++import { notifySessionsChanged, todayISO, expectedStatus, statusMismatch, daysLeft } from '../core/sessions.js?v=1.8.203';
++import { firstInstallmentOf, admissionState, installmentSchedule, sessionPattern, fmtDate } from '../utils/session-rules.js?v=1.8.203';
+ 
+ const TEXT_KEYS = ['name', 'start', 'end'];
+ const KEYS = ['name', 'start', 'end', 'status'];
+diff --git a/public/js/pages/student-profile.page.js b/public/js/pages/student-profile.page.js
+index 4f70943..c2e4482 100644
+--- a/public/js/pages/student-profile.page.js
++++ b/public/js/pages/student-profile.page.js
+@@ -11,20 +11,20 @@ import {
+   serverTimestamp,
+   runTransaction
+ } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { openPopup } from '../components/modal.js?v=1.8.202';
+-import { createSelect } from '../components/ui-select.js?v=1.8.202';
+-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.202';
+-import { openMenu } from '../components/ui-menu.js?v=1.8.202';
+-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.202';
+-import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.202';
+-import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.202';
+-import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.202';
+-import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.202';
+-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.202';
+-import { todayISO } from '../utils/session-rules.js?v=1.8.202';
+-import { getSelectedSessionId } from '../core/sessions.js?v=1.8.202';
+-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { openPopup } from '../components/modal.js?v=1.8.203';
++import { createSelect } from '../components/ui-select.js?v=1.8.203';
++import { confirmDialog } from '../components/ui-confirm.js?v=1.8.203';
++import { openMenu } from '../components/ui-menu.js?v=1.8.203';
++import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.203';
++import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.203';
++import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.203';
++import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.203';
++import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.203';
++import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.203';
++import { todayISO } from '../utils/session-rules.js?v=1.8.203';
++import { getSelectedSessionId } from '../core/sessions.js?v=1.8.203';
++import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.203';
+ import {
+   fetchStudentPayments,
+   recordPaymentTx,
+@@ -35,8 +35,8 @@ import {
+   calculateStudentFinancials,
+   buildReceiptMenuItems,
+   repairStudentAdmissionPayment
+-} from '../services/payment.service.js?v=1.8.202';
+-import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.202';
++} from '../services/payment.service.js?v=1.8.203';
++import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.203';
+ import {
+   isBreakOverdueReturn,
+   formatBreakStatusText,
+@@ -44,14 +44,16 @@ import {
+   formatShortMonthYear,
+   computeKidsStudentDues,
+   computeLateFee,
++  dueDateForMonth,
++  formatKidsLateFineRuleText,
+   syncOpenKidsBills
+-} from '../utils/school-billing.js?v=1.8.202';
++} from '../utils/school-billing.js?v=1.8.203';
+ import {
+   openKidsStartBreakModal,
+   openKidsResumeBreakModal,
+   openKidsUpgradePackageModal
+-} from '../utils/school-break-modals.js?v=1.8.202';
+-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.202';
++} from '../utils/school-break-modals.js?v=1.8.203';
++import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.203';
+ import {
+   ensureReferenceData,
+   getCachedReferenceData,
+@@ -62,7 +64,7 @@ import {
+   patchYouthStudentInWarmCaches,
+   isCacheStale,
+   scheduleDelayedSkeleton
+-} from '../services/report.service.js?v=1.8.202';
++} from '../services/report.service.js?v=1.8.203';
+ 
+ const COL = 'students';
+ const QUALIFICATIONS = ['VIII Pass', 'Secondary (X) Pass', 'Higher Secondary (XII) Pass', 'ITI', 'Diploma', 'Undergraduate (Graduate)', 'Postgraduate', 'Other'];
+@@ -3497,10 +3499,11 @@ async function renderKidsPaymentsTab() {
+       const isBreak = st === 'break-waived';
+       const isStopped = st === 'stopped' || st === 'cancelled';
+       const isPayable = st === 'unpaid' || st === 'partial';
+-      const lf = isPayable ? Math.max(Number(b.lateFee || 0), computeLateFee(b)) : (isPaid ? Number(b.lateFee || 0) : 0);
++      const lf = isPayable ? computeLateFee(b) : (isPaid ? Number(b.lateFee || 0) : 0);
+ 
+       const monthTd = mk('td', 'font-semibold', b.month ? formatShortMonthYear(b.month) : '-');
+-      const dueTd = mk('td', '', isBreak || isStopped ? '—' : formatDateIN(b.dueDate));
++      const effDue = isPayable ? (dueDateForMonth(b.month) || b.dueDate) : b.dueDate;
++      const dueTd = mk('td', '', isBreak || isStopped ? '—' : formatDateIN(effDue));
+       const feeTd = mk('td', 'num', isBreak ? '₹0' : formatINR(b.monthlyFee || 0));
+       const lateTd = mk('td', lf > 0 ? 'num text-danger' : 'num text-mute', formatINR(lf));
+       const paidTd = mk('td', 'num font-semibold text-success', formatINR(b.paidAmount || 0));
+@@ -3783,11 +3786,14 @@ function openNotifyModal(outstanding) {
+   });
+ 
+   const branchPhone = currentUserProfile.branchPhone || 'our branch office';
++  const fineRuleLine = s.ctx === 'school'
++    ? `Kindly note that ${formatKidsLateFineRuleText().replace(/^L/, 'l')} of the due month.\n\n`
++    : `Kindly note that late fine of Rs 1/day accrues after the 10th of the due month.\n\n`;
+   const defaultMsg =
+     `Dear ${studentDisplayName},\n\n` +
+     `This is a friendly reminder regarding your course "${s.courseName || 'Computer Course'}" at ${branchDisplayName}.\n` +
+     `Your current outstanding balance is ${formatINR(outstanding)}.\n` +
+-    `Kindly note that late fine of Rs 1/day accrues after the 10th of the due month.\n\n` +
++    fineRuleLine +
+     `Please clear the pending fees at the earliest. For queries, contact ${branchPhone}.\n\n` +
+     `Thank you,\nUnique Infotech Management`;
+ 
+diff --git a/public/js/services/archive.service.js b/public/js/services/archive.service.js
+index 8e5f2c8..c0b0507 100644
+--- a/public/js/services/archive.service.js
++++ b/public/js/services/archive.service.js
+@@ -21,25 +21,25 @@ import {
+   ref as storageRef,
+   getDownloadURL
+ } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js';
+-import { APP_VERSION } from '../core/app.js?v=1.8.202';
+-import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.202';
+-import { todayISO, installmentSchedule, getOrgTimezone } from '../utils/session-rules.js?v=1.8.202';
++import { APP_VERSION } from '../core/app.js?v=1.8.203';
++import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.203';
++import { todayISO, installmentSchedule, getOrgTimezone } from '../utils/session-rules.js?v=1.8.203';
+ import {
+   calculateStudentFinancials,
+   evaluateYouthStudentDues,
+   normalizeYouthPaymentsLedger,
+   installmentCourseFee,
+   installmentBalanceDue
+-} from './payment.service.js?v=1.8.202';
++} from './payment.service.js?v=1.8.203';
+ import {
+   loadUsersDirectory,
+   resolveUserDisplay,
+   getUserTitle
+-} from './user-directory.service.js?v=1.8.202';
+-import { formatPersonName, formatGenderDisplay } from '../utils/formatter.js?v=1.8.202';
+-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.202';
+-import { buildOfflineViewerAssets } from '../utils/archive-viewer-builder.js?v=1.8.202';
+-import { buildYouthReceiptData } from '../utils/admission-receipt.js?v=1.8.202';
++} from './user-directory.service.js?v=1.8.203';
++import { formatPersonName, formatGenderDisplay } from '../utils/formatter.js?v=1.8.203';
++import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.203';
++import { buildOfflineViewerAssets } from '../utils/archive-viewer-builder.js?v=1.8.203';
++import { buildYouthReceiptData } from '../utils/admission-receipt.js?v=1.8.203';
+ 
+ /** Feature flag keeping Phase 2 session deletion OFF until Phase 1 is verified and approved. */
+ export const ENABLE_ARCHIVE_SESSION_DELETE = false;
+diff --git a/public/js/services/dashboard.service.js b/public/js/services/dashboard.service.js
+index b63f6d3..e3c3067 100644
+--- a/public/js/services/dashboard.service.js
++++ b/public/js/services/dashboard.service.js
+@@ -9,8 +9,8 @@ import {
+   getDatePresetRange,
+   toTitleCaseIfCaps,
+   todayISO
+-} from './report.service.js?v=1.8.202';
+-import { isStudentEligibleForDues } from './payment.service.js?v=1.8.202';
++} from './report.service.js?v=1.8.203';
++import { isStudentEligibleForDues } from './payment.service.js?v=1.8.203';
+ 
+ function toIsoDate(ts) {
+   if (!ts) return '';
+diff --git a/public/js/services/payment.service.js b/public/js/services/payment.service.js
+index 4654397..9d78b12 100644
+--- a/public/js/services/payment.service.js
++++ b/public/js/services/payment.service.js
+@@ -8,11 +8,11 @@ import {
+   runTransaction,
+   serverTimestamp
+ } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { readStudentId, readReceiptNo, writeCounter } from './admission.service.js?v=1.8.202';
+-import { fineFor, todayISO, installmentSchedule, examWindowOf } from '../utils/session-rules.js?v=1.8.202';
+-import { courseFeeOf } from '../utils/fees.js?v=1.8.202';
+-import { formatPersonName } from '../utils/formatter.js?v=1.8.202';
+-import { resolveUserDisplay } from './user-directory.service.js?v=1.8.202';
++import { readStudentId, readReceiptNo, writeCounter } from './admission.service.js?v=1.8.203';
++import { fineFor, todayISO, installmentSchedule, examWindowOf } from '../utils/session-rules.js?v=1.8.203';
++import { courseFeeOf } from '../utils/fees.js?v=1.8.203';
++import { formatPersonName } from '../utils/formatter.js?v=1.8.203';
++import { resolveUserDisplay } from './user-directory.service.js?v=1.8.203';
+ 
+ const COL = 'students';
+ 
+diff --git a/public/js/services/report.service.js b/public/js/services/report.service.js
+index fd5c2d2..8366dcd 100644
+--- a/public/js/services/report.service.js
++++ b/public/js/services/report.service.js
+@@ -27,25 +27,25 @@ import {
+   fetchStudentPayments,
+   calculateStudentFinancials,
+   isStudentEligibleForDues
+-} from './payment.service.js?v=1.8.202';
++} from './payment.service.js?v=1.8.203';
+ import {
+   evaluateKidsPendingBills,
+   buildKidsPaymentLedger,
+   syncOpenKidsBills,
+   isKidsStudentEligible,
+   buildApprovedBreakMonthsMap
+-} from '../utils/school-billing.js?v=1.8.202';
+-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.202';
++} from '../utils/school-billing.js?v=1.8.203';
++import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.203';
+ import {
+   todayISO,
+   fmtDate,
+   getOrgTimezone
+-} from '../utils/session-rules.js?v=1.8.202';
+-import { formatINR } from '../utils/formatter.js?v=1.8.202';
+-import { formatPersonName } from '../utils/formatter.js?v=1.8.202';
+-import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.202';
+-import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.202';
+-import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.202';
++} from '../utils/session-rules.js?v=1.8.203';
++import { formatINR } from '../utils/formatter.js?v=1.8.203';
++import { formatPersonName } from '../utils/formatter.js?v=1.8.203';
++import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.203';
++import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.203';
++import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.203';
+ 
+ const CACHE_KEY = 'financialReports';
+ export const CACHE_STALE_MS = 30000;
+@@ -227,7 +227,6 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
+     // instead of wiping the cache out from under mounted pages and causing full rescans.
+     if (reason === 'payment:record' && detail.studentDocId) {
+       root.youthHistory.clear();
+-      root.studentsLists.clear();
+       patchYouthStudentInWarmCaches(detail.studentDocId).catch(() => {});
+       return;
+     }
+@@ -1583,6 +1582,19 @@ function buildEnrichedYouthPendingItemsForStudent(student, payments, session, me
+   return out;
+ }
+ 
++function applyStudentPatchToStudentsLists(root, student) {
++  if (!root || !root.studentsLists || !student || !student.id) return;
++  for (const [, entry] of root.studentsLists.entries()) {
++    if (!entry) continue;
++    if (entry.byId) entry.byId[student.id] = student;
++    if (Array.isArray(entry.list)) {
++      const idx = entry.list.findIndex((s) => s && s.id === student.id);
++      if (idx >= 0) entry.list[idx] = student;
++    }
++    entry.fetchedAt = Date.now();
++  }
++}
++
+ function applyStudentPatchToYouthSessionDatasets(root, student, studentDocId, payments) {
+   for (const [dsKey, ds] of root.youthSessionDatasets.entries()) {
+     if (!ds) continue;
+@@ -1632,6 +1644,7 @@ export async function patchYouthStudentInWarmCaches(studentDocId, { profile = nu
+     if (student) root.studentsById.set(student.id, student);
+ 
+     applyStudentPatchToYouthSessionDatasets(root, student, studentDocId, payments);
++    applyStudentPatchToStudentsLists(root, student);
+ 
+     const sessionsList = getAllCachedSessions('youth') || [];
+     const sessMap = new Map(sessionsList.map((s) => [s.id, s]));
+@@ -1680,6 +1693,11 @@ export async function patchYouthStudentInWarmCaches(studentDocId, { profile = nu
+     if (latestCount !== null) {
+       emitPendingBadgeCount('youth', latestCount);
+     }
++    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
++      window.dispatchEvent(new CustomEvent('uic:youth-cache-patched', {
++        detail: { studentDocId, student, payments }
++      }));
++    }
+     return { student, payments };
+   })().finally(() => {
+     inflightYouthStudentPatches.delete(studentDocId);
+@@ -1741,9 +1759,14 @@ export async function refreshSingleYouthPendingStudent({
+   root.youthPending.set(cacheKey, updated);
+ 
+   applyStudentPatchToYouthSessionDatasets(root, student, studentDocId, payments);
++  applyStudentPatchToStudentsLists(root, student);
+   root.youthHistory.clear();
+-  root.studentsLists.clear();
+   emitPendingBadgeCount('youth', countUniquePendingStudents(mergedItems));
++  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
++    window.dispatchEvent(new CustomEvent('uic:youth-cache-patched', {
++      detail: { studentDocId, student, payments }
++    }));
++  }
+   return updated;
+ }
+ 
+@@ -1925,7 +1948,7 @@ export async function syncKidsDatasetDelta({
+       + (billsCountSnap ? 1 : 0) + (billsDeltaSnap ? billsDeltaSnap.size : 0)
+       + (brkCountSnap ? 1 : 0) + (brkDeltaSnap ? brkDeltaSnap.size : 0);
+ 
+-    if (stServerTotal < existing.studentsList.length || billsServerTotal < existing.bills.length) {
++    if (stServerTotal < existing.studentsList.length || billsServerTotal < existing.bills.length || brkServerTotal < existing.breaks.length) {
+       const full = await ensureKidsDataset({ profile, forceRefresh: true, syncOpenBills });
+       return { ...full, changedCount: full.studentsList?.length || 0, deltaUsed: false, readCount: (full.readCount || 0) + readCount };
+     }
+@@ -2162,9 +2185,7 @@ export async function ensureKidsStudentsAndBreaks({ profile = null, forceRefresh
+   const task = (async () => {
+     const [stSnap, brkSnap] = await Promise.all([
+       getDocs(query(collection(db, 'students'), where('ctx', '==', 'school'))),
+-      getDocs(query(collection(db, 'breaks'), where('ctx', '==', 'school'))).catch(() =>
+-        getDocs(collection(db, 'breaks')).catch(() => null)
+-      )
++      getDocs(collection(db, 'breaks')).catch(() => null)
+     ]);
+     const readCount = stSnap.size + (brkSnap ? brkSnap.size : 0);
+     const rawStudents = stSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+@@ -2440,6 +2461,11 @@ export async function patchKidsStudentInWarmCaches(studentDocId, {
+     }
+ 
+     root.kidsHistory = null;
++    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
++      window.dispatchEvent(new CustomEvent('uic:kids-cache-patched', {
++        detail: { studentDocId, student, bills: stuBills, breaks: stuBreaks }
++      }));
++    }
+     return { student, bills: stuBills, breaks: stuBreaks };
+   })().finally(() => {
+     inflightKidsStudentPatches.delete(studentDocId);
+diff --git a/public/js/services/user-directory.service.js b/public/js/services/user-directory.service.js
+index 5f82a62..7931c72 100644
+--- a/public/js/services/user-directory.service.js
++++ b/public/js/services/user-directory.service.js
+@@ -15,7 +15,7 @@ import {
+   deleteObject
+ } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js';
+ import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-functions.js';
+-import { formatPersonName } from '../utils/formatter.js?v=1.8.202';
++import { formatPersonName } from '../utils/formatter.js?v=1.8.203';
+ 
+ const DEFAULT_ROLE_TITLES = {
+   superadmin: 'Super Admin',
+diff --git a/public/js/utils/admission-receipt-pdf.js b/public/js/utils/admission-receipt-pdf.js
+index 4d4c7a8..971801e 100644
+--- a/public/js/utils/admission-receipt-pdf.js
++++ b/public/js/utils/admission-receipt-pdf.js
+@@ -2,7 +2,7 @@
+ // using pdfmake. Produces real, selectable, searchable text with exact 2-page layout
+ // matching reference-templates/Ui.html.
+ 
+-import { fmtRs } from './admission-receipt.js?v=1.8.202';
++import { fmtRs } from './admission-receipt.js?v=1.8.203';
+ 
+ const INK = '#1D1A3A';
+ const MUTED = '#5B5F85';
+diff --git a/public/js/utils/admission-receipt.js b/public/js/utils/admission-receipt.js
+index a86c7a2..c3e3508 100644
+--- a/public/js/utils/admission-receipt.js
++++ b/public/js/utils/admission-receipt.js
+@@ -2,9 +2,9 @@
+ // Matching reference-templates/Ui.html.
+ // Shared by the on-screen HTML sheet and the vector PDF builder.
+ 
+-import { formatDateIN, formatPersonName, formatGenderDisplay } from './formatter.js?v=1.8.202';
+-import { courseFeeOf, discountOf } from './fees.js?v=1.8.202';
+-import { getStudentDocSrc, getStudentPhotoSrc } from './student-media.js?v=1.8.202';
++import { formatDateIN, formatPersonName, formatGenderDisplay } from './formatter.js?v=1.8.203';
++import { courseFeeOf, discountOf } from './fees.js?v=1.8.203';
++import { getStudentDocSrc, getStudentPhotoSrc } from './student-media.js?v=1.8.203';
+ 
+ // Format currency as "Rs. 1,000.00"
+ export function fmtRs(n) {
+diff --git a/public/js/utils/archive-viewer-builder.js b/public/js/utils/archive-viewer-builder.js
+index e328056..85fcf5f 100644
+--- a/public/js/utils/archive-viewer-builder.js
++++ b/public/js/utils/archive-viewer-builder.js
+@@ -1,5 +1,5 @@
+-import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.202';
+-import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.202';
++import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.203';
++import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.203';
+ 
+ /**
+  * Builds the static viewer files packed into each archive ZIP:
+diff --git a/public/js/utils/school-billing.js b/public/js/utils/school-billing.js
+index 1e56117..c731fd7 100644
+--- a/public/js/utils/school-billing.js
++++ b/public/js/utils/school-billing.js
+@@ -11,11 +11,11 @@ import {
+   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
+   runTransaction, writeBatch, arrayUnion
+ } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.202';
+-import { firstMonthlyMonth } from './school-receipt.js?v=1.8.202';
+-import { fineFor } from './session-rules.js?v=1.8.202';
+-import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.203';
++import { firstMonthlyMonth } from './school-receipt.js?v=1.8.203';
++import { fineFor } from './session-rules.js?v=1.8.203';
++import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.203';
+ 
+ const BILLS_COL = 'bills';
+ const PAYMENTS_COL = 'payments';
+@@ -23,10 +23,40 @@ const WAIVERS_COL = 'waivers';
+ const BREAKS_COL = 'breaks';
+ const ENROLMENTS_COL = 'enrolments';
+ const STUDENTS_COL = 'students';
+-const LATE_FEE_PER_DAY = 1; // Rs 1 per day, organisation-level setting
++export const DEFAULT_KIDS_LATE_FINE_PER_DAY = 1;
++export const DEFAULT_KIDS_DUE_DAY = 10;
+ 
+ function rupees(n) { return Math.round(Number(n || 0) * 100) / 100; }
+ 
++export function getKidsLateFineConfig(orgConfig = null) {
++  const src = orgConfig || (typeof window !== 'undefined' && window.APP_CACHE && window.APP_CACHE.org) || {};
++  const rawRate = src.kidsLateFinePerDay;
++  const parsedRate = (rawRate === '' || rawRate == null) ? DEFAULT_KIDS_LATE_FINE_PER_DAY : Number(rawRate);
++  const lateFinePerDay = (Number.isFinite(parsedRate) && parsedRate >= 0) ? rupees(parsedRate) : DEFAULT_KIDS_LATE_FINE_PER_DAY;
++  const rawDay = src.kidsDueDay;
++  const parsedDay = (rawDay === '' || rawDay == null) ? DEFAULT_KIDS_DUE_DAY : parseInt(rawDay, 10);
++  const dueDay = (Number.isInteger(parsedDay) && parsedDay >= 1 && parsedDay <= 28) ? parsedDay : DEFAULT_KIDS_DUE_DAY;
++  return { lateFinePerDay, dueDay };
++}
++
++export function formatDayOrdinal(day) {
++  const d = parseInt(day, 10) || DEFAULT_KIDS_DUE_DAY;
++  const mod100 = d % 100;
++  if (mod100 >= 11 && mod100 <= 13) return `${d}th`;
++  switch (d % 10) {
++    case 1: return `${d}st`;
++    case 2: return `${d}nd`;
++    case 3: return `${d}rd`;
++    default: return `${d}th`;
++  }
++}
++
++export function formatKidsLateFineRuleText(orgConfig = null) {
++  const { lateFinePerDay, dueDay } = getKidsLateFineConfig(orgConfig);
++  const rateStr = Number.isInteger(lateFinePerDay) ? String(lateFinePerDay) : lateFinePerDay.toFixed(2);
++  return `Late fine ₹${rateStr}/day after the ${formatDayOrdinal(dueDay)}`;
++}
++
+ // ---------- calendar YYYY-MM helpers ----------
+ 
+ export function addMonthsYM(ym, delta) {
+@@ -117,6 +147,123 @@ export function isBreakOverdueReturn(record, asOfDate) {
+   return curYM > endYM;
+ }
+ 
++export function isOngoingBreakRecord(br) {
++  if (!br) return false;
++  const st = String(br.status || '').toLowerCase().trim();
++  return (st === 'active' || st === 'approved') && !br.actualReturnDate && !br.actualReturnMonth;
++}
++
++function isBreakRejoinedInMonth(br, curYM) {
++  if (!br || !curYM) return false;
++  if (isOngoingBreakRecord(br) || String(br.status || '').toLowerCase() !== 'completed') return false;
++  const retM = String(br.actualReturnMonth || '').slice(0, 7);
++  const resM = String(br.resumedAtISO || '').slice(0, 7);
++  return retM === curYM || resM === curYM;
++}
++
++// Single source of truth for Unique Kids breaks across Break Management and Dashboard.
++// Filters strictly to non-deleted `ctx === 'school'` students and deduplicates synthetic fallbacks.
++export function normalizeKidsBreaks({ students = [], breaks = [], asOfDate } = {}) {
++  const today = String(asOfDate || localToday()).slice(0, 10);
++  const eligibleStudents = (students || []).filter((s) =>
++    s && (!s.ctx || s.ctx === 'school') && String(s.status || 'active').toLowerCase() !== 'deleted'
++  );
++  const byDocId = new Map();
++  const byCode = new Map();
++  eligibleStudents.forEach((s) => {
++    if (s.id) byDocId.set(s.id, s);
++    if (s.studentId) byCode.set(String(s.studentId), s);
++  });
++
++  const seenIds = new Set();
++  const hasActiveStudentDocId = new Set();
++  const normalized = [];
++
++  for (const raw of (breaks || [])) {
++    if (!raw || (raw.ctx && raw.ctx !== 'school')) continue;
++    if (raw.id && seenIds.has(raw.id)) continue;
++    const stu = byDocId.get(raw.studentId)
++      || (raw.studentCode ? byCode.get(String(raw.studentCode)) : null)
++      || (raw.studentId ? byCode.get(String(raw.studentId)) : null)
++      || null;
++    if (!stu) continue; // exclude orphan or deleted-student break records
++
++    if (raw.id) seenIds.add(raw.id);
++    const stuSt = String(stu.status || 'active').toLowerCase();
++    const stuPermanentlyClosed = ['ended', 'completed', 'dropped'].includes(stuSt);
++    let rec = { ...raw, _student: stu };
++    if (isOngoingBreakRecord(rec) && stuPermanentlyClosed) {
++      rec = { ...rec, status: 'completed' };
++    }
++    if (isOngoingBreakRecord(rec)) {
++      if (hasActiveStudentDocId.has(stu.id)) continue;
++      hasActiveStudentDocId.add(stu.id);
++    }
++    rec._isOngoing = isOngoingBreakRecord(rec);
++    rec._isOverdue = rec._isOngoing && isBreakOverdueReturn(rec, today);
++    normalized.push(rec);
++  }
++
++  for (const stu of eligibleStudents) {
++    if (String(stu.status || 'active').toLowerCase() === 'break' && !hasActiveStudentDocId.has(stu.id)) {
++      hasActiveStudentDocId.add(stu.id);
++      const syn = {
++        id: 'legacy-' + stu.id,
++        ctx: 'school',
++        studentId: stu.id,
++        studentCode: stu.studentId || '',
++        studentName: stu.name || '',
++        startMonth: stu.breakFrom || '',
++        endMonth: stu.breakTo || '',
++        plannedEndMonth: stu.breakTo || '',
++        reason: stu.breakReason || 'Student break',
++        status: 'active',
++        startedBy: stu.breakStartedBy || '',
++        _synthetic: true,
++        _student: stu,
++        _isOngoing: true,
++        _isOverdue: false
++      };
++      syn._isOverdue = isBreakOverdueReturn(syn, today);
++      normalized.push(syn);
++    }
++  }
++
++  normalized.sort((a, b) => {
++    const ao = a._isOngoing ? 0 : 1;
++    const bo = b._isOngoing ? 0 : 1;
++    if (ao !== bo) return ao - bo;
++    return String(b.startMonth || '').localeCompare(String(a.startMonth || ''));
++  });
++  return normalized;
++}
++
++export function summarizeKidsBreaks({ students = [], breaks = [], asOfDate } = {}) {
++  const today = String(asOfDate || localToday()).slice(0, 10);
++  const curYM = today.slice(0, 7);
++  const normalizedBreaks = normalizeKidsBreaks({ students, breaks, asOfDate: today });
++  const ongoingBreaks = normalizedBreaks.filter((b) => b._isOngoing);
++  const overdueBreaks = ongoingBreaks.filter((b) => b._isOverdue);
++  const withinPeriodBreaks = ongoingBreaks.filter((b) => !b._isOverdue);
++  const completedBreaks = normalizedBreaks.filter((b) => !b._isOngoing && String(b.status || '').toLowerCase() === 'completed');
++  const rejoinedThisMonthBreaks = completedBreaks.filter((b) => isBreakRejoinedInMonth(b, curYM));
++  return {
++    asOfDate: today,
++    normalizedBreaks,
++    ongoingBreaks,
++    withinPeriodBreaks,
++    overdueBreaks,
++    completedBreaks,
++    rejoinedThisMonthBreaks,
++    onBreakCount: ongoingBreaks.length,
++    notRejoinedCount: overdueBreaks.length,
++    withinPeriodCount: withinPeriodBreaks.length,
++    completedCount: completedBreaks.length,
++    rejoinedThisMonthCount: rejoinedThisMonthBreaks.length,
++    totalCount: normalizedBreaks.length
++  };
++}
++
+ // Allowed options and default for "First monthly billing month" dropdown (Kids Admissions & Upgrades):
+ // - Only TWO options are allowed: next month (+1) or month after next (+2) from anchor date.
+ // - Full / Difference payment -> default is month after next (+2 months; gap month in between).
+@@ -150,9 +297,11 @@ export function monthIsOpen(monthISO) {
+   return monthSeq(monthISO) <= monthSeq(today);
+ }
+ 
+-// Due date for a month: YYYY-MM-10
+-export function dueDateForMonth(monthISO) {
+-  return monthISO + '-10';
++// Due date for a month: YYYY-MM-<dueDay> (configured dynamically in org settings, default 10th)
++export function dueDateForMonth(monthISO, orgConfig = null) {
++  if (!monthISO) return '';
++  const { dueDay } = getKidsLateFineConfig(orgConfig);
++  return `${String(monthISO).slice(0, 7)}-${String(dueDay).padStart(2, '0')}`;
+ }
+ 
+ function fmtMonthLabel(monthISO) {
+@@ -164,11 +313,11 @@ function fmtMonthLabel(monthISO) {
+ }
+ 
+ // Days late for a given month (as of asOfDate or today in org timezone).
+-// 0 = on or before the 10th of the billing month; Rs 1/day after the 10th.
+-export function daysLate(monthISO, asOfDate) {
++// 0 = on or before the configured due day; 1+ = calendar days after due day.
++export function daysLate(monthISO, asOfDate, orgConfig = null) {
+   if (!monthISO) return 0;
+   const today = asOfDate || localToday();
+-  const due = dueDateForMonth(monthISO);
++  const due = dueDateForMonth(monthISO, orgConfig);
+   return fineFor(due, today);
+ }
+ 
+@@ -219,12 +368,14 @@ export async function generateStudentBills(tx, {
+ }
+ 
+ // Compute late fee for an unpaid or partial bill as of today (0 for paid/stopped/break-waived).
+-export function computeLateFee(bill, asOfDate) {
++export function computeLateFee(bill, asOfDate, orgConfig = null) {
+   if (!bill) return 0;
+   const st = String(bill.status || 'unpaid').toLowerCase();
+   if (st !== 'unpaid' && st !== 'partial') return 0;
+-  const dl = daysLate(bill.month, asOfDate);
+-  return dl > 0 ? dl * LATE_FEE_PER_DAY : 0;
++  const { lateFinePerDay } = getKidsLateFineConfig(orgConfig);
++  if (lateFinePerDay <= 0) return 0;
++  const dl = daysLate(bill.month, asOfDate, orgConfig);
++  return dl > 0 ? rupees(dl * lateFinePerDay) : 0;
+ }
+ 
+ // ---------- payment recording ----------
+@@ -774,7 +925,7 @@ export function computeKidsStudentDues(student, bills = [], breaks = [], asOfDat
+     const paid = rupees(b.paidAmount || 0);
+     const waived = rupees(b.waivedAmount || 0);
+     const rem = Math.max(0, rupees(fee - paid - waived));
+-    const lf = daysLate(b.month, today);
++    const lf = computeLateFee(b, today);
+     if (rem <= 0 && lf <= 0) continue;
+     baseDue = rupees(baseDue + rem);
+     lateFeeDue = rupees(lateFeeDue + lf);
+@@ -1583,7 +1734,7 @@ export async function upgradeKidsPackage({
+   };
+ }
+ 
+-export function evaluateKidsPendingBills({ students = [], bills = [], breaks = [], asOfDate } = {}) {
++export function evaluateKidsPendingBills({ students = [], bills = [], breaks = [], asOfDate, orgConfig = null } = {}) {
+   const today = asOfDate || localToday();
+   const currentMonth = today.slice(0, 7);
+   const byDocId = new Map();
+@@ -1607,13 +1758,13 @@ export function evaluateKidsPendingBills({ students = [], bills = [], breaks = [
+     const breakSet = breakMap.get(student.id) || breakMap.get(student.studentId);
+     if (breakSet && breakSet.has(bill.month)) continue;
+ 
+-    const dueDate = bill.dueDate || dueDateForMonth(bill.month);
++    const dueDate = dueDateForMonth(bill.month, orgConfig);
+     const feeTotal = rupees(bill.monthlyFee || 0);
+     const paidAmt = rupees(bill.paidAmount || 0);
+     const waivedAmt = rupees(bill.waivedAmount || 0);
+     const baseRemaining = Math.max(0, rupees(feeTotal - paidAmt - waivedAmt));
+-    const dl = daysLate(bill.month, today);
+-    const lf = dl > 0 ? dl * LATE_FEE_PER_DAY : 0;
++    const dl = daysLate(bill.month, today, orgConfig);
++    const lf = computeLateFee(bill, today, orgConfig);
+ 
+     if (baseRemaining <= 0 && lf <= 0) continue;
+ 
+diff --git a/public/js/utils/school-break-modals.js b/public/js/utils/school-break-modals.js
+index dbff51c..212971e 100644
+--- a/public/js/utils/school-break-modals.js
++++ b/public/js/utils/school-break-modals.js
+@@ -6,15 +6,15 @@
+ 
+ import { db } from '../config/firebase-config.js';
+ import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { openPopup } from '../components/modal.js?v=1.8.202';
+-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.202';
+-import { createSelect } from '../components/ui-select.js?v=1.8.202';
+-import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.202';
+-import { formatINR } from '../utils/formatter.js?v=1.8.202';
+-import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.202';
+-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.202';
+-import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { openPopup } from '../components/modal.js?v=1.8.203';
++import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.203';
++import { createSelect } from '../components/ui-select.js?v=1.8.203';
++import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.203';
++import { formatINR } from '../utils/formatter.js?v=1.8.203';
++import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.203';
++import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.203';
++import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.203';
+ import {
+   addMonthsYM,
+   ymRange,
+@@ -29,7 +29,7 @@ import {
+   extendKidsBreak,
+   upgradeKidsPackage,
+   isBreakOverdueReturn
+-} from './school-billing.js?v=1.8.202';
++} from './school-billing.js?v=1.8.203';
+ 
+ function mk(tag, cls, text) {
+   const e = document.createElement(tag);
+@@ -235,6 +235,7 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
+   }
+ 
+   let saving = false;
++  let removeDocClick = null;
+   const popup = openPopup({
+     title: 'Start Student Break',
+     subtitle: selectedStudent
+@@ -242,12 +243,19 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
+       : 'Search and select an active student to schedule a whole-month break',
+     icon: 'pause-circle',
+     tone: 'amber',
+-    saving: () => saving
++    saving: () => saving,
++    onClose: () => {
++      if (removeDocClick) {
++        removeDocClick();
++        removeDocClick = null;
++      }
++    }
+   });
+-  const c = popup.container;
++  const c = mk('div', 'sk-break-form');
++  popup.container.appendChild(c);
+ 
+   const duesHost = mk('div');
+-  c.appendChild(duesHost);
++  duesHost.hidden = true;
+ 
+   // If no student preselected, render live searchable student selector
+   let pickerWrap = null;
+@@ -287,12 +295,15 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
+     const renderPickMatches = (qRaw) => {
+       const q = String(qRaw || '').trim().toLowerCase();
+       ddBox.innerHTML = '';
+-      const filtered = activePool.filter((s) => {
+-        if (!q) return true;
+-        return [s.name || '', s.studentId || '', s.phone || ''].join(' ').toLowerCase().includes(q);
+-      }).slice(0, 8);
++      if (!q) {
++        ddBox.hidden = true;
++        return;
++      }
++      const filtered = activePool.filter((s) =>
++        [s.name || '', s.studentId || '', s.phone || ''].join(' ').toLowerCase().includes(q)
++      ).slice(0, 8);
+       if (!filtered.length) {
+-        const em = mk('div', 'skb-modal-suggest-empty', 'No active Unique Kids students match.');
++        const em = mk('div', 'skb-modal-suggest-empty', 'No students found');
+         ddBox.appendChild(em);
+       } else {
+         filtered.forEach((st) => {
+@@ -304,6 +315,7 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
+           row.addEventListener('click', () => {
+             selectedStudent = st;
+             ddBox.hidden = true;
++            ddBox.innerHTML = '';
+             searchWrap.hidden = true;
+             pickedTxt.innerHTML = `Selected: <strong>${st.name || 'Student'}</strong> (${st.studentId || st.id})`;
+             pickedBadge.style.display = 'flex';
+@@ -318,8 +330,20 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
+       ddBox.hidden = false;
+     };
+ 
+-    searchInp.addEventListener('focus', () => { if (!selectedStudent) renderPickMatches(searchInp.value); });
++    searchInp.addEventListener('focus', () => {
++      if (!selectedStudent && String(searchInp.value || '').trim()) {
++        renderPickMatches(searchInp.value);
++      }
++    });
+     searchInp.addEventListener('input', () => { renderPickMatches(searchInp.value); });
++    const onOutsideClick = (ev) => {
++      if (!pickerWrap.contains(ev.target)) {
++        ddBox.hidden = true;
++      }
++    };
++    document.addEventListener('click', onOutsideClick);
++    removeDocClick = () => document.removeEventListener('click', onOutsideClick);
++
+     clearSelBtn.addEventListener('click', () => {
+       selectedStudent = null;
+       pickedBadge.style.display = 'none';
+@@ -327,6 +351,7 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
+       clearSelBtn.hidden = true;
+       searchWrap.hidden = false;
+       duesHost.innerHTML = '';
++      duesHost.hidden = true;
+       renderPickMatches(searchInp.value);
+       searchInp.focus();
+       check();
+@@ -334,16 +359,21 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
+ 
+     pickerWrap.append(lr, searchWrap, pickedBadge, ddBox);
+     c.appendChild(pickerWrap);
++    c.appendChild(duesHost);
+     requestAnimationFrame(() => searchInp.focus());
++  } else {
++    c.appendChild(duesHost);
+   }
+ 
+   let duesReqSeq = 0;
+   async function checkDues(stu) {
+     const seq = ++duesReqSeq;
+     duesHost.innerHTML = '';
++    duesHost.hidden = true;
+     if (!stu || !stu.id) return;
+     const wait = pNote('Checking existing bills & unpaid dues...');
+     duesHost.appendChild(wait);
++    duesHost.hidden = false;
+ 
+     const keys = [...new Set([stu.id, stu.studentId].filter(Boolean))];
+     const bills = [];
+@@ -369,7 +399,10 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
+       const dueWarn = mk('div', 'pk-alert warning');
+       dueWarn.innerHTML = `<i data-lucide="alert-triangle"></i><span><strong>Unpaid dues warning:</strong> Student has <strong>${formatINR(dues.totalDue)}</strong> pending (${dues.billCount} unpaid bill${dues.billCount === 1 ? '' : 's'}). Existing dues stay payable; you can still start the break.</span>`;
+       duesHost.appendChild(dueWarn);
++      duesHost.hidden = false;
+       if (typeof lucide !== 'undefined') lucide.createIcons();
++    } else {
++      duesHost.hidden = true;
+     }
+   }
+ 
+@@ -379,22 +412,17 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
+ 
+   const today = localToday();
+   const ruleRange = computeStartBreakRange({ requestDate: today, today });
+-  const ruleBanner = mk('div', 'pk-note sk-break-rule-note');
+-  const ruleIcon = document.createElement('i');
+-  ruleIcon.setAttribute('data-lucide', 'calendar-check');
+-  const ruleTxt = mk('span', null, ruleRange.notice);
+-  ruleBanner.append(ruleIcon, ruleTxt);
+-  c.appendChild(ruleBanner);
+-
+-  // Request / Notice Date (mid-month rule helper)
++
++  // Request / Notice Date (helper text placed directly under this field)
+   const reqHost = mk('div');
++  const ruleHelpEl = mk('div', 'ui-help sk-break-rule-help', ruleRange.notice);
+   createDatePicker(reqHost, {
+     value: today,
+     min: today.slice(0, 7) + '-01',
+     ariaLabel: 'Break notice date',
+     onChange: (dt) => {
+       const nextR = computeStartBreakRange({ requestDate: dt || today, today });
+-      ruleTxt.textContent = nextR.notice;
++      ruleHelpEl.textContent = nextR.notice;
+       if (fromPicker) {
+         fromPicker.setMin(nextR.minStartMonth);
+         fromPicker.value = nextR.autoStartMonth;
+@@ -408,11 +436,13 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
+       check();
+     }
+   });
+-  c.appendChild(pField('Break notice / effective request date (full current month rule)', reqHost));
++  const noticeField = pField('Break notice / effective request date (full current month rule)', reqHost);
++  noticeField.appendChild(ruleHelpEl);
++  c.appendChild(noticeField);
+ 
+   const fromHost = mk('div');
+   const toHost = mk('div');
+-  const periodSummary = mk('div', 'sk-bill-start-preview');
++  const periodSummary = mk('div', 'ui-help sk-bill-start-preview');
+ 
+   function updatePeriodNote() {
+     const fVal = fromPicker?.value || '';
+@@ -435,7 +465,7 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
+         if (!toPicker.value || toPicker.value < fromYM) toPicker.value = fromYM;
+       }
+       const prevM = formatLongMonthYear(addMonthsYM(fromYM, -1));
+-      ruleTxt.textContent = `${prevM} is charged in full; break starts ${formatShortMonthYear(fromYM)} (whole months, ₹0 monthly fee).`;
++      ruleHelpEl.textContent = `${prevM} is charged in full; break starts ${formatShortMonthYear(fromYM)} (whole months, ₹0 monthly fee).`;
+       updatePeriodNote();
+       check();
+     }
+@@ -447,17 +477,19 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
+     onChange: () => { updatePeriodNote(); check(); }
+   });
+ 
+-  c.appendChild(pFieldRow(
++  const periodGroup = mk('div', 'sk-period-group');
++  periodGroup.appendChild(pFieldRow(
+     pField('Break start month (from next month)', fromHost, { half: true, required: true }),
+     pField('Planned end month (inclusive)', toHost, { half: true, required: true })
+   ));
+-  c.appendChild(periodSummary);
++  periodGroup.appendChild(periodSummary);
++  c.appendChild(periodGroup);
+   updatePeriodNote();
+ 
+   const { wrap: reasonWrap, textarea: reasonTa } = pTextarea('Enter reason for student break...');
+-  c.appendChild(pField('Reason for break', reasonWrap, { required: true }));
+-
+-  c.appendChild(pNote('Monthly bills will NOT be generated during break months and they will never appear overdue.'));
++  const reasonField = pField('Reason for break', reasonWrap, { required: true });
++  reasonField.appendChild(mk('div', 'ui-help', 'Monthly bills will NOT be generated during break months and they will never appear overdue.'));
++  c.appendChild(reasonField);
+ 
+   const { okBtn, setSaving } = pButtons(popup, 'Start Break', { icon: 'pause-circle', tone: 'primary' });
+ 
+diff --git a/public/js/utils/school-lifecycle.js b/public/js/utils/school-lifecycle.js
+index 032b534..d1c3e9e 100644
+--- a/public/js/utils/school-lifecycle.js
++++ b/public/js/utils/school-lifecycle.js
+@@ -27,9 +27,9 @@ import {
+   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, deleteDoc,
+   serverTimestamp, runTransaction, writeBatch
+ } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { showToast } from '../components/toast.js?v=1.8.202';
+-import { firstMonthlyMonth } from './school-receipt.js?v=1.8.202';
+-import { isCourseActive, todayISO } from './session-rules.js?v=1.8.202';
++import { showToast } from '../components/toast.js?v=1.8.203';
++import { firstMonthlyMonth } from './school-receipt.js?v=1.8.203';
++import { isCourseActive, todayISO } from './session-rules.js?v=1.8.203';
+ const ENROLMENTS_COL = 'enrolments';
+ const BILLS_COL = 'bills';
+ const PAYMENTS_COL = 'payments';
+diff --git a/public/js/utils/school-receipt-pdf.js b/public/js/utils/school-receipt-pdf.js
+index 5bb613f..19ab247 100644
+--- a/public/js/utils/school-receipt-pdf.js
++++ b/public/js/utils/school-receipt-pdf.js
+@@ -2,7 +2,7 @@
+ // using pdfmake. Loaded dynamically on demand. Produces real, selectable,
+ // searchable text with exact 2-page layout matching reference-templates/uk.html.
+ 
+-import { fmtRs } from './school-receipt.js?v=1.8.202';
++import { fmtRs } from './school-receipt.js?v=1.8.203';
+ 
+ const INK = '#1D1A3A';
+ const MUTED = '#5B5F85';
+diff --git a/public/js/utils/school-receipt.js b/public/js/utils/school-receipt.js
+index 5507cae..96aa021 100644
+--- a/public/js/utils/school-receipt.js
++++ b/public/js/utils/school-receipt.js
+@@ -1,8 +1,8 @@
+ // school-receipt.js — pure view-model builders for the Kids admission receipt.
+ // No Firebase, no DOM. Safe to unit-test in plain Node.
+ 
+-import { formatDateIN, formatPersonName, formatGenderDisplay } from './formatter.js?v=1.8.202';
+-import { getStudentPhotoSrc, getStudentDocSrc } from './student-media.js?v=1.8.202';
++import { formatDateIN, formatPersonName, formatGenderDisplay } from './formatter.js?v=1.8.203';
++import { getStudentPhotoSrc, getStudentDocSrc } from './student-media.js?v=1.8.203';
+ 
+ const MONTH_NAMES = [
+   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+diff --git a/public/js/utils/student-media.js b/public/js/utils/student-media.js
+index 28f085e..78a4244 100644
+--- a/public/js/utils/student-media.js
++++ b/public/js/utils/student-media.js
+@@ -1,7 +1,7 @@
+ // Shared student photo, document source, and display normalization helpers.
+ // Used identically across live CMS pages, receipts, photo preloading, and offline Archives.
+ 
+-import { formatPersonName, formatGenderDisplay } from './formatter.js?v=1.8.202';
++import { formatPersonName, formatGenderDisplay } from './formatter.js?v=1.8.203';
+ 
+ const DOC_KEY_ALIASES = {
+   photo: ['photo', 'passportPhoto', 'passport_photo', 'studentPhoto', 'avatar', 'profilePhoto', 'image', 'pic'],
+diff --git a/public/pages/batches.html b/public/pages/batches.html
+index cf73a45..ba01bc3 100644
+--- a/public/pages/batches.html
++++ b/public/pages/batches.html
+@@ -3,7 +3,7 @@
+ <head>
+   <meta charset="UTF-8">
+   <title>Batches</title>
+-  <link rel="stylesheet" href="../css/pages/batches.css?v=1.8.202">
++  <link rel="stylesheet" href="../css/pages/batches.css?v=1.8.203">
+ </head>
+ <body>
+   <div class="page-shell">
+diff --git a/public/pages/login.html b/public/pages/login.html
+index 56c0a2a..2690149 100644
+--- a/public/pages/login.html
++++ b/public/pages/login.html
+@@ -10,7 +10,7 @@
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+   <link rel="stylesheet" href="/css/main.css">
+-  <link rel="stylesheet" href="/css/pages/login.css?v=1.8.202">
++  <link rel="stylesheet" href="/css/pages/login.css?v=1.8.203">
+   <script>location.replace('/index.html' + location.search + location.hash);</script>
+ </head>
+ <body class="auth-screen" data-ctx="youth">
+diff --git a/public/pages/org-details.html b/public/pages/org-details.html
+index 28cfc49..3647220 100644
+--- a/public/pages/org-details.html
++++ b/public/pages/org-details.html
+@@ -79,6 +79,18 @@
+             <div class="ui-input-wrap top"><i data-lucide="map-pin"></i><textarea id="org-address" class="ui-input" rows="3" maxlength="300" placeholder="Street, town, district, state"></textarea></div>
+             <div class="ui-err" id="org-address-err"></div>
+           </div>
++          <div class="ui-field">
++            <div class="ui-label-row"><label for="org-kidsLateFinePerDay">Late fine per day (₹) — Unique Kids</label></div>
++            <div class="ui-input-wrap"><i data-lucide="indian-rupee"></i><input id="org-kidsLateFinePerDay" class="ui-input" type="number" min="0" step="1" autocomplete="off" placeholder="1"></div>
++            <div class="ui-err" id="org-kidsLateFinePerDay-err"></div>
++            <div class="ui-help">Daily late fine (default ₹1) applied dynamically to unpaid Unique Kids bills after the due day. Paid bills are never recalculated.</div>
++          </div>
++          <div class="ui-field">
++            <div class="ui-label-row"><label for="org-kidsDueDay">Due day of month — Unique Kids</label></div>
++            <div class="ui-input-wrap"><i data-lucide="calendar"></i><input id="org-kidsDueDay" class="ui-input" type="number" min="1" max="28" step="1" autocomplete="off" placeholder="10"></div>
++            <div class="ui-err" id="org-kidsDueDay-err"></div>
++            <div class="ui-help">Day of the billing month (1–28, default 10) when monthly fees fall due; late fine accrues from the next day.</div>
++          </div>
+         </div>
+       </div>
+ 
+diff --git a/public/pages/school-admissions.html b/public/pages/school-admissions.html
+index 77101b6..0b4f4ed 100644
+--- a/public/pages/school-admissions.html
++++ b/public/pages/school-admissions.html
+@@ -217,7 +217,7 @@
+ <p class="adm-summary-placeholder" id="adm-monthly-placeholder">Select a level and admission date to preview monthly billing.</p><div id="adm-monthly-values"><div class="adm-monthly-grid">
+ <div class="adm-monthly-row"><span class="adm-monthly-label">Monthly fee</span><span class="adm-monthly-amt" id="adm-monthly-fee">—</span><span class="adm-monthly-unit">/ month</span></div>
+ <div class="adm-monthly-row adm-monthly-row-stack"><span class="adm-monthly-label">First monthly billing month</span><div class="adm-first-monthly-host" id="adm-first-monthly-host"></div><div class="ui-err" id="adm-firstMonthlyMonth-err"></div></div>
+-<div class="adm-monthly-row"><span class="adm-monthly-label">Payment window</span><span class="adm-monthly-amt">1st–10th</span></div>
++<div class="adm-monthly-row"><span class="adm-monthly-label">Payment window</span><span class="adm-monthly-amt" id="adm-monthly-window">1st–10th</span></div>
+ </div></div></section>
+ </div>
+ <p class="adm-zero-note" hidden="" id="adm-no-payment-note" role="status">No admission payment collected. No admission balance will be created.</p>
+diff --git a/public/pages/school-break.html b/public/pages/school-break.html
+index 960d78f..5886ef3 100644
+--- a/public/pages/school-break.html
++++ b/public/pages/school-break.html
+@@ -14,26 +14,6 @@
+ 
+   <div id="skb-stats"></div>
+ 
+-  <!-- Tabs: On break / Break ended - not rejoined / Rejoined (history) / All -->
+-  <div class="org-tabs skb-tabs" id="skb-tabs" role="tablist" aria-label="Break views">
+-    <button type="button" role="tab" class="org-tab" id="skb-tab-active" data-tab="active" aria-selected="false">
+-      <i data-lucide="pause-circle"></i><span>On break</span>
+-      <span class="lp-count" id="skb-tab-cnt-active">0</span>
+-    </button>
+-    <button type="button" role="tab" class="org-tab" id="skb-tab-overdue" data-tab="overdue" aria-selected="false">
+-      <i data-lucide="alert-circle"></i><span>Break ended - not rejoined</span>
+-      <span class="lp-count" id="skb-tab-cnt-overdue">0</span>
+-    </button>
+-    <button type="button" role="tab" class="org-tab" id="skb-tab-completed" data-tab="completed" aria-selected="false">
+-      <i data-lucide="history"></i><span>Rejoined (history)</span>
+-      <span class="lp-count" id="skb-tab-cnt-completed">0</span>
+-    </button>
+-    <button type="button" role="tab" class="org-tab is-active" id="skb-tab-all" data-tab="all" aria-selected="true">
+-      <i data-lucide="layers"></i><span>All</span>
+-      <span class="lp-count" id="skb-tab-cnt-all">0</span>
+-    </button>
+-  </div>
+-
+   <div id="skb-toolbar"></div>
+ 
+   <div class="sk-table-card">
+diff --git a/public/pages/school-fees.html b/public/pages/school-fees.html
+index 7087990..8251010 100644
+--- a/public/pages/school-fees.html
++++ b/public/pages/school-fees.html
+@@ -37,7 +37,7 @@
+         <span class="pf-hint-sep">•</span>
+         <span class="pf-hint-item"><i data-lucide="user"></i> Text: Student name</span>
+         <span class="pf-hint-sep">•</span>
+-        <span class="pf-hint-session"><i data-lucide="calendar"></i> Billing: <strong id="sf-billing-badge">Monthly (1st open · due 10th)</strong></span>
++        <span class="pf-hint-session"><i data-lucide="calendar"></i> Billing: <strong id="sf-billing-badge">Monthly (1st open · due 10th)</strong> <span class="pf-hint-sep">•</span> <strong id="sf-late-rule-badge">Late fine ₹1/day after the 10th</strong></span>
+       </div>
+     </div>
+ 
+@@ -124,7 +124,7 @@
+             <div class="pf-metric-data">
+               <span class="pf-metric-label">Late Fine Today</span>
+               <strong class="pf-metric-val text-danger" id="sf-m-late">₹0</strong>
+-              <span class="pf-metric-sub">₹1 / day after 10th</span>
++              <span class="pf-metric-sub" id="sf-late-rule-sub">Late fine ₹1/day after the 10th</span>
+             </div>
+           </div>
+         </div>

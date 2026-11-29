@@ -2,19 +2,19 @@
 // Matches reference-templates/monthly-payment-receipt (2).html and monthly-payment-receipt-late-fine (1).html
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { inWords } from '../utils/admission-receipt.js?v=1.8.202';
-import { showToast } from '../components/toast.js?v=1.8.202';
-import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.202';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.202';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.202';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
-import { dueDateForMonth, formatShortMonthYear } from '../utils/school-billing.js?v=1.8.202';
+import { inWords } from '../utils/admission-receipt.js?v=1.8.203';
+import { showToast } from '../components/toast.js?v=1.8.203';
+import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.203';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.203';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.203';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
+import { dueDateForMonth, formatShortMonthYear, getKidsLateFineConfig, formatDayOrdinal } from '../utils/school-billing.js?v=1.8.203';
 import {
   fetchStudentPayments,
   isInstallmentPaid,
   installmentCourseFee,
   installmentBalanceDue
-} from '../services/payment.service.js?v=1.8.202';
+} from '../services/payment.service.js?v=1.8.203';
 
 function $(id) {
   return document.getElementById(id);
@@ -608,10 +608,12 @@ function renderKidsReceiptHTML({ student, payment, org, orgLogo, bills, photoUrl
     : (batchMonths.length > 1
       ? `Monthly Fees (${formatShortMonthYear(batchMonths[0])} – ${formatShortMonthYear(batchMonths[batchMonths.length - 1])}, ${batchMonths.length} months)`
       : (monthStr ? `Monthly Fee (${formatShortMonthYear(monthStr)})` : 'Monthly Tuition Fee'));
+  const { dueDay } = getKidsLateFineConfig();
+  const dueOrdinal = formatDayOrdinal(dueDay);
   const dueDateText = isUpgrade
     ? 'At Upgrade'
     : (batchMonths.length > 1
-      ? `10th of each month (${batchMonths.length} bills)`
+      ? `${dueOrdinal} of each month (${batchMonths.length} bills)`
       : (thisBill?.dueDate ? fmtDate(thisBill.dueDate) : (monthStr ? fmtDate(dueDateForMonth(monthStr)) : '—')));
   const lateFineText = (waivedAmt > 0 || payment.waived)
     ? `Waived (${payment.waivedByDesignation || payment.recordedByDesignation || getRoleTitle('superadmin')})`
@@ -764,10 +766,13 @@ function renderKidsReceiptHTML({ student, payment, org, orgLogo, bills, photoUrl
             const rowAmt = isCur
               ? (allocMatch ? Number(allocMatch.amountPaid ?? (allocMatch.feeCovered + allocMatch.lateFeeCovered)) : totalReceived)
               : Number(b.monthlyFee || 0);
+            const dueText = (st === 'unpaid' || st === 'partial')
+              ? (b.month ? dueDateForMonth(b.month) : (b.dueDate || ''))
+              : (b.dueDate || (b.month ? dueDateForMonth(b.month) : ''));
             return `
               <tr class="${isCur ? 'cur' : ''}">
                 <td>${escapeHtml(b.month ? formatShortMonthYear(b.month) : 'Monthly bill')} ${isCur ? '(this receipt)' : ''}</td>
-                <td>${escapeHtml(fmtDate(b.dueDate || (b.month ? dueDateForMonth(b.month) : '')))}</td>
+                <td>${escapeHtml(fmtDate(dueText))}</td>
                 <td><span class="mpr-pill ${pillCls}">${stLabel}</span></td>
                 <td>${fmtMoney(rowAmt)}</td>
               </tr>
@@ -781,7 +786,7 @@ function renderKidsReceiptHTML({ student, payment, org, orgLogo, bills, photoUrl
     <div class="mpr-sec">
       <ol class="mpr-terms">
         <li>Fees once paid are not refundable or transferable.</li>
-        <li>Monthly bills open on the 1st and are due by the 10th of each month.</li>
+        <li>Monthly bills open on the 1st and are due by the ${escapeHtml(dueOrdinal)} of each month.</li>
         <li>Please keep this receipt safe. It is computer-generated and valid with the authorised signature.</li>
       </ol>
     </div>

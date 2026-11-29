@@ -27,25 +27,25 @@ import {
   fetchStudentPayments,
   calculateStudentFinancials,
   isStudentEligibleForDues
-} from './payment.service.js?v=1.8.202';
+} from './payment.service.js?v=1.8.203';
 import {
   evaluateKidsPendingBills,
   buildKidsPaymentLedger,
   syncOpenKidsBills,
   isKidsStudentEligible,
   buildApprovedBreakMonthsMap
-} from '../utils/school-billing.js?v=1.8.202';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.202';
+} from '../utils/school-billing.js?v=1.8.203';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.203';
 import {
   todayISO,
   fmtDate,
   getOrgTimezone
-} from '../utils/session-rules.js?v=1.8.202';
-import { formatINR } from '../utils/formatter.js?v=1.8.202';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.202';
-import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.202';
-import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.202';
-import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.202';
+} from '../utils/session-rules.js?v=1.8.203';
+import { formatINR } from '../utils/formatter.js?v=1.8.203';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.203';
+import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.203';
+import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.203';
+import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.203';
 
 const CACHE_KEY = 'financialReports';
 export const CACHE_STALE_MS = 30000;
@@ -227,7 +227,6 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
     // instead of wiping the cache out from under mounted pages and causing full rescans.
     if (reason === 'payment:record' && detail.studentDocId) {
       root.youthHistory.clear();
-      root.studentsLists.clear();
       patchYouthStudentInWarmCaches(detail.studentDocId).catch(() => {});
       return;
     }
@@ -1583,6 +1582,19 @@ function buildEnrichedYouthPendingItemsForStudent(student, payments, session, me
   return out;
 }
 
+function applyStudentPatchToStudentsLists(root, student) {
+  if (!root || !root.studentsLists || !student || !student.id) return;
+  for (const [, entry] of root.studentsLists.entries()) {
+    if (!entry) continue;
+    if (entry.byId) entry.byId[student.id] = student;
+    if (Array.isArray(entry.list)) {
+      const idx = entry.list.findIndex((s) => s && s.id === student.id);
+      if (idx >= 0) entry.list[idx] = student;
+    }
+    entry.fetchedAt = Date.now();
+  }
+}
+
 function applyStudentPatchToYouthSessionDatasets(root, student, studentDocId, payments) {
   for (const [dsKey, ds] of root.youthSessionDatasets.entries()) {
     if (!ds) continue;
@@ -1632,6 +1644,7 @@ export async function patchYouthStudentInWarmCaches(studentDocId, { profile = nu
     if (student) root.studentsById.set(student.id, student);
 
     applyStudentPatchToYouthSessionDatasets(root, student, studentDocId, payments);
+    applyStudentPatchToStudentsLists(root, student);
 
     const sessionsList = getAllCachedSessions('youth') || [];
     const sessMap = new Map(sessionsList.map((s) => [s.id, s]));
@@ -1679,6 +1692,11 @@ export async function patchYouthStudentInWarmCaches(studentDocId, { profile = nu
 
     if (latestCount !== null) {
       emitPendingBadgeCount('youth', latestCount);
+    }
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('uic:youth-cache-patched', {
+        detail: { studentDocId, student, payments }
+      }));
     }
     return { student, payments };
   })().finally(() => {
@@ -1741,9 +1759,14 @@ export async function refreshSingleYouthPendingStudent({
   root.youthPending.set(cacheKey, updated);
 
   applyStudentPatchToYouthSessionDatasets(root, student, studentDocId, payments);
+  applyStudentPatchToStudentsLists(root, student);
   root.youthHistory.clear();
-  root.studentsLists.clear();
   emitPendingBadgeCount('youth', countUniquePendingStudents(mergedItems));
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent('uic:youth-cache-patched', {
+      detail: { studentDocId, student, payments }
+    }));
+  }
   return updated;
 }
 
@@ -1925,7 +1948,7 @@ export async function syncKidsDatasetDelta({
       + (billsCountSnap ? 1 : 0) + (billsDeltaSnap ? billsDeltaSnap.size : 0)
       + (brkCountSnap ? 1 : 0) + (brkDeltaSnap ? brkDeltaSnap.size : 0);
 
-    if (stServerTotal < existing.studentsList.length || billsServerTotal < existing.bills.length) {
+    if (stServerTotal < existing.studentsList.length || billsServerTotal < existing.bills.length || brkServerTotal < existing.breaks.length) {
       const full = await ensureKidsDataset({ profile, forceRefresh: true, syncOpenBills });
       return { ...full, changedCount: full.studentsList?.length || 0, deltaUsed: false, readCount: (full.readCount || 0) + readCount };
     }
@@ -2162,9 +2185,7 @@ export async function ensureKidsStudentsAndBreaks({ profile = null, forceRefresh
   const task = (async () => {
     const [stSnap, brkSnap] = await Promise.all([
       getDocs(query(collection(db, 'students'), where('ctx', '==', 'school'))),
-      getDocs(query(collection(db, 'breaks'), where('ctx', '==', 'school'))).catch(() =>
-        getDocs(collection(db, 'breaks')).catch(() => null)
-      )
+      getDocs(collection(db, 'breaks')).catch(() => null)
     ]);
     const readCount = stSnap.size + (brkSnap ? brkSnap.size : 0);
     const rawStudents = stSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -2440,6 +2461,11 @@ export async function patchKidsStudentInWarmCaches(studentDocId, {
     }
 
     root.kidsHistory = null;
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('uic:kids-cache-patched', {
+        detail: { studentDocId, student, bills: stuBills, breaks: stuBreaks }
+      }));
+    }
     return { student, bills: stuBills, breaks: stuBreaks };
   })().finally(() => {
     inflightKidsStudentPatches.delete(studentDocId);

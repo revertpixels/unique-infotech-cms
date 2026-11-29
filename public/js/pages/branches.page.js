@@ -4,10 +4,10 @@ import { createSelect } from '../components/ui-select.js';
 import { openMenu } from '../components/ui-menu.js';
 import { confirmDialog } from '../components/ui-confirm.js';
 import { showToast } from '../components/toast.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.203';
-import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.203';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.203';
-import { getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.203';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.204';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.204';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.204';
+import { getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.204';
 
 let unbindBranchesBranding = null;
 
@@ -147,7 +147,7 @@ export async function mount({ profile }) {
     filters: [{ id: 'status', label: 'Status', options: [
       { value: 'all', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }
     ] }],
-    onChange: () => { page = 1; render(); },
+    onChange: () => { render(); },
     onRefresh: () => load()
   });
   const tbHost = $('br-toolbar');
@@ -267,8 +267,8 @@ export async function mount({ profile }) {
     return td;
   }
 
-  let page = 1;
   function render() {
+    if (!$('br-rows') || !$('br-count')) return;
     tbody.textContent = '';
     if (empty) empty.hidden = rows.length > 0;
     const f = tb.state;
@@ -282,18 +282,9 @@ export async function mount({ profile }) {
     const cnt = $('br-count');
     if (cnt) cnt.textContent = list.length + (list.length === 1 ? ' branch' : ' branches');
     const foot = $('br-foot');
-    const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
-    if (page > totalPages) page = totalPages;
-    const pageRows = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     if (foot) {
-      foot.hidden = list.length === 0;
-      renderPager(foot, {
-        page,
-        pageSize: PAGE_SIZE,
-        totalItems: list.length,
-        showWhenSingle: true,
-        onPageChange: (next) => { page = next; render(); }
-      });
+      foot.hidden = true;
+      foot.innerHTML = '';
     }
     if (rows.length && !list.length) {
       renderEmptyTableState(tbody, {
@@ -303,12 +294,11 @@ export async function mount({ profile }) {
         onClear: () => {
           tb.state.q = '';
           tb.state.status = 'all';
-          page = 1;
           render();
         }
       });
     }
-    pageRows.forEach((r) => {
+    list.forEach((r) => {
       const tr = mk('tr');
       tr.appendChild(mk('td', 'br-name', r.name || ' - '));
       const tdCode = mk('td');

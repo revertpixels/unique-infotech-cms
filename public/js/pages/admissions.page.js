@@ -15,29 +15,30 @@ import {
   arrayUnion,
   addDoc
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.201';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.201';
-import { buildStats, buildToolbar, renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.201';
-import { createSelect } from '../components/ui-select.js?v=1.8.201';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.201';
-import { openMenu } from '../components/ui-menu.js?v=1.8.201';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.201';
-import { openPopup } from '../components/modal.js?v=1.8.201';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.201';
-import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.201';
+import { showToast } from '../components/toast.js?v=1.8.204';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.204';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.204';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.204';
+import { createSelect } from '../components/ui-select.js?v=1.8.204';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.204';
+import { openMenu } from '../components/ui-menu.js?v=1.8.204';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.204';
+import { openPopup } from '../components/modal.js?v=1.8.204';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.204';
+import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.204';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.201';
-import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.201';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.201';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.201';
-import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.201';
-import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.201';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.201';
-import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.201';
+} from '../utils/dom-scroll.js?v=1.8.204';
+import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.204';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.204';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.204';
+import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.204';
+import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.204';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.204';
+import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.204';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -48,11 +49,11 @@ import {
   scheduleDelayedSkeleton,
   loadStudentPhotos,
   getCachedStudentPhoto
-} from '../services/report.service.js?v=1.8.201';
-import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.201';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.201';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.201';
-import { APP_CACHE } from '../core/app.js?v=1.8.201';
+} from '../services/report.service.js?v=1.8.204';
+import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.204';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.204';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.204';
+import { APP_CACHE } from '../core/app.js?v=1.8.204';
 
 const COL = 'students';
 
@@ -510,7 +511,6 @@ export async function mount({ container, profile, ctx }) {
     }
 
     hideSkeleton();
-    page = 1;
     showRealStats();
     render();
     if (courseSel && courseSel.value) {
@@ -1314,8 +1314,9 @@ export async function mount({ container, profile, ctx }) {
     }
     DOC_KEYS.forEach((k) => {
       const hasNew = docFiles[k] && docFiles[k].compressedBlob;
+      const hasExisting = editId && docFiles[k] && getStudentDocSrc(docFiles[k], getStudentDocMime(docFiles[k]));
       const kept = returnDoc && docAction[k] === 'keep';
-      if (!hasNew && !kept) err[k] = 'Upload ' + DOC_LABELS[k] + '.';
+      if (!hasNew && !hasExisting && !kept) err[k] = 'Upload ' + DOC_LABELS[k] + '.';
     });
     return err;
   }
@@ -1402,6 +1403,7 @@ export async function mount({ container, profile, ctx }) {
     }
     courseSel.value = v.courseId || '';
     courseSel.disabled = !!editId;
+    onCourseChange();
     batchSel.value = v.batchId || '';
     batchSel.disabled = !!editId;
     const admDateEl = $('adm-admissionDate');
@@ -1447,7 +1449,6 @@ export async function mount({ container, profile, ctx }) {
       prereqKey = (getStudentKey() || '') + '|' + (pc ? pc.id : '');
       showPrereqResult(pc);
     }
-    onCourseChange();
     updateSeats();
 
     DOC_KEYS.forEach((k) => {
@@ -1626,10 +1627,11 @@ export async function mount({ container, profile, ctx }) {
         }
       }
 
-      const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+      const totalPages = Math.max(1, Math.ceil(list.length / PAGINATION_PAGE_SIZE));
       if (page > totalPages) page = totalPages;
-      const start = (page - 1) * PAGE_SIZE;
-      const pageList = list.slice(start, start + PAGE_SIZE);
+      if (page < 1) page = 1;
+      const start = (page - 1) * PAGINATION_PAGE_SIZE;
+      const pageList = list.slice(start, start + PAGINATION_PAGE_SIZE);
 
       const N = list.length;
       const T = total;
@@ -1638,7 +1640,7 @@ export async function mount({ container, profile, ctx }) {
         rowsHost.innerHTML = '';
         if (T === 0) {
           empty.hidden = false;
-          if (footEl) footEl.hidden = true;
+          if (footEl) renderPagination(footEl, { page: 1, pageSize: PAGINATION_PAGE_SIZE, totalItems: 0 });
         } else {
           empty.hidden = true;
           renderEmptyTableState(rowsHost, {
@@ -1657,14 +1659,11 @@ export async function mount({ container, profile, ctx }) {
               if (dateCustomWrap) dateCustomWrap.hidden = true;
               if (fromInp) fromInp.value = '';
               if (toInp) toInp.value = '';
+              page = 1;
               render();
             }
           });
-          if (footEl) {
-            footEl.hidden = false;
-            footEl.innerHTML = '';
-            footEl.appendChild(mk('span', null, 'Showing 0 of ' + T));
-          }
+          if (footEl) renderPagination(footEl, { page: 1, pageSize: PAGINATION_PAGE_SIZE, totalItems: 0 });
         }
       } else {
         if (empty) empty.hidden = true;
@@ -1832,22 +1831,13 @@ export async function mount({ container, profile, ctx }) {
         });
 
         if (footEl) {
-          if (T === 0) {
-            footEl.hidden = true;
-          } else {
-            const a = (page - 1) * PAGE_SIZE + 1;
-            const b = Math.min(page * PAGE_SIZE, N);
-            const range = a + '–' + b;
-            let summary;
-            if (!studentsComplete && studentsTotalCount > students.length) {
-              summary = 'Showing ' + range + ' of ' + N + ' loaded (' + studentsTotalCount + ' total, loading...)';
-            } else if (N === T) {
-              summary = totalPages <= 1 ? ('Showing all ' + N) : ('Showing ' + range + ' of ' + N);
-            } else {
-              summary = totalPages <= 1 ? ('Showing ' + N + ' of ' + T) : ('Showing ' + range + ' of ' + N + ' (filtered from ' + T + ')');
-            }
-            renderPager(footEl, { page, pageSize: PAGE_SIZE, totalItems: N, summary, showWhenSingle: true, onPageChange: (p) => { page = p; render(); } });
-          }
+          renderPagination(footEl, {
+            page,
+            pageSize: PAGINATION_PAGE_SIZE,
+            totalItems: N,
+            scrollTarget: () => document.querySelector('.adm-table-card'),
+            onPageChange: (p) => { page = p; render(); }
+          });
         }
       }
 
@@ -1910,8 +1900,15 @@ export async function mount({ container, profile, ctx }) {
         admissionDate: new Date().toISOString().slice(0, 10), gender: '',
         qualification: '', address: '', branchId: fixedBranch || '', courseId: '', batchId: '', sessionId: '', sessionName: ''
       };
+      const sessOptsBase = sessions
+        .filter(s => admissionState(s, todayISO()).open || (r && s.id === r.sessionId))
+        .sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''))
+        .map((s) => ({ value: s.id, label: sessionLabel(s), icon: 'calendar-clock' }));
+      if (sessionSel) {
+        sessionSel.setOptions([{ value: '', label: 'Select a session', icon: 'calendar-clock' }].concat(sessOptsBase));
+      }
       fillForm(v);
-      onBranchChange();
+      updateLookupPlaceholder();
       $t('adm-form-title', r ? 'Edit admission' : 'New admission');
       $t('adm-save-label', r ? 'Save changes' : 'Verify');
       form.hidden = false;
@@ -1925,11 +1922,13 @@ export async function mount({ container, profile, ctx }) {
       focusFirstFormField($('adm-name'));
 
       if (r) {
+        const expectedId = r.id;
         try {
           const [docsSnap, aadhaarSnap] = await Promise.all([
             getDocs(query(collection(db, 'students', r.id, 'docs'))),
             getDoc(doc(db, 'students', r.id, 'aadhaar', 'aadhaar'))
           ]);
+          if (form.hidden || editId !== expectedId) return;
           docsSnap.docs.forEach((d) => {
             const data = d.data();
             docOriginals[d.id] = data;
@@ -1940,6 +1939,7 @@ export async function mount({ container, profile, ctx }) {
           }
           fillForm(v);
           saved = snapshot();
+          refreshForm();
         } catch (e) {
           // non-fatal
         }
@@ -2095,7 +2095,7 @@ export async function mount({ container, profile, ctx }) {
       }
     }
     const selS = sessions.find(s => s.id === v.sessionId);
-    if (selS) {
+    if (selS && !editId) {
       const st = admissionState(selS, todayISO());
       if (!st.open) {
         $t('adm-session-err', 'Admission closed for ' + selS.name + ': ' + st.reason + '.');

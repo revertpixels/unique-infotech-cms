@@ -1,12 +1,12 @@
 // payment-popup.js — Single Shared Payment Popup for Student Profile and Pay Fees
 import { auth } from '../config/firebase-config.js';
-import { openPopup } from './modal.js?v=1.8.203';
-import { createSelect } from './ui-select.js?v=1.8.203';
-import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.203';
-import { todayISO } from '../utils/session-rules.js?v=1.8.203';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.203';
-import { showToast } from './toast.js?v=1.8.203';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.203';
+import { openPopup } from './modal.js?v=1.8.204';
+import { createSelect } from './ui-select.js?v=1.8.204';
+import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.204';
+import { todayISO } from '../utils/session-rules.js?v=1.8.204';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.204';
+import { showToast } from './toast.js?v=1.8.204';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.204';
 import {
   recordPayment,
   recordAdmissionWithPayment,
@@ -16,14 +16,14 @@ import {
   isAdmissionFeePaid,
   isMaterialFeePaid,
   isExamFeePaid
-} from '../services/payment.service.js?v=1.8.203';
+} from '../services/payment.service.js?v=1.8.204';
 import {
   computeLateFee,
   formatShortMonthYear,
   fetchOpenKidsBillsForStudent,
   recordKidsBillPayment,
   recordKidsAllBillsPayment
-} from '../utils/school-billing.js?v=1.8.203';
+} from '../utils/school-billing.js?v=1.8.204';
 
 function formatDateTime(d) {
   const dt = d instanceof Date ? d : new Date(d);

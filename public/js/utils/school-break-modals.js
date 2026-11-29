@@ -6,15 +6,15 @@
 
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.203';
-import { openPopup } from '../components/modal.js?v=1.8.203';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.203';
-import { createSelect } from '../components/ui-select.js?v=1.8.203';
-import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.203';
-import { formatINR } from '../utils/formatter.js?v=1.8.203';
-import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.203';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.203';
-import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.203';
+import { showToast } from '../components/toast.js?v=1.8.204';
+import { openPopup } from '../components/modal.js?v=1.8.204';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.204';
+import { createSelect } from '../components/ui-select.js?v=1.8.204';
+import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.204';
+import { formatINR } from '../utils/formatter.js?v=1.8.204';
+import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.204';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.204';
+import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.204';
 import {
   addMonthsYM,
   ymRange,
@@ -29,7 +29,7 @@ import {
   extendKidsBreak,
   upgradeKidsPackage,
   isBreakOverdueReturn
-} from './school-billing.js?v=1.8.203';
+} from './school-billing.js?v=1.8.204';
 
 function mk(tag, cls, text) {
   const e = document.createElement(tag);

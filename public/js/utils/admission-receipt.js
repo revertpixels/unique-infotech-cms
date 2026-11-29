@@ -2,9 +2,9 @@
 // Matching reference-templates/Ui.html.
 // Shared by the on-screen HTML sheet and the vector PDF builder.
 
-import { formatDateIN, formatPersonName, formatGenderDisplay } from './formatter.js?v=1.8.203';
-import { courseFeeOf, discountOf } from './fees.js?v=1.8.203';
-import { getStudentDocSrc, getStudentPhotoSrc } from './student-media.js?v=1.8.203';
+import { formatDateIN, formatPersonName, formatGenderDisplay } from './formatter.js?v=1.8.204';
+import { courseFeeOf, discountOf } from './fees.js?v=1.8.204';
+import { getStudentDocSrc, getStudentPhotoSrc } from './student-media.js?v=1.8.204';
 
 // Format currency as "Rs. 1,000.00"
 export function fmtRs(n) {

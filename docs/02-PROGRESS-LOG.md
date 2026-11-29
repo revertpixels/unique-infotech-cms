@@ -39,6 +39,32 @@
 
 ---
 
+### [2026-11-29 20:05] Version 1.8.204 — Shared Jump-to Pagination, Unpaged Master Setup Tables & Missing Table Title Bars
+
+**What was built:**
+- **Shared Jump-to Pagination Component (`public/js/components/pagination.js`, `public/css/components/list-page.css`)**:
+  - Created `renderPagination` (`PAGINATION_PAGE_SIZE = 10`), showing a single bottom row (`Showing X–Y of N` left, `Jump to [ N ] of T` middle with Enter/blur + invalid-number clamping, round Previous/Next icon buttons right, `0` numbered page buttons) **only when `totalItems > 10`**.
+  - Scrolls smoothly to the table container on user page change and stacks cleanly on `<= 680px` mobile (`Showing...` row 1, `Jump to` + arrows row 2).
+- **Wired Shared Pagination ONLY to Students, Pending & Overdue, Batches, and Payment History (Youth + Kids)**:
+  - Updated `public/js/pages/admissions.page.js`, `public/js/pages/school-admissions.page.js`, `public/js/pages/pending.page.js` (changed Kids Pending from `25` -> `10`/page), `public/js/pages/batches.page.js` (including `page = 1` reset on `onToolbarSessionChange`), and `public/js/pages/payments.page.js` (hides footer at `<= 10` rows).
+  - Resets to page `1` on filter/search changes and preserves the current page (clamped if no longer valid) after payments or student edits.
+- **Removed Pagination From Master Setup Tables & Fixed Unmounted Render Guards (`public/js/pages/branches.page.js`, `public/js/pages/courses.page.js`, `public/js/pages/sessions.page.js`)**:
+  - Removed page slicing and footer pagers so Branches, Courses & Packages / School Levels, and Sessions render all rows continuously, and guarded `render()` against unmounted DOM containers during rapid context switching.
+- **Missing Table Title Bars & Youth Edit/Cancel Fix (`public/pages/school-admissions.html`, `public/pages/school-break.html`, `public/css/pages/school-break.css`, `public/js/pages/school-break.page.js`, `public/js/pages/admissions.page.js`)**:
+  - Added `.lp-card-head` headers (`All students` / `#adm-count`, `All breaks` / `#skb-count`) and moved `#adm-foot` / `#skb-foot` outside horizontal scroll wrappers.
+  - Preserved `sessionSel`, `batchSel`, and existing student docs during Youth `#/students` edit mode, guarded closed/switched forms across async doc reads, and called `refreshForm()` after `saved = snapshot()` so unmodified edit cancels close immediately without a false unsaved-changes prompt.
+- **Version Bump & Reports**:
+  - Bumped `APP_VERSION` / `?v=` to `1.8.204` (`367` replacements across `56` files; `60` files changed vs `b2aeda1`), added `docs/reports/v1.8.204-report.md` and `docs/reports/v1.8.204-changes.txt`. **Not deployed yet** (awaiting user approval; next deploy requires `firestore:indexes` -> wait `READY` -> `firestore:rules` -> `hosting`).
+
+**Why:**
+- Replace per-page numbered pagers with one predictable 10-row Jump-to bar on high-volume Youth & Kids tables, allow continuous scanning of low-count master setup tables (`Branches`, `Courses/Levels`, `Sessions`), align Kids `Students` & `Break Management` table card headers with Youth Centre, and keep table pagination page intact on post-edit/payment updates.
+
+**Files touched:**
+- CREATED: `public/js/components/pagination.js`, `docs/reports/v1.8.204-report.md`, `docs/reports/v1.8.204-changes.txt`
+- MODIFIED: `public/css/components/list-page.css`, `public/css/pages/school-break.css`, `public/pages/school-admissions.html`, `public/pages/school-break.html`, `public/js/pages/admissions.page.js`, `public/js/pages/school-admissions.page.js`, `public/js/pages/pending.page.js`, `public/js/pages/batches.page.js`, `public/js/pages/payments.page.js`, `public/js/pages/branches.page.js`, `public/js/pages/courses.page.js`, `public/js/pages/sessions.page.js`, `public/js/pages/school-break.page.js`, `public/` version bump (`56` files), `docs/02-PROGRESS-LOG.md`
+
+---
+
 ### [2026-11-29 13:50] Version 1.8.203 — Break Management Polish, Counts Parity, Levels Redirect, Configurable Late Fine & Live Students List Sync
 
 **What was built:**

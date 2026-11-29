@@ -1,17 +1,18 @@
 // payments.page.js — Payment History page for Youth Centre (#/payments) & Unique Kids (#/school-payments).
 // Follows Rule 1 (global toolbar session only, plain-text subtitle) & Rule 2 (shared [ Branch -> Batch ] box).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.203';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.203';
-import { openPopup } from '../components/modal.js?v=1.8.203';
-import { showToast } from '../components/toast.js?v=1.8.203';
-import { renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.203';
+import { createSelect } from '../components/ui-select.js?v=1.8.204';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.204';
+import { openPopup } from '../components/modal.js?v=1.8.204';
+import { showToast } from '../components/toast.js?v=1.8.204';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.204';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.204';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.203';
+} from '../core/sessions.js?v=1.8.204';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -43,9 +44,9 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.203';
-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.203';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.203';
+} from '../services/report.service.js?v=1.8.204';
+import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.204';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.204';
 
 let state = null;
 let sessionListener = null;
@@ -588,7 +589,7 @@ async function loadHistory({ forceRefresh = false, deltaRefresh = false, backgro
   if (!background) {
     if (errBox) errBox.hidden = true;
     if (scrollWrap) scrollWrap.hidden = false;
-    if (footBar) footBar.hidden = false;
+    if (footBar && !footBar.innerHTML.trim()) footBar.hidden = true;
     if (refreshBtn) {
       refreshBtn.disabled = true;
       refreshBtn.classList.add('spin');
@@ -911,14 +912,15 @@ function renderTablePage() {
           : 'Collected admissions, installments, and exam fees will appear here.'),
       onClear: hasFilter ? () => resetAllFilters() : undefined
     });
-    if (footBar) renderPager(footBar, { page: 1, pageSize: PAGE_SIZE, totalItems: 0, showWhenSingle: false });
+    if (footBar) renderPagination(footBar, { page: 1, pageSize: PAGINATION_PAGE_SIZE, totalItems: 0 });
     return;
   }
 
-  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGINATION_PAGE_SIZE));
   if (state.page > totalPages) state.page = totalPages;
-  const start = (state.page - 1) * PAGE_SIZE;
-  const pageRows = list.slice(start, start + PAGE_SIZE);
+  if (state.page < 1) state.page = 1;
+  const start = (state.page - 1) * PAGINATION_PAGE_SIZE;
+  const pageRows = list.slice(start, start + PAGINATION_PAGE_SIZE);
 
   tbody.innerHTML = '';
   for (const entry of pageRows) {
@@ -926,11 +928,11 @@ function renderTablePage() {
   }
 
   if (footBar) {
-    renderPager(footBar, {
+    renderPagination(footBar, {
       page: state.page,
-      pageSize: PAGE_SIZE,
+      pageSize: PAGINATION_PAGE_SIZE,
       totalItems: list.length,
-      showWhenSingle: true,
+      scrollTarget: () => $('payh-table-card'),
       onPageChange: (nextPage) => {
         state.page = nextPage;
         renderTablePage();

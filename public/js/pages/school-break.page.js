@@ -2,10 +2,10 @@
 // Whole-month planned breaks, searchable "+ Start break", Extend break (future months only),
 // Resume / Rejoin, tabs, month & status filters, Print/CSV export, and shared dataset caching.
 
-import { showToast } from '../components/toast.js?v=1.8.203';
-import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.203';
-import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.203';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.203';
+import { showToast } from '../components/toast.js?v=1.8.204';
+import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.204';
+import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.204';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.204';
 import {
   ymRange,
   formatBreakPeriod,
@@ -13,13 +13,13 @@ import {
   isBreakOverdueReturn,
   isOngoingBreakRecord,
   summarizeKidsBreaks
-} from '../utils/school-billing.js?v=1.8.203';
+} from '../utils/school-billing.js?v=1.8.204';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsExtendBreakModal
-} from '../utils/school-break-modals.js?v=1.8.203';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.203';
+} from '../utils/school-break-modals.js?v=1.8.204';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.204';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -30,7 +30,7 @@ import {
   scheduleDelayedSkeleton,
   downloadCsv,
   openPrintSheet
-} from '../services/report.service.js?v=1.8.203';
+} from '../services/report.service.js?v=1.8.204';
 
 let cleanupPage = null;
 export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }
@@ -378,6 +378,8 @@ export async function mount({ container, profile, ctx }) {
 
     const list = getFilteredList(today);
     lastFilteredList = list;
+    const countEl = $('skb-count');
+    if (countEl) countEl.textContent = list.length === 1 ? '1 record' : `${list.length} records`;
 
     if (breaks.length === 0) {
       emptyEl.hidden = false;

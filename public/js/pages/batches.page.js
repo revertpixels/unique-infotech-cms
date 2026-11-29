@@ -1,16 +1,17 @@
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, getDoc, query, where, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, deleteField } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.203';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.203';
-import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.203';
-import { createSelect } from '../components/ui-select.js?v=1.8.203';
-import { createMultiSelect } from '../components/multi-select.js?v=1.8.203';
-import { openMenu } from '../components/ui-menu.js?v=1.8.203';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.203';
-import { loadSessions, getSelectedSessionId, getSelectedSession, getCachedSessions } from '../core/sessions.js?v=1.8.203';
-import { ensureReferenceData, loadAllYouthSessionsForCompare, getCachedReferenceData } from '../services/report.service.js?v=1.8.203';
-import { batchAllowsCourse, batchCourseLabel, batchCourseTooltip, isCourseActive } from '../utils/session-rules.js?v=1.8.203';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
+import { showToast } from '../components/toast.js?v=1.8.204';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.204';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.204';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.204';
+import { createSelect } from '../components/ui-select.js?v=1.8.204';
+import { createMultiSelect } from '../components/multi-select.js?v=1.8.204';
+import { openMenu } from '../components/ui-menu.js?v=1.8.204';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.204';
+import { loadSessions, getSelectedSessionId, getSelectedSession, getCachedSessions } from '../core/sessions.js?v=1.8.204';
+import { ensureReferenceData, loadAllYouthSessionsForCompare, getCachedReferenceData } from '../services/report.service.js?v=1.8.204';
+import { batchAllowsCourse, batchCourseLabel, batchCourseTooltip, isCourseActive } from '../utils/session-rules.js?v=1.8.204';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.204';
 // Batches Part 2A/2B: add/edit form, delete, student capacity
 
 const TEXT_KEYS = ['name', 'code', 'capacity'];
@@ -467,16 +468,16 @@ export async function mount({ profile, ctx }) {
 
     if (countEl) countEl.textContent = list.length + ' ' + (list.length === 1 ? 'batch' : 'batches');
     if (empty) empty.hidden = sessionBatches.length > 0;
-    const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    const totalPages = Math.max(1, Math.ceil(list.length / PAGINATION_PAGE_SIZE));
     if (page > totalPages) page = totalPages;
-    const pageList = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    if (page < 1) page = 1;
+    const pageList = list.slice((page - 1) * PAGINATION_PAGE_SIZE, page * PAGINATION_PAGE_SIZE);
     if (footEl) {
-      footEl.hidden = list.length === 0;
-      renderPager(footEl, {
+      renderPagination(footEl, {
         page,
-        pageSize: PAGE_SIZE,
+        pageSize: PAGINATION_PAGE_SIZE,
         totalItems: list.length,
-        showWhenSingle: true,
+        scrollTarget: () => footEl.closest('.lp-card'),
         onPageChange: (next) => { page = next; render(); }
       });
     }
@@ -750,7 +751,7 @@ export async function mount({ profile, ctx }) {
   formEl.addEventListener('submit', (ev) => { ev.preventDefault(); save(); });
 
   const onToolbarSessionChange = () => {
-    if (youth) render();
+    if (youth) { page = 1; render(); }
   };
   const onSessionsChanged = async () => {
     await load();

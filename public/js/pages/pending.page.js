@@ -1,18 +1,19 @@
 // pending.page.js — Shared Overdue Payments view for Youth Centre (#/pending) & Unique Kids (#/school-pending).
-// Matches payments.page.js layout (no inner scroll, shared 10-row pager, short codes, icon actions, details popup).
+// Matches payments.page.js layout (no inner scroll, shared 10-row pagination bar, short codes, icon actions, details popup).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.203';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.203';
-import { openPopup } from '../components/modal.js?v=1.8.203';
-import { showToast } from '../components/toast.js?v=1.8.203';
-import { renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.203';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.203';
+import { createSelect } from '../components/ui-select.js?v=1.8.204';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.204';
+import { openPopup } from '../components/modal.js?v=1.8.204';
+import { showToast } from '../components/toast.js?v=1.8.204';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.204';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.204';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.204';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.203';
+} from '../core/sessions.js?v=1.8.204';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -43,14 +44,9 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.203';
-import { initials } from '../utils/formatter.js?v=1.8.203';
-import { formatKidsLateFineRuleText } from '../utils/school-billing.js?v=1.8.203';
-
-const KIDS_PENDING_PAGE_SIZE = 25;
-function getPageSize() {
-  return state?.ctx === 'school' ? KIDS_PENDING_PAGE_SIZE : PAGE_SIZE;
-}
+} from '../services/report.service.js?v=1.8.204';
+import { initials } from '../utils/formatter.js?v=1.8.204';
+import { formatKidsLateFineRuleText } from '../utils/school-billing.js?v=1.8.204';
 
 let state = null;
 let sessionListener = null;
@@ -620,7 +616,7 @@ async function loadActiveReport({ forceRefresh = false, deltaRefresh = false, ba
   if (!background) {
     if (errBox) errBox.hidden = true;
     if (scrollWrap) scrollWrap.hidden = false;
-    if (footBar) footBar.hidden = false;
+    if (footBar && !footBar.innerHTML.trim()) footBar.hidden = true;
     state.loading = true;
     if (refreshBtn) {
       refreshBtn.disabled = true;
@@ -826,7 +822,7 @@ function renderTablePage() {
   const footBar = $('pend-foot');
   if (!tbody) return;
 
-  const pageSize = getPageSize();
+  const pageSize = PAGINATION_PAGE_SIZE;
   const list = state.filteredItems;
   if (countBadge) countBadge.textContent = list.length === 1 ? '1 item' : `${list.length} items`;
 
@@ -844,12 +840,13 @@ function renderTablePage() {
           : 'All active students in this session are up to date on past-due installments.'),
       onClear: hasFilter ? () => resetAllFilters() : undefined
     });
-    if (footBar) renderPager(footBar, { page: 1, pageSize, totalItems: 0, showWhenSingle: false });
+    if (footBar) renderPagination(footBar, { page: 1, pageSize, totalItems: 0 });
     return;
   }
 
   const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
   if (state.page > totalPages) state.page = totalPages;
+  if (state.page < 1) state.page = 1;
   const start = (state.page - 1) * pageSize;
   const pageItems = list.slice(start, start + pageSize);
 
@@ -859,11 +856,11 @@ function renderTablePage() {
   }
 
   if (footBar) {
-    renderPager(footBar, {
+    renderPagination(footBar, {
       page: state.page,
       pageSize,
       totalItems: list.length,
-      showWhenSingle: true,
+      scrollTarget: () => $('pend-table-card'),
       onPageChange: (nextPage) => {
         state.page = nextPage;
         renderTablePage();

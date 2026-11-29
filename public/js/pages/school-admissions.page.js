@@ -9,27 +9,28 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, deleteField, writeBatch, deleteDoc, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.203';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.203';
-import { buildStats, buildToolbar, renderPager, PAGE_SIZE } from '../components/list-page.js?v=1.8.203';
-import { createSelect } from '../components/ui-select.js?v=1.8.203';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.203';
-import { openMenu } from '../components/ui-menu.js?v=1.8.203';
-import { openPopup } from '../components/modal.js?v=1.8.203';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.203';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.203';
+import { showToast } from '../components/toast.js?v=1.8.204';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.204';
+import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.204';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.204';
+import { createSelect } from '../components/ui-select.js?v=1.8.204';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.204';
+import { openMenu } from '../components/ui-menu.js?v=1.8.204';
+import { openPopup } from '../components/modal.js?v=1.8.204';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.204';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.204';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.203';
-import { formatINR, formatDateIN, initials } from '../utils/formatter.js?v=1.8.203';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.203';
-import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.203';
-import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.203';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.203';
-import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.203';
+} from '../utils/dom-scroll.js?v=1.8.204';
+import { formatINR, formatDateIN, initials } from '../utils/formatter.js?v=1.8.204';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.204';
+import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.204';
+import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.204';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.204';
+import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.204';
 import {
   formatBreakStatusText,
   isBreakOverdueReturn,
@@ -37,16 +38,16 @@ import {
   getKidsLateFineConfig,
   formatDayOrdinal,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.203';
+} from '../utils/school-billing.js?v=1.8.204';
 import {
   createBillingStartSelector,
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.203';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.203';
-import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.203';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.203';
+} from '../utils/school-break-modals.js?v=1.8.204';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.204';
+import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.204';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.204';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -56,7 +57,7 @@ import {
   syncKidsDatasetDelta,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.203';
+} from '../services/report.service.js?v=1.8.204';
 
 const COL = 'students';
 const GENDERS = [
@@ -588,34 +589,42 @@ export async function mount({ container, profile, ctx }) {
         return true;
       });
 
+      const countEl = $('adm-count');
+      if (countEl) {
+        countEl.textContent = students.length === 1 ? '1 student' : students.length + ' students';
+      }
+
       if (students.length === 0) {
         emptyEl.hidden = false;
-        footEl.hidden = true;
+        renderPagination(footEl, { page: 1, pageSize: PAGINATION_PAGE_SIZE, totalItems: 0 });
         stats.update(0, 0, 'All records');
         stats.update(1, 0, 'Currently enrolled');
         stats.update(2, 0, 'Currently on break');
         stats.update(3, 0, 'This calendar month');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
         return;
       }
 
       if (!list.length) {
         noMatchEl.hidden = false;
-        footEl.hidden = true;
+        renderPagination(footEl, { page: 1, pageSize: PAGINATION_PAGE_SIZE, totalItems: 0 });
         stats.update(0, students.length, 'All records');
         stats.update(1, students.filter((s) => (s.status || 'active') === 'active').length, 'Currently enrolled');
         stats.update(2, students.filter((s) => { const st = s.status || 'active'; return st === 'break'; }).length, 'Currently on break');
         const now = new Date();
         stats.update(3, students.filter((s) => { if (!s.admissionDate) return false; const d = new Date(s.admissionDate); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).length, 'This calendar month');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
         const clearBtn = $('adm-no-match-clear');
         if (clearBtn) {
-          clearBtn.onclick = (ev) => { ev.preventDefault(); tb.state.q = ''; tb.state.status = 'all'; tb.state.level = 'all'; if (bbFilter) bbFilter.reset(); admDateFilter = 'all'; admDateFrom = ''; admDateTo = ''; dateSel.value = 'all'; dateCustomWrap.hidden = true; fromInp.value = ''; toInp.value = ''; render(); };
+          clearBtn.onclick = (ev) => { ev.preventDefault(); tb.state.q = ''; tb.state.status = 'all'; tb.state.level = 'all'; if (bbFilter) bbFilter.reset(); admDateFilter = 'all'; admDateFrom = ''; admDateTo = ''; dateSel.value = 'all'; dateCustomWrap.hidden = true; fromInp.value = ''; toInp.value = ''; page = 1; render(); };
         }
         return;
       }
 
-      const pageSize = PAGE_SIZE;
+      const pageSize = PAGINATION_PAGE_SIZE;
       const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
       if (page > totalPages) page = totalPages;
+      if (page < 1) page = 1;
       const start = (page - 1) * pageSize;
       const pageList = list.slice(start, start + pageSize);
 
@@ -694,7 +703,13 @@ export async function mount({ container, profile, ctx }) {
       stats.update(2, onBreakN, 'Currently on break');
       stats.update(3, thisMonthN, 'This calendar month');
       if (footEl) {
-        renderPager(footEl, { page, pageSize: PAGE_SIZE, totalItems: list.length, onPageChange: (p) => { page = p; render(); } });
+        renderPagination(footEl, {
+          page,
+          pageSize: PAGINATION_PAGE_SIZE,
+          totalItems: list.length,
+          scrollTarget: () => document.querySelector('.adm-table-card'),
+          onPageChange: (p) => { page = p; render(); }
+        });
       }
     } catch (e) {
       console.error('[school-admissions] render failed', e);

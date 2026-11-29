@@ -11,20 +11,20 @@ import {
   serverTimestamp,
   runTransaction
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.203';
-import { openPopup } from '../components/modal.js?v=1.8.203';
-import { createSelect } from '../components/ui-select.js?v=1.8.203';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.203';
-import { openMenu } from '../components/ui-menu.js?v=1.8.203';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.203';
-import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.203';
-import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.203';
-import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.203';
-import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.203';
-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.203';
-import { todayISO } from '../utils/session-rules.js?v=1.8.203';
-import { getSelectedSessionId } from '../core/sessions.js?v=1.8.203';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.203';
+import { showToast } from '../components/toast.js?v=1.8.204';
+import { openPopup } from '../components/modal.js?v=1.8.204';
+import { createSelect } from '../components/ui-select.js?v=1.8.204';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.204';
+import { openMenu } from '../components/ui-menu.js?v=1.8.204';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.204';
+import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.204';
+import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.204';
+import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.204';
+import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.204';
+import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.204';
+import { todayISO } from '../utils/session-rules.js?v=1.8.204';
+import { getSelectedSessionId } from '../core/sessions.js?v=1.8.204';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.204';
 import {
   fetchStudentPayments,
   recordPaymentTx,
@@ -35,8 +35,8 @@ import {
   calculateStudentFinancials,
   buildReceiptMenuItems,
   repairStudentAdmissionPayment
-} from '../services/payment.service.js?v=1.8.203';
-import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.203';
+} from '../services/payment.service.js?v=1.8.204';
+import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.204';
 import {
   isBreakOverdueReturn,
   formatBreakStatusText,
@@ -47,13 +47,13 @@ import {
   dueDateForMonth,
   formatKidsLateFineRuleText,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.203';
+} from '../utils/school-billing.js?v=1.8.204';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.203';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.203';
+} from '../utils/school-break-modals.js?v=1.8.204';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.204';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -64,7 +64,7 @@ import {
   patchYouthStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.203';
+} from '../services/report.service.js?v=1.8.204';
 
 const COL = 'students';
 const QUALIFICATIONS = ['VIII Pass', 'Secondary (X) Pass', 'Higher Secondary (XII) Pass', 'ITI', 'Diploma', 'Undergraduate (Graduate)', 'Postgraduate', 'Other'];

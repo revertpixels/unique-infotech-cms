@@ -9,28 +9,28 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, deleteField, writeBatch, deleteDoc, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.204';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.204';
-import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.204';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.204';
-import { createSelect } from '../components/ui-select.js?v=1.8.204';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.204';
-import { openMenu } from '../components/ui-menu.js?v=1.8.204';
-import { openPopup } from '../components/modal.js?v=1.8.204';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.204';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.204';
+import { showToast } from '../components/toast.js?v=1.8.205';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.205';
+import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.205';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.205';
+import { createSelect } from '../components/ui-select.js?v=1.8.205';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.205';
+import { openMenu } from '../components/ui-menu.js?v=1.8.205';
+import { openPopup } from '../components/modal.js?v=1.8.205';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.205';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.205';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.204';
-import { formatINR, formatDateIN, initials } from '../utils/formatter.js?v=1.8.204';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.204';
-import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.204';
-import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.204';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.204';
-import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.204';
+} from '../utils/dom-scroll.js?v=1.8.205';
+import { formatINR, formatDateIN, initials } from '../utils/formatter.js?v=1.8.205';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.205';
+import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.205';
+import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.205';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.205';
+import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.205';
 import {
   formatBreakStatusText,
   isBreakOverdueReturn,
@@ -38,16 +38,16 @@ import {
   getKidsLateFineConfig,
   formatDayOrdinal,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.204';
+} from '../utils/school-billing.js?v=1.8.205';
 import {
   createBillingStartSelector,
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.204';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.204';
-import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.204';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.204';
+} from '../utils/school-break-modals.js?v=1.8.205';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.205';
+import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.205';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.205';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -57,7 +57,7 @@ import {
   syncKidsDatasetDelta,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.204';
+} from '../services/report.service.js?v=1.8.205';
 
 const COL = 'students';
 const GENDERS = [

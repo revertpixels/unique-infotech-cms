@@ -72,13 +72,13 @@
     </div>
   </div>
 
-  <!-- Tidy Single-Row Filter Toolbar (Session is top-bar only; paired [Branch -> Batch] inside one box) -->
-  <div class="lp-toolbar" id="pend-toolbar">
+  <!-- Unified Single-Row Filter Toolbar -->
+  <div class="lp-toolbar fr-toolbar" id="pend-toolbar">
     <div class="lp-toolbar-row-filters">
       <div class="lp-toolbar-row-search">
         <div class="lp-search">
           <i data-lucide="search"></i>
-          <input type="search" id="pend-search" placeholder="Search student name, ID, phone or course" autocomplete="off" />
+          <input type="search" id="pend-search" placeholder="Search name, ID, phone, course" autocomplete="off" />
         </div>
       </div>
 
@@ -90,8 +90,7 @@
 
       <div class="lp-toolbar-drawer" id="pend-filters-drawer">
         <div id="pend-bb-host"></div>
-        <div class="lp-filter">
-          <span class="lp-filter-label">Days late</span>
+        <div class="lp-filter fr-filter-compact">
           <div id="pend-days-host" class="lp-filter-select"></div>
         </div>
         <button type="button" class="ui-btn ghost fr-more-btn" id="pend-more-btn" aria-expanded="false" title="Course &amp; Sort filters">

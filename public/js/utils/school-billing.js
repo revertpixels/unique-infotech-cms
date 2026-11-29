@@ -11,11 +11,11 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, writeBatch, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.204';
-import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.204';
-import { firstMonthlyMonth } from './school-receipt.js?v=1.8.204';
-import { fineFor } from './session-rules.js?v=1.8.204';
-import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.204';
+import { showToast } from '../components/toast.js?v=1.8.205';
+import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.205';
+import { firstMonthlyMonth } from './school-receipt.js?v=1.8.205';
+import { fineFor } from './session-rules.js?v=1.8.205';
+import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.205';
 
 const BILLS_COL = 'bills';
 const PAYMENTS_COL = 'payments';
@@ -507,6 +507,9 @@ export async function recordKidsBillPayment({
     if (!liveBillSnap.exists()) throw new Error('Monthly bill no longer exists.');
     const liveBill = { id: liveBillSnap.id, ...liveBillSnap.data() };
     const st = String(liveBill.status || 'unpaid').toLowerCase();
+    if (st === 'break-waived') {
+      throw new Error('Break months carry ₹0 fee and cannot be collected.');
+    }
     if (st !== 'unpaid' && st !== 'partial') {
       throw new Error('This monthly bill has already been settled.');
     }
@@ -667,6 +670,9 @@ export async function recordKidsAllBillsPayment({
       if (!snap.exists()) throw new Error(`Monthly bill ${b.month || b.id} no longer exists.`);
       const data = { id: snap.id, _ref: bRef, ...snap.data() };
       const st = String(data.status || 'unpaid').toLowerCase();
+      if (st === 'break-waived') {
+        throw new Error(`Break month (${formatShortMonthYear(data.month) || data.id}) carries ₹0 fee and cannot be collected.`);
+      }
       if (st !== 'unpaid' && st !== 'partial') {
         throw new Error(`Bill for ${formatShortMonthYear(data.month) || data.id} has already been settled.`);
       }

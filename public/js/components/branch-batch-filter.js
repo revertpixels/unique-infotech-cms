@@ -3,7 +3,7 @@
 // locks branch for Branch Heads (and single-branch Kids mode), and locks Batch until a branch
 // is chosen for Super Admin.
 
-import { createSelect } from './ui-select.js?v=1.8.204';
+import { createSelect } from './ui-select.js?v=1.8.205';
 
 const STORAGE_PREFIX = 'uicms.bb.';
 
@@ -59,6 +59,8 @@ function el(tag, cls, text) {
 export function createBranchBatchFilter(host, opts = {}) {
   const persistKey = opts.persistKey || '';
   const profile = opts.profile || {};
+  const compact = Boolean(opts.compact);
+  const hideSchoolBranch = Boolean(opts.hideSchoolBranch);
   const isBranchHead = profile.role === 'branch_head' && !!profile.branchId;
 
   let ctx = opts.ctx === 'school' ? 'school' : 'youth';
@@ -75,27 +77,32 @@ export function createBranchBatchFilter(host, opts = {}) {
   let batchId = saved?.batchId || 'all';
 
   // DOM structure inside one bordered group box
-  const wrap = el('div', 'lp-bb-group');
+  const wrap = el('div', compact ? 'lp-bb-group is-compact' : 'lp-bb-group');
   wrap.setAttribute('role', 'group');
   wrap.setAttribute('aria-label', 'Branch and batch filter');
 
   const brWrap = el('div', 'lp-filter');
-  const brLabel = el('span', 'lp-filter-label', 'Branch');
+  const brLabel = compact ? null : el('span', 'lp-filter-label', 'Branch');
   const brHost = el('div', 'lp-filter-select');
-  brWrap.append(brLabel, brHost);
+  if (brLabel) brWrap.append(brLabel, brHost);
+  else brWrap.append(brHost);
 
-  const arrow = el('span', 'lp-bb-arrow');
-  arrow.setAttribute('aria-hidden', 'true');
-  arrow.innerHTML = '<i data-lucide="arrow-right"></i>';
+  const arrow = compact ? null : el('span', 'lp-bb-arrow');
+  if (arrow) {
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.innerHTML = '<i data-lucide="arrow-right"></i>';
+  }
 
   const btWrap = el('div', 'lp-filter');
-  const btLabelRow = el('span', 'lp-filter-label', 'Batch');
-  const btHint = el('span', 'lp-filter-hint', '');
-  btLabelRow.appendChild(btHint);
+  const btLabelRow = compact ? null : el('span', 'lp-filter-label', 'Batch');
+  const btHint = compact ? null : el('span', 'lp-filter-hint', '');
+  if (btLabelRow && btHint) btLabelRow.appendChild(btHint);
   const btHost = el('div', 'lp-filter-select');
-  btWrap.append(btLabelRow, btHost);
+  if (btLabelRow) btWrap.append(btLabelRow, btHost);
+  else btWrap.append(btHost);
 
-  wrap.append(brWrap, arrow, btWrap);
+  if (arrow) wrap.append(brWrap, arrow, btWrap);
+  else wrap.append(brWrap, btWrap);
   if (host) {
     host.textContent = '';
     host.appendChild(wrap);
@@ -108,6 +115,7 @@ export function createBranchBatchFilter(host, opts = {}) {
     options: [{ value: 'all', label: 'All branches', icon: 'git-branch' }],
     value: branchId,
     ariaLabel: 'Branch',
+    ...(compact ? { tooltip: 'Branch' } : {}),
     disabled: isBranchHead || ctx === 'school',
     onChange: (val) => {
       branchId = val || 'all';
@@ -121,6 +129,7 @@ export function createBranchBatchFilter(host, opts = {}) {
     options: [{ value: 'all', label: 'All batches', icon: 'layers' }],
     value: batchId,
     ariaLabel: 'Batch',
+    ...(compact ? { tooltip: 'Batch', disabledTooltip: 'Batch (select branch first)' } : {}),
     disabled: false,
     onChange: (val) => {
       batchId = val || 'all';
@@ -152,11 +161,16 @@ export function createBranchBatchFilter(host, opts = {}) {
   function paintBranchOptions() {
     if (ctx === 'school') {
       branchId = 'HO';
+      brWrap.hidden = hideSchoolBranch;
+      wrap.classList.toggle('is-school-single-branch', hideSchoolBranch);
       branchSel.setOptions([{ value: 'HO', label: 'Head Office', icon: 'git-branch' }]);
       branchSel.setValue('HO');
       branchSel.setDisabled(true);
       return;
     }
+
+    brWrap.hidden = false;
+    wrap.classList.remove('is-school-single-branch');
 
     if (isBranchHead) {
       branchId = profile.branchId;
@@ -195,12 +209,12 @@ export function createBranchBatchFilter(host, opts = {}) {
       batchSel.setOptions([{ value: 'all', label: 'All batches', icon: 'lock' }]);
       batchSel.setValue('all');
       batchSel.setDisabled(true);
-      btHint.textContent = '· Select branch first';
-      btWrap.title = 'Select branch first';
+      if (btHint) btHint.textContent = '· Select branch first';
+      btWrap.title = 'Batch (select branch first)';
       return;
     }
 
-    btHint.textContent = '';
+    if (btHint) btHint.textContent = '';
     btWrap.title = '';
     batchSel.setDisabled(false);
 

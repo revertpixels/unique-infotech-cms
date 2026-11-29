@@ -35,6 +35,7 @@
 .lp-refresh:hover:not(:disabled) { background: var(--bg); color: var(--primary); }
 .lp-refresh:disabled { opacity: 0.6; cursor: not-allowed; }
 .lp-refresh svg.lucide { width: 17px; height: 17px; }
+.lp-refresh.spin { animation: none; }
 .lp-refresh svg.lucide.spin, .lp-refresh.spin svg.lucide { animation: lpSpin .6s linear infinite; }
 @keyframes lpSpin { to { transform: rotate(360deg); } }
 

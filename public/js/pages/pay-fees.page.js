@@ -11,14 +11,14 @@ import {
   runTransaction,
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.204';
-import { openPopup } from '../components/modal.js?v=1.8.204';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.204';
-import { showToast } from '../components/toast.js?v=1.8.204';
-import { getSelectedSessionId, getCachedSessions, loadSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.204';
-import { todayISO, fmtDate, examWindowOf, installmentSchedule } from '../utils/session-rules.js?v=1.8.204';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.204';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.204';
+import { createSelect } from '../components/ui-select.js?v=1.8.205';
+import { openPopup } from '../components/modal.js?v=1.8.205';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.205';
+import { showToast } from '../components/toast.js?v=1.8.205';
+import { getSelectedSessionId, getCachedSessions, loadSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.205';
+import { todayISO, fmtDate, examWindowOf, installmentSchedule } from '../utils/session-rules.js?v=1.8.205';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.205';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.205';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -27,17 +27,19 @@ import {
   getCachedYouthStudents,
   patchYouthStudentInWarmCaches,
   isCacheStale
-} from '../services/report.service.js?v=1.8.204';
+} from '../services/report.service.js?v=1.8.205';
 import {
   calculateLateFee,
   fetchStudentPayments,
   isInstallmentPaid,
   isExamFeePaid,
+  getExamFeeEligibility,
+  hasExamPaymentRecord,
   courseFeeWithoutExam,
   courseBalanceWithoutExam,
   calculateStudentFinancials,
   repairStudentAdmissionPayment
-} from '../services/payment.service.js?v=1.8.204';
+} from '../services/payment.service.js?v=1.8.205';
 
 let currentUserProfile = null;
 let currentCtx = 'youth';
@@ -1084,13 +1086,18 @@ function renderExamFeeSection() {
   container.textContent = '';
 
   const s = currentStudent;
-  if (!s) return;
+  if (!s || s.ctx === 'school') return;
 
   const course = youthCourses.find(c => c.id === s.courseId) || {};
-  const examFee = Number(course.fees?.exam || s.feeSnapshot?.exam || 0);
+  const sessionList = getCachedSessions('youth');
+  const studentSess = (activeSession && (!s.sessionId || activeSession.id === s.sessionId))
+    ? activeSession
+    : (sessionList.find((x) => x.id === s.sessionId || (s.sessionName && x.name === s.sessionName)) || activeSession);
+  const examElig = getExamFeeEligibility(s, studentSess, currentPayments);
+  const configuredExamFee = Number(course.fees?.exam || s.feeSnapshot?.exam || 0);
 
-  // If course has no exam fee
-  if (examFee <= 0) {
+  // If collection has not started and course has no exam fee configured
+  if (!examElig.started && configuredExamFee <= 0) {
     const banner = mk('div', 'pf-exam-banner');
     banner.innerHTML = `<div class="pf-exam-banner-left">
       <div class="pf-exam-banner-icon"><i data-lucide="info"></i></div>
@@ -1103,17 +1110,12 @@ function renderExamFeeSection() {
     return;
   }
 
-  const isSuper = currentUserProfile && currentUserProfile.role === 'superadmin';
   const isBranchHead = currentUserProfile && currentUserProfile.role === 'branch_head';
-  const session = activeSession;
-  const examCollectionStarted = session?.examFeeCollection?.started === true;
+  const session = studentSess;
   const examWindow = examWindowOf(session);
-  const sessionSched = installmentSchedule(session);
-  const lastDue = sessionSched.length ? sessionSched[sessionSched.length - 1].due : (examWindow.from || session?.endDate || '');
-  const today = todayISO();
 
   // If exam fee collection is NOT started
-  if (!examCollectionStarted) {
+  if (!examElig.started) {
     const banner = mk('div', 'pf-exam-banner');
     const left = mk('div', 'pf-exam-banner-left');
     const availText = examWindow.from ? `Available from ${formatDateIN(examWindow.from)}` : 'Available from session end';
@@ -1123,6 +1125,20 @@ function renderExamFeeSection() {
         <div class="pf-exam-banner-sub">Exam fee collection for ${session?.name || 'this session'} has not started yet. ${availText}.</div>
       </div>`;
     banner.appendChild(left);
+    container.appendChild(banner);
+    return;
+  }
+
+  // Collection IS started, but this course has 0 locked exam fee (and wasn't paid): not applicable (never fake "Paid" for ₹0!)
+  if (examElig.hasCourseFeeKey && examElig.fee <= 0 && !examElig.paid) {
+    const banner = mk('div', 'pf-exam-banner');
+    banner.innerHTML = `<div class="pf-exam-banner-left">
+      <div class="pf-exam-banner-icon"><i data-lucide="info"></i></div>
+      <div>
+        <div class="pf-exam-banner-title">No Exam Fee Applicable</div>
+        <div class="pf-exam-banner-sub">This course (${course.name || course.code || s.courseName || 'Course'}) has no examination fee set for ${session?.name || 'this session'}.</div>
+      </div>
+    </div>`;
     container.appendChild(banner);
     return;
   }
@@ -1158,10 +1174,7 @@ function renderExamFeeSection() {
   const tr = mk('tr');
 
   // Verify courseId is in session.examFeeCollection.fees without fallback
-  const feesMap = session.examFeeCollection?.fees;
-  const isCourseInFees = feesMap && s.courseId && Object.prototype.hasOwnProperty.call(feesMap, s.courseId);
-
-  if (!isCourseInFees) {
+  if (!examElig.hasCourseFeeKey && !examElig.paid) {
     const headTd = mk('td', 'font-semibold', 'Board Examination Fee');
     const sessTd = mk('td', '', session.name || '-');
     const dueTd = mk('td', '', session.endDate ? formatDateIN(session.endDate) : '—');
@@ -1182,16 +1195,15 @@ function renderExamFeeSection() {
     return;
   }
 
-  const lockedFee = Number(feesMap[s.courseId]);
-  const isPaid = isExamFeePaid(lockedFee, currentPayments, s);
-
   const examTxn = currentPayments.find(p => {
     const t = String(p.type || '').toUpperCase().trim();
     return t === 'EX' || t === 'EXAM' || t === 'EXAMINATION';
   });
+  const lockedFee = examElig.fee > 0 ? examElig.fee : Number(examTxn?.amount || 0);
+  const isPaid = examElig.paid;
 
   const sched = s.feeSchedule || [];
-  const allInstPaid = sched.every(it => isInstallmentPaid(it, currentPayments, s));
+  const allInstPaid = s.paymentPlan === 'full' || sched.every(it => isInstallmentPaid(it, currentPayments, s));
 
   const headTd = mk('td', 'font-semibold', 'Board Examination Fee');
   const sessTd = mk('td', '', session.name || '-');
@@ -1225,7 +1237,7 @@ function renderExamFeeSection() {
     // Cannot pay exam fee until all 4 installments are paid
     const hint = mk('span', 'pf-action-disabled', 'Pay all installments first');
     actTd.appendChild(hint);
-  } else {
+  } else if (examElig.allowed) {
     // Can collect exam fee!
     const collectBtn = mk('button', 'ui-btn primary sm pf-btn-collect');
     collectBtn.type = 'button';
@@ -1234,7 +1246,7 @@ function renderExamFeeSection() {
       student: currentStudent,
       profile: currentUserProfile,
       preselectedOption: 'EX',
-      activeSession,
+      activeSession: session,
       payments: currentPayments,
       from: 'pay-fees',
       onSuccess: async () => {
@@ -1386,9 +1398,7 @@ function renderExamFeeManagementView() {
     if (!session) return false;
     return st.sessionId === session.id;
   });
-  const paidCount = sessionStudents.filter(st => {
-    return st.examPaid === true || (Array.isArray(st.payments) && st.payments.some(p => p.type === 'EX'));
-  }).length;
+  const paidCount = sessionStudents.filter(st => hasExamPaymentRecord(st.payments, st)).length;
   const pendingCount = Math.max(0, sessionStudents.length - paidCount);
 
   const paidEl = $('pf-ev-stats-paid');

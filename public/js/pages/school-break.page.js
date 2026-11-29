@@ -2,10 +2,10 @@
 // Whole-month planned breaks, searchable "+ Start break", Extend break (future months only),
 // Resume / Rejoin, tabs, month & status filters, Print/CSV export, and shared dataset caching.
 
-import { showToast } from '../components/toast.js?v=1.8.204';
-import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.204';
-import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.204';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.204';
+import { showToast } from '../components/toast.js?v=1.8.205';
+import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.205';
+import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.205';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.205';
 import {
   ymRange,
   formatBreakPeriod,
@@ -13,13 +13,13 @@ import {
   isBreakOverdueReturn,
   isOngoingBreakRecord,
   summarizeKidsBreaks
-} from '../utils/school-billing.js?v=1.8.204';
+} from '../utils/school-billing.js?v=1.8.205';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsExtendBreakModal
-} from '../utils/school-break-modals.js?v=1.8.204';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.204';
+} from '../utils/school-break-modals.js?v=1.8.205';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.205';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -30,7 +30,7 @@ import {
   scheduleDelayedSkeleton,
   downloadCsv,
   openPrintSheet
-} from '../services/report.service.js?v=1.8.204';
+} from '../services/report.service.js?v=1.8.205';
 
 let cleanupPage = null;
 export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }

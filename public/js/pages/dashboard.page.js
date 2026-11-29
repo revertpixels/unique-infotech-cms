@@ -1,23 +1,23 @@
 // dashboard.page.js — Read-only Youth Centre Dashboard (#/dashboard) + preserved Unique Kids placeholder.
 
-import { ROUTES } from '../core/router.js?v=1.8.204';
+import { ROUTES } from '../core/router.js?v=1.8.205';
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.204';
+import { createSelect } from '../components/ui-select.js?v=1.8.205';
 import {
   renderDonutChart,
   renderBarChart,
   renderStackedBarChart,
   renderLineChart
-} from '../components/charts.js?v=1.8.204';
-import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.204';
-import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.204';
-import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.204';
-import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.204';
-import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.204';
-import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.204';
-import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.204';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.204';
+} from '../components/charts.js?v=1.8.205';
+import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.205';
+import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.205';
+import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.205';
+import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.205';
+import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.205';
+import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.205';
+import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.205';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.205';
 import {
   isBreakOverdueReturn,
   summarizeKidsBreaks,
@@ -25,8 +25,8 @@ import {
   formatShortMonthYear,
   evaluateKidsPendingBills,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.204';
-import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.204';
+} from '../utils/school-billing.js?v=1.8.205';
+import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.205';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -53,7 +53,7 @@ import {
   modeDisplayMeta,
   formatINR,
   fmtDate
-} from '../services/report.service.js?v=1.8.204';
+} from '../services/report.service.js?v=1.8.205';
 
 let state = null;
 let profileListener = null;

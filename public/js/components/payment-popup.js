@@ -1,12 +1,13 @@
 // payment-popup.js — Single Shared Payment Popup for Student Profile and Pay Fees
 import { auth } from '../config/firebase-config.js';
-import { openPopup } from './modal.js?v=1.8.204';
-import { createSelect } from './ui-select.js?v=1.8.204';
-import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.204';
-import { todayISO } from '../utils/session-rules.js?v=1.8.204';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.204';
-import { showToast } from './toast.js?v=1.8.204';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.204';
+import { openPopup } from './modal.js?v=1.8.205';
+import { createSelect } from './ui-select.js?v=1.8.205';
+import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.205';
+import { todayISO } from '../utils/session-rules.js?v=1.8.205';
+import { getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.205';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.205';
+import { showToast } from './toast.js?v=1.8.205';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.205';
 import {
   recordPayment,
   recordAdmissionWithPayment,
@@ -15,15 +16,15 @@ import {
   isInstallmentPaid,
   isAdmissionFeePaid,
   isMaterialFeePaid,
-  isExamFeePaid
-} from '../services/payment.service.js?v=1.8.204';
+  canCollectExamFee
+} from '../services/payment.service.js?v=1.8.205';
 import {
   computeLateFee,
   formatShortMonthYear,
   fetchOpenKidsBillsForStudent,
   recordKidsBillPayment,
   recordKidsAllBillsPayment
-} from '../utils/school-billing.js?v=1.8.204';
+} from '../utils/school-billing.js?v=1.8.205';
 
 function formatDateTime(d) {
   const dt = d instanceof Date ? d : new Date(d);
@@ -468,13 +469,20 @@ export async function openPaymentPopup({
   if (!s) return;
   const isSuper = profile?.role === 'superadmin';
   const isKids = s.ctx === 'school' || pendingAdmission?.org === 'school';
+  if (isKids && preselectedOption === 'EX') {
+    showToast({ type: 'error', message: 'Examination fee is not applicable for Unique Kids students.' });
+    return;
+  }
   const sched = Array.isArray(s.feeSchedule) ? s.feeSchedule : [];
   const snap = s?.feeSnapshot || {};
   const admFee = Number(snap.admission ?? s?.admissionFee ?? s?.dueAtAdmission?.admission ?? 0);
   const instFee = Number(snap.installment ?? s?.feeSnapshot?.installment ?? 0);
   const matFee = Number(snap.material ?? s?.materialFee ?? s?.studyMaterialFee ?? 0);
-  const examFee = Number(snap.exam ?? s?.examFee ?? 0);
 
+  let studentSess = null;
+  let examElig = canCollectExamFee(s, null, []);
+  let sessionExamFee = 0;
+  let firstUnpaidInstNo = null;
   const typeOptions = [];
 
   if (isAdmission || pendingAdmission) {
@@ -576,39 +584,58 @@ export async function openPaymentPopup({
       });
     }
 
-    // 3. Installments (1..N) (only for installments plan)
+    // 3. Installments (1..N) (only for installments plan, strictly sequential: oldest unpaid only)
     if (s.paymentPlan !== 'full') {
-      sched.forEach((it) => {
-        const itNo = Number(it.no ?? it.installmentNo);
-        if (!isInstallmentPaid(it, paymentsList, s)) {
-          typeOptions.push({
-            value: 'IN_' + itNo,
-            label: `Installment ${itNo} (${it.month || 'Month ' + itNo}) — ${formatINR(it.amount || instFee)}`,
-            icon: 'credit-card',
-            schedItem: it
-          });
-        }
-      });
-    }
-
-    // 4. Examination Fee (only if not yet collected and amount > 0, and not blocked by session fees)
-    let sessionExamFee = examFee;
-    let canCollectExam = examFee > 0;
-    if (s.ctx === 'youth') {
-      let studentSess = activeSession || null;
-      if (!studentSess && sessionsCache) {
-        studentSess = sessionsCache.byId?.[s.sessionId] || sessionsCache.byName?.[(s.sessionName || '').toLowerCase().trim()] || null;
-      }
-      if (studentSess && studentSess.examFeeCollection?.started === true) {
-        if (studentSess.examFeeCollection.fees && s.courseId && Object.prototype.hasOwnProperty.call(studentSess.examFeeCollection.fees, s.courseId)) {
-          sessionExamFee = Number(studentSess.examFeeCollection.fees[s.courseId]);
-        } else {
-          canCollectExam = false;
-        }
+      const sortedUnpaid = sched
+        .map((it) => ({ it, no: Number(it.no ?? it.installmentNo) }))
+        .filter((x) => Number.isFinite(x.no) && x.no > 0 && !isInstallmentPaid(x.it, paymentsList, s))
+        .sort((a, b) => a.no - b.no);
+      const oldestUnpaid = sortedUnpaid[0];
+      if (oldestUnpaid) {
+        firstUnpaidInstNo = oldestUnpaid.no;
+        typeOptions.push({
+          value: 'IN_' + oldestUnpaid.no,
+          label: `Installment ${oldestUnpaid.no} (${oldestUnpaid.it.month || 'Month ' + oldestUnpaid.no}) — ${formatINR(oldestUnpaid.it.amount || instFee)}`,
+          icon: 'credit-card',
+          schedItem: oldestUnpaid.it
+        });
       }
     }
 
-    if (canCollectExam && sessionExamFee > 0 && !isExamFeePaid(sessionExamFee, paymentsList, s)) {
+    // 4. Examination Fee — strict shared gate:
+    // ONLY allowed if NOT Kids (ctx !== 'school'), session exists AND examFeeCollection.started === true,
+    // session.examFeeCollection.fees[courseId] > 0, and NOT already paid.
+    const findSession = (list) => {
+      if (!Array.isArray(list)) return null;
+      const sid = s.sessionId || '';
+      const sName = (s.sessionName || '').toLowerCase().trim();
+      return (sid && list.find((x) => x && x.id === sid))
+        || (sName && list.find((x) => x && (x.name || '').toLowerCase().trim() === sName))
+        || null;
+    };
+    if (activeSession && (!s.sessionId || activeSession.id === s.sessionId)) {
+      studentSess = activeSession;
+    } else if (Array.isArray(sessionsCache)) {
+      studentSess = findSession(sessionsCache);
+    } else if (sessionsCache && typeof sessionsCache === 'object') {
+      studentSess = (s.sessionId && sessionsCache.byId?.[s.sessionId])
+        || (s.sessionName && sessionsCache.byName?.[(s.sessionName || '').toLowerCase().trim()])
+        || null;
+    }
+    if (!studentSess) {
+      studentSess = findSession(getCachedSessions('youth'));
+    }
+    if (!studentSess && s.ctx !== 'school') {
+      try {
+        const loadedSess = await loadSessions('youth');
+        studentSess = findSession(loadedSess);
+      } catch (_) {}
+    }
+
+    examElig = canCollectExamFee(s, studentSess, paymentsList);
+    sessionExamFee = examElig.allowed ? examElig.fee : 0;
+
+    if (examElig.allowed) {
       typeOptions.push({
         value: 'EX',
         label: `Examination Fee — ${formatINR(sessionExamFee)}`,
@@ -616,9 +643,25 @@ export async function openPaymentPopup({
       });
     }
 
-    if (preselectedOption === 'EX' && !canCollectExam) {
-      showToast({ type: 'error', message: `Exam fee not set for this course in this session. Contact ${getRoleTitle('superadmin')}.` });
+    if (preselectedOption === 'EX' && !examElig.allowed) {
+      const msg = examElig.reasonCode === 'fee_not_set'
+        ? `Exam fee not set for this course in this session. Contact ${getRoleTitle('superadmin')}.`
+        : (examElig.reason || 'Examination fee collection is not available.');
+      showToast({ type: 'error', message: msg });
       return;
+    }
+
+    if (preselectedOption && preselectedOption !== 'EX' &&
+        preselectedOption !== 'FULL' && preselectedOption !== 'AD' && preselectedOption !== 'MAT') {
+      const reqVal = String(preselectedOption).startsWith('IN_') ? String(preselectedOption) : ('IN_' + preselectedOption);
+      const reqNo = Number(reqVal.slice(3));
+      if (Number.isFinite(reqNo) && firstUnpaidInstNo != null && reqNo !== firstUnpaidInstNo) {
+        const targetSchedItem = sched.find((it) => Number(it.no ?? it.installmentNo) === reqNo);
+        if (targetSchedItem && !isInstallmentPaid(targetSchedItem, paymentsList, s)) {
+          showToast({ type: 'error', message: `Pay Installment ${firstUnpaidInstNo} first.` });
+          return;
+        }
+      }
     }
   }
 
@@ -1096,12 +1139,16 @@ export async function openPaymentPopup({
     }
 
     const val = typeSel.value;
-    if (!val) {
+    if (!val || !typeOptions.some((o) => o.value === val)) {
       showToast({ type: 'error', message: 'Please select a valid payment type.' });
       return;
     }
 
     const isExam = val === 'EX';
+    if (isExam && (isKids || !examElig.allowed || sessionExamFee <= 0)) {
+      showToast({ type: 'error', message: examElig.reason || 'Examination fee collection is not available.' });
+      return;
+    }
     const isMat = val === 'MAT';
     const isAdm = val === 'AD';
     const isFull = val === 'FULL';
@@ -1338,6 +1385,7 @@ export async function openPaymentPopup({
       const userDisp = resolveUserDisplay(authEmail, profile?.name, profile?.designation);
       const res = await recordPayment({
         studentDoc: s,
+        session: studentSess,
         type: payType,
         installmentNo: instNo,
         month: monthLabel,

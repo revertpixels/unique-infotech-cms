@@ -1,5 +1,5 @@
 // pagination.js — Shared Jump-to pagination bar for Students, Pending & Overdue, Batches, and Payment History (Youth & Kids).
-import { scrollElementBelowTopbar } from '../utils/dom-scroll.js?v=1.8.204';
+import { scrollElementBelowTopbar } from '../utils/dom-scroll.js?v=1.8.205';
 
 export const PAGINATION_PAGE_SIZE = 10;
 

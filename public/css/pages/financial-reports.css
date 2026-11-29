@@ -1260,3 +1260,205 @@ td.fr-action-td {
     justify-content: flex-end;
   }
 }
+
+/* =====================================================================
+ * Unified Single-Row Filter Toolbar (Payment History & Pending & Overdue)
+ * ===================================================================== */
+.lp-toolbar.fr-toolbar {
+  padding: 12px 14px;
+}
+
+.lp-toolbar.fr-toolbar .lp-toolbar-row-filters {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.lp-toolbar.fr-toolbar .lp-toolbar-row-search {
+  flex: 1 1 220px;
+  min-width: 220px;
+  width: auto;
+}
+
+.lp-toolbar.fr-toolbar .lp-search {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.lp-toolbar.fr-toolbar .lp-search input {
+  height: 42px;
+  padding: 0 10px 0 36px;
+}
+
+.lp-toolbar.fr-toolbar .lp-bb-host,
+.lp-toolbar.fr-toolbar .lp-toolbar-row-filters > :has(> .lp-bb-group),
+.lp-toolbar.fr-toolbar .lp-toolbar-drawer > :has(> .lp-bb-group) {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
+
+.lp-toolbar.fr-toolbar .lp-bb-group {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  min-width: 0;
+}
+
+.lp-toolbar.fr-toolbar .lp-bb-arrow {
+  display: none;
+}
+
+.lp-toolbar.fr-toolbar .lp-toolbar-row-filters .lp-filter,
+.lp-toolbar.fr-toolbar .lp-bb-group .lp-filter {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 195px;
+  gap: 0;
+}
+
+.lp-toolbar.fr-toolbar .lp-toolbar-row-filters .lp-filter[hidden] {
+  display: none;
+}
+
+.lp-toolbar.fr-toolbar .lp-toolbar-row-filters .lp-filter .ui-select,
+.lp-toolbar.fr-toolbar .lp-toolbar-row-filters .lp-filter .ui-select-btn {
+  width: auto;
+  min-width: 112px;
+  max-width: 190px;
+  height: 42px;
+  padding: 0 10px;
+  gap: 6px;
+}
+
+.lp-toolbar.fr-toolbar .lp-toolbar-row-filters .lp-filter .ui-select-btn .ui-select-label {
+  display: block;
+  min-width: 0;
+  max-width: 145px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lp-toolbar.fr-toolbar .fr-more-btn {
+  height: 42px;
+  padding: 0 11px;
+  gap: 5px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.lp-toolbar.fr-toolbar .lp-refresh {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  padding: 0;
+}
+
+/* Tablet (768px..1279px): inline controls wrap cleanly up to 2 rows without mobile drawer */
+@media (max-width: 1279px) and (min-width: 768px) {
+  .lp-toolbar.fr-toolbar .lp-mobile-filter-btn {
+    display: none;
+  }
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer,
+  .lp-toolbar.fr-toolbar.is-filters-open .lp-toolbar-drawer {
+    display: contents;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .lp-toolbar.fr-toolbar .lp-toolbar-row-filters,
+  .lp-toolbar.fr-toolbar.is-filters-open .lp-toolbar-row-filters {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .lp-toolbar.fr-toolbar .lp-toolbar-row-search {
+    flex: 1 1 240px;
+    min-width: 220px;
+  }
+  .lp-toolbar.fr-toolbar .lp-bb-host,
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer > :has(> .lp-bb-group) {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+  .lp-toolbar.fr-toolbar .lp-bb-group {
+    width: auto;
+  }
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer .lp-filter,
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer .lp-bb-group .lp-filter {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: 195px;
+  }
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer .lp-filter .ui-select,
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer .lp-filter .ui-select-btn {
+    width: auto;
+    min-width: 112px;
+    max-width: 190px;
+  }
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer .lp-filter .ui-select-btn .ui-select-label {
+    width: auto;
+    max-width: 145px;
+  }
+  .lp-toolbar.fr-toolbar .fr-more-btn,
+  .lp-toolbar.fr-toolbar.is-filters-open .fr-more-btn {
+    width: auto;
+    flex: 0 0 auto;
+  }
+}
+
+/* Mobile (< 768px): keeps mobile drawer trigger + 2-col or stacked drawer */
+@media (max-width: 767px) {
+  .lp-toolbar.fr-toolbar .lp-toolbar-row-filters {
+    flex-wrap: nowrap;
+  }
+  .lp-toolbar.fr-toolbar .lp-toolbar-row-search {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .lp-toolbar.fr-toolbar.is-filters-open .lp-toolbar-row-filters {
+    flex-wrap: wrap;
+  }
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer .lp-filter,
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer .lp-bb-group .lp-filter,
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer .lp-filter .ui-select,
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer .lp-filter .ui-select-btn,
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer .lp-filter .ui-select-btn .ui-select-label {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer > :has(> .lp-bb-group) {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer .lp-bb-group {
+    width: 100%;
+  }
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer .lp-bb-group.is-school-single-branch {
+    display: contents;
+  }
+  .lp-toolbar.fr-toolbar .lp-mobile-filter-btn {
+    height: 42px;
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .lp-toolbar.fr-toolbar .lp-toolbar-drawer .lp-bb-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

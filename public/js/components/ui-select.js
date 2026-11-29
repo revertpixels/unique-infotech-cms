@@ -25,6 +25,10 @@ export function createSelect(host, opts) {
   btn.setAttribute('aria-expanded', 'false');
   if (opts && opts.ariaLabel) btn.setAttribute('aria-label', opts.ariaLabel);
 
+  let customTooltip = (opts && opts.tooltip !== undefined) ? opts.tooltip : undefined;
+  let disabledTooltip = (opts && opts.disabledTooltip !== undefined) ? opts.disabledTooltip : undefined;
+  let isDisabled = Boolean(opts && opts.disabled);
+
   const list = mk('ul', 'ui-select-list');
   list.setAttribute('role', 'listbox');
   list.hidden = true;
@@ -45,13 +49,24 @@ export function createSelect(host, opts) {
     list.appendChild(li);
   });
 
+  function syncTitle(selectedOpt) {
+    const o = selectedOpt || options.find((x) => x.value === current) || options[0];
+    if (isDisabled && disabledTooltip !== undefined) {
+      btn.title = disabledTooltip;
+    } else if (customTooltip !== undefined) {
+      btn.title = customTooltip;
+    } else {
+      btn.title = o ? (o.title !== undefined ? o.title : (o.label || '')) : '';
+    }
+  }
+
   function paint() {
     const o = options.find((x) => x.value === current) || options[0];
     btn.textContent = '';
     btn.appendChild(icon(o ? (o.icon || 'circle') : 'circle'));
     btn.appendChild(mk('span', 'ui-select-label', o ? (o.shortLabel || o.label || '') : ''));
     btn.appendChild(icon('chevron-down', 'ui-select-chev'));
-    btn.title = o ? (o.title !== undefined ? o.title : (o.label || '')) : '';
+    syncTitle(o);
     list.querySelectorAll('.ui-select-opt').forEach((li) => {
       li.setAttribute('aria-selected', li.dataset.value === current ? 'true' : 'false');
     });
@@ -194,10 +209,10 @@ export function createSelect(host, opts) {
     rebuild();
   }
 
-  let isDisabled = Boolean(opts && opts.disabled);
   function applyDisabled() {
     btn.disabled = isDisabled;
     host.classList.toggle('is-disabled', isDisabled);
+    syncTitle();
     if (isDisabled && !list.hidden) close(false);
   }
 
@@ -233,6 +248,8 @@ export function createSelect(host, opts) {
     set disabled(v) { isDisabled = Boolean(v); applyDisabled(); },
     setValue(v) { current = v; paint(); },
     setDisabled(v) { isDisabled = Boolean(v); applyDisabled(); },
+    setTooltip(v) { customTooltip = v; syncTitle(); },
+    setDisabledTooltip(v) { disabledTooltip = v; syncTitle(); },
     setOptions,
     focus() { if (!isDisabled) btn.focus(); },
     close() { close(false); }

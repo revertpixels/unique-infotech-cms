@@ -39,6 +39,42 @@
 
 ---
 
+### [2026-11-29 21:05] Version 1.8.205 — Strict Exam Fee Gate, Fee-Type Transaction Hardening & Single-Row Filter Bar
+
+**What was built:**
+- **Single-Source Examination Fee Gate (`public/js/services/payment.service.js`, `public/js/components/payment-popup.js`, `public/js/pages/pay-fees.page.js`, `public/js/pages/student-profile.page.js`, `public/js/utils/archive-viewer-builder.js`)**:
+  - Exported `hasExamPaymentRecord`, `getExamFeeEligibility`, and alias `canCollectExamFee` in `payment.service.js`: `'EX'` is allowed **only** when `student.ctx !== 'school'`, the student's session has `examFeeCollection.started === true`, `examFeeCollection.fees[courseId] > 0`, and no exam fee payment record/flag exists (never treats ₹0 as paid; removes fallback to `course.fees.exam` / `feeSnapshot.exam`).
+  - Removed the `canCollectExam = examFee > 0` default-true bug in `payment-popup.js` and normalized session resolution across `activeSession`, Array or `{ byId, byName }` `sessionsCache`, `getCachedSessions('youth')`, and `loadSessions('youth')`.
+  - Removed duplicate local `isExamFeePaid` in `student-profile.page.js`, guarded Kids `ctx === 'school'` in `pay-fees.page.js` / `student-profile.page.js` / `archive-viewer-builder.js`, and gated Pending/Dashboard/Reports totals inside `evaluateYouthStudentDues()` on `inExamWindow && canCollectExamFee(...).allowed`.
+- **Full Fee-Type Audit & Transaction Enforcement (`public/js/services/payment.service.js`, `public/js/utils/school-billing.js`)**:
+  - Updated `recordPayment` and `recordPaymentTx` (`tx.get(doc(db, 'sessions', sessId))`) to enforce `canCollectExamFee` and exact locked session fee on `'EX'`, sequential oldest-unpaid order on `'IN'` (`Pay Installment N first.`), and duplicate/full-plan guards on `'AD'`, `'MAT'`, `'FULL'`.
+  - Added sequential oldest-unpaid enforcement in `payment-popup.js` (`firstUnpaidInstNo`) and `student-profile.page.js` (`Pay Inst N first`).
+  - Added explicit `break-waived` rejection in `recordKidsBillPayment` & `recordKidsAllBillsPayment`.
+- **Unified Single-Row Filter Bar on Payment History & Pending (Youth + Kids) (`public/js/components/ui-select.js`, `public/js/components/branch-batch-filter.js`, `public/pages/payments.html`, `public/pages/pending.html`, `public/js/pages/payments.page.js`, `public/js/pages/pending.page.js`, `public/css/pages/financial-reports.css`, `public/css/components/list-page.css`, `public/css/layout/topbar.css`)**:
+  - Removed primary `.lp-filter-label` labels above toolbar dropdowns (preserved icons, value text, `title` tooltips, and `aria-label` via `tooltip`/`disabledTooltip`), removed the `->` connector arrow, hid the disabled `"Head Office"` branch box on Kids, shortened search placeholders, aligned all controls at `42px` on one row (`1440px`, `1366px`, `1280px`) while allowing up to 2 inline rows at `768px` and preserving stacked mobile drawers at `< 768px`.
+  - Fixed `.lp-refresh.spin` (`animation: none`) in `list-page.css` so only the inner `<svg>` spins without expanding button bounds, and added `min-width: 0` / text-ellipsis bounds in `topbar.css` to prevent long session names from pushing `.user-chip` past tight `1280px` viewports.
+- **Version Bump & Reports (`v1.8.205`, NOT deployed yet)**:
+  - Bumped `APP_VERSION` / `?v=` to `1.8.205` (`368` replacements across `55` files; `62` files changed vs `5fff882`), generated `docs/reports/v1.8.205-changes.txt` and `docs/reports/v1.8.205-report.md`.
+  - Verified all unit tests, `check-imports.js`, UTF-8/version check (`162` non-vendor files, `0` issues), 5 standalone Chrome suites, and all 5 Firebase Emulator E2E suites cleanly after the final `public/` edit (`0` console errors). **Awaiting user approval before deploying.**
+
+**Why:**
+- Prevent unstarted Examination Fees from leaking into Youth `payment-popup`, Pending & Overdue totals, Student Profile, Pay Fees, or Offline Archives, enforce fee-type business rules atomically at the Firestore transaction boundary as well as the UI, and fit Search + all primary filters cleanly on one desktop row on Youth & Kids Payment History and Pending & Overdue.
+
+**Files touched:**
+- CREATED: `docs/reports/v1.8.205-report.md`, `docs/reports/v1.8.205-changes.txt`
+- MODIFIED: `public/js/services/payment.service.js`, `public/js/components/payment-popup.js`, `public/js/pages/pay-fees.page.js`, `public/js/pages/student-profile.page.js`, `public/js/utils/archive-viewer-builder.js`, `public/js/utils/school-billing.js`, `public/js/components/ui-select.js`, `public/js/components/branch-batch-filter.js`, `public/js/pages/payments.page.js`, `public/js/pages/pending.page.js`, `public/pages/payments.html`, `public/pages/pending.html`, `public/css/pages/financial-reports.css`, `public/css/components/list-page.css`, `public/css/layout/topbar.css`, `public/` version bump (`55` files), `docs/02-PROGRESS-LOG.md`
+
+**Firestore changes:**
+- None (client transaction/UI validation and layout/CSS updates only).
+
+**Tested on:**
+- Emulator + Headless Chrome Desktop (`1440px`, `1366px`, `1280px`) & Tablet (`768px`) & Mobile (`360px`): ✅ `0` console errors across all 5 emulator E2E suites (`verify-v18205`, `verify-v18204-pagination`, `verify-v18201`, `verify-kids-break-v196`, `verify-emulator-runner`), all 5 standalone Chrome suites, `run-tests.mjs`, and `check-imports.js`.
+
+**Next task:**
+- Await user approval before deploying `v1.8.205` to `unique-infotech-cms`.
+
+---
+
 ### [2026-11-29 20:05] Version 1.8.204 — Shared Jump-to Pagination, Unpaged Master Setup Tables & Missing Table Title Bars
 
 **What was built:**

@@ -21,6 +21,9 @@
   font-size: 17px;
   font-weight: 700;
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-right: auto;
 }
 
@@ -80,6 +83,7 @@
 
 .tb-session {
   position: relative;
+  min-width: 0;
 }
 
 .tb-menu {
@@ -356,6 +360,7 @@
 }
 
 .ctx-btn, .ctx-btn span, #session-btn, .tb-session-label { white-space: nowrap; }
+.tb-session-label { min-width: 0; max-width: 185px; overflow: hidden; text-overflow: ellipsis; }
 .tb-menu li { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .tb-menu li span { white-space: nowrap; }
 .tb-menu li svg.lucide { width: 15px; height: 15px; flex-shrink: 0; color: var(--text-mute); }

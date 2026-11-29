@@ -3,16 +3,17 @@ import { db } from '../config/firebase-config.js';
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   setDoc,
   runTransaction,
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { readStudentId, readReceiptNo, writeCounter } from './admission.service.js?v=1.8.204';
-import { fineFor, todayISO, installmentSchedule, examWindowOf } from '../utils/session-rules.js?v=1.8.204';
-import { courseFeeOf } from '../utils/fees.js?v=1.8.204';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.204';
-import { resolveUserDisplay } from './user-directory.service.js?v=1.8.204';
+import { readStudentId, readReceiptNo, writeCounter } from './admission.service.js?v=1.8.205';
+import { fineFor, todayISO, installmentSchedule, examWindowOf } from '../utils/session-rules.js?v=1.8.205';
+import { courseFeeOf } from '../utils/fees.js?v=1.8.205';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.205';
+import { resolveUserDisplay } from './user-directory.service.js?v=1.8.205';
 
 const COL = 'students';
 
@@ -168,19 +169,129 @@ export function isMaterialFeePaid(matFee, paymentsList, student) {
 }
 
 /**
+ * Checks whether an examination fee payment record or paid flag already exists for the student.
+ * Never returns true solely because a fee is 0.
+ */
+export function hasExamPaymentRecord(paymentsList = [], student = null) {
+  const list = Array.isArray(paymentsList) ? paymentsList : [];
+  const examTxn = list.find((p) => {
+    const t = String(p?.type || '').toUpperCase().trim();
+    return t === 'EX' || t === 'EXAM' || t === 'EXAMINATION';
+  });
+  if (examTxn) return true;
+  return student?.examPaid === true || student?.isExamPaid === true;
+}
+
+/**
  * Checks whether the examination fee has been paid
  */
 export function isExamFeePaid(examFee, paymentsList, student) {
   if (examFee <= 0) return true;
-  const list = paymentsList || [];
-  const examTxn = list.find(p => {
-    const t = String(p.type || '').toUpperCase().trim();
-    return t === 'EX' || t === 'EXAM' || t === 'EXAMINATION';
-  });
-  if (examTxn) return true;
-  if (student?.examPaid === true || student?.isExamPaid === true) return true;
-  return false;
+  return hasExamPaymentRecord(paymentsList, student);
 }
+
+/**
+ * Single source of truth for Examination Fee eligibility, locked fee amount, and paid state.
+ * Exam Fee is allowed ONLY if:
+ *  - student exists and is NOT Unique Kids (`student.ctx !== 'school'`)
+ *  - student's session exists AND `session.examFeeCollection?.started === true`
+ *  - session sets a fee > 0 for the student's course (`session.examFeeCollection.fees[courseId] > 0`)
+ *  - examination fee is NOT already paid
+ */
+export function getExamFeeEligibility(student, session, payments = []) {
+  if (!student || student.ctx === 'school') {
+    return {
+      allowed: false,
+      started: false,
+      fee: 0,
+      hasCourseFeeKey: false,
+      paid: false,
+      reasonCode: 'kids_not_applicable',
+      reason: 'Examination fee is not applicable for Unique Kids students.'
+    };
+  }
+
+  const paid = hasExamPaymentRecord(payments, student);
+  if (!session || typeof session !== 'object' || (!session.id && !session.examFeeCollection)) {
+    return {
+      allowed: false,
+      started: false,
+      fee: 0,
+      hasCourseFeeKey: false,
+      paid,
+      reasonCode: 'missing_session',
+      reason: 'Student session record is missing; exam fee collection cannot be verified.'
+    };
+  }
+
+  const started = session.examFeeCollection?.started === true;
+  if (!started) {
+    return {
+      allowed: false,
+      started: false,
+      fee: 0,
+      hasCourseFeeKey: false,
+      paid,
+      reasonCode: 'not_started',
+      reason: `Exam fee collection has not started yet for ${session.name || 'this session'}.`
+    };
+  }
+
+  const feesMap = session.examFeeCollection?.fees;
+  const courseId = student.courseId || '';
+  const hasCourseFeeKey = Boolean(
+    feesMap && courseId && Object.prototype.hasOwnProperty.call(feesMap, courseId)
+  );
+  const fee = hasCourseFeeKey ? Math.max(0, Number(feesMap[courseId]) || 0) : 0;
+
+  if (!hasCourseFeeKey) {
+    return {
+      allowed: false,
+      started: true,
+      fee: 0,
+      hasCourseFeeKey: false,
+      paid,
+      reasonCode: 'fee_not_set',
+      reason: `Exam fee not set for this course in ${session.name || 'this session'}.`
+    };
+  }
+
+  if (fee <= 0) {
+    return {
+      allowed: false,
+      started: true,
+      fee: 0,
+      hasCourseFeeKey: true,
+      paid,
+      reasonCode: 'zero_fee',
+      reason: 'This course has no examination fee configured for this session.'
+    };
+  }
+
+  if (paid) {
+    return {
+      allowed: false,
+      started: true,
+      fee,
+      hasCourseFeeKey: true,
+      paid: true,
+      reasonCode: 'already_paid',
+      reason: 'Examination fee has already been paid for this student.'
+    };
+  }
+
+  return {
+    allowed: true,
+    started: true,
+    fee,
+    hasCourseFeeKey: true,
+    paid: false,
+    reasonCode: 'ok',
+    reason: ''
+  };
+}
+
+export const canCollectExamFee = getExamFeeEligibility;
 
 
 
@@ -532,7 +643,9 @@ export function installmentBalanceDue(student, allPayments) {
  */
 export async function recordPaymentTx(tx, {
   studentDoc,
-  type, // 'IN' (Installment) | 'EX' (Exam) | 'AD' (Admission) | 'MAT' (Material)
+  session = null,
+  payments = null,
+  type, // 'IN' (Installment) | 'EX' (Exam) | 'AD' (Admission) | 'MAT' (Material) | 'FULL'
   installmentNo,
   month,
   amount,
@@ -560,6 +673,7 @@ export async function recordPaymentTx(tx, {
   const org = studentDoc.ctx || 'youth';
   const bCode = branchCode || studentDoc.branchCode || 'HO';
   const studentRef = doc(db, COL, studentDoc.id);
+  const normType = String(type || 'IN').toUpperCase().trim();
 
   // 1. Transaction Read: Student doc fresh verification
   const studentSnap = await tx.get(studentRef);
@@ -567,19 +681,68 @@ export async function recordPaymentTx(tx, {
     throw new Error('Student document does not exist.');
   }
   const sData = studentSnap.data();
+  const liveCtx = sData.ctx || studentDoc.ctx || 'youth';
+  const existingPayments = Array.isArray(payments) ? payments : [];
 
-  // Double-payment guard inside transaction
+  // Plan, sequential & double-payment guards inside transaction
   const paidInsts = Array.isArray(sData.paidInstallments) ? [...sData.paidInstallments] : [];
-  if (type === 'IN') {
+  if (normType === 'IN') {
+    if (sData.paymentPlan === 'full') {
+      throw new Error('Full-plan students do not have installment payments.');
+    }
     const instNo = Number(installmentNo);
-    if (paidInsts.includes(instNo)) {
+    if (!Number.isFinite(instNo) || instNo < 1) {
+      throw new Error('Valid installment number is required.');
+    }
+    const schedList = Array.isArray(sData.feeSchedule) ? sData.feeSchedule : [];
+    const targetSched = schedList.find((it) => Number(it.no ?? it.installmentNo) === instNo);
+    if (paidInsts.includes(instNo) || (targetSched && isInstallmentPaid(targetSched, existingPayments, sData))) {
       throw new Error(`Installment ${instNo} has already been paid for this student.`);
     }
-  } else if (type === 'EX') {
-    if (sData.examPaid === true) {
-      throw new Error('Exam fee has already been paid for this student.');
+    const earlierUnpaid = schedList
+      .map((it) => ({ it, no: Number(it.no ?? it.installmentNo) }))
+      .filter((x) => Number.isFinite(x.no) && x.no > 0 && x.no < instNo)
+      .sort((a, b) => a.no - b.no)
+      .find((x) => !isInstallmentPaid(x.it, existingPayments, sData));
+    if (earlierUnpaid) {
+      throw new Error(`Pay Installment ${earlierUnpaid.no} first.`);
     }
-  } else if (type === 'FULL') {
+  } else if (normType === 'EX') {
+    if (liveCtx === 'school') {
+      throw new Error('Examination fee is not applicable for Unique Kids students.');
+    }
+    const sessId = sData.sessionId || studentDoc.sessionId || session?.id || '';
+    if (!sessId) {
+      throw new Error('Student has no session assigned; examination fee cannot be collected.');
+    }
+    // Authoritative session read inside the transaction BEFORE any writes
+    const sessSnap = await tx.get(doc(db, 'sessions', sessId));
+    const liveSess = sessSnap.exists() ? { id: sessSnap.id, ...sessSnap.data() } : null;
+    const examElig = canCollectExamFee(
+      { ...studentDoc, ...sData, id: studentDoc.id, ctx: liveCtx },
+      liveSess,
+      existingPayments
+    );
+    if (!examElig.allowed) {
+      throw new Error(examElig.reason || 'Examination fee collection is not available.');
+    }
+    if (Number(amount || 0) <= 0 || Math.round(Number(amount)) !== Math.round(examElig.fee)) {
+      throw new Error(`Examination fee amount must match the locked session fee (${examElig.fee}).`);
+    }
+  } else if (normType === 'AD' || normType === 'ADM' || normType === 'ADMISSION') {
+    if (sData.paymentPlan === 'full') {
+      throw new Error('Admission fee is included in the full-payment plan.');
+    }
+    const admFeeCfg = Number(sData.feeSnapshot?.admission ?? sData.admissionFee ?? sData.dueAtAdmission?.admission ?? amount ?? 0);
+    if (isAdmissionFeePaid(admFeeCfg, existingPayments, sData)) {
+      throw new Error('Admission fee has already been paid for this student.');
+    }
+  } else if (normType === 'MAT' || normType === 'MATERIAL' || normType === 'STUDY_MATERIAL') {
+    const matFeeCfg = Number(sData.feeSnapshot?.material ?? sData.materialFee ?? sData.studyMaterialFee ?? amount ?? 0);
+    if ((sData.paymentPlan === 'full' && sData.fullPaid === true) || isMaterialFeePaid(matFeeCfg, existingPayments, sData)) {
+      throw new Error('Study material fee has already been paid for this student.');
+    }
+  } else if (normType === 'FULL') {
     if (sData.fullPaid === true) {
       throw new Error('Course fee has already been paid in full for this student.');
     }
@@ -606,7 +769,6 @@ export async function recordPaymentTx(tx, {
   const paymentRef = doc(collection(db, COL, studentDoc.id, 'payment'));
   const activityRef = doc(collection(db, COL, studentDoc.id, 'activity'));
 
-  const normType = String(type || 'IN').toUpperCase().trim();
   const isCourseFeePayment = ['AD', 'ADM', 'ADMISSION', 'IN', 'INST', 'INSTALLMENT', 'FULL'].includes(normType);
   const isPureWaiver = normType === 'WA' || normType === 'WAIVER';
   const numAmount = isPureWaiver ? 0 : Number(amount || 0);
@@ -753,7 +915,16 @@ export async function recordPaymentTx(tx, {
  * Convenience wrapper to execute recordPaymentTx within a Firestore transaction.
  */
 export async function recordPayment(params) {
-  const result = await runTransaction(db, (tx) => recordPaymentTx(tx, params));
+  const cleanParams = { ...(params || {}) };
+  const normType = String(cleanParams.type || 'IN').toUpperCase().trim();
+  if (normType === 'EX' && cleanParams.studentDoc?.ctx === 'school') {
+    throw new Error('Examination fee is not applicable for Unique Kids students.');
+  }
+  if (!Array.isArray(cleanParams.payments) && cleanParams.studentDoc?.id &&
+      ['EX', 'IN', 'AD', 'ADM', 'ADMISSION', 'MAT', 'MATERIAL', 'STUDY_MATERIAL'].includes(normType)) {
+    cleanParams.payments = await fetchStudentPayments(cleanParams.studentDoc.id).catch(() => []);
+  }
+  const result = await runTransaction(db, (tx) => recordPaymentTx(tx, cleanParams));
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
     window.dispatchEvent(new CustomEvent('uic:data-mutated', {
       detail: {
@@ -1166,35 +1337,28 @@ export function evaluateYouthStudentDues(student, paymentsList = [], session = n
     }
   }
 
-  // Exam fee: due ONLY inside the exam window (day after 4th installment due until session end).
+  // Exam fee: due ONLY inside the exam window AND when exam fee collection is started
+  // with an explicit course fee > 0 in session.examFeeCollection.fees and not already paid.
   if (session) {
     const ew = examWindowOf(session);
     const inExamWindow = !!(ew.from && today >= ew.from && (!ew.to || today <= ew.to));
-    if (inExamWindow) {
-      const feesMap = session.examFeeCollection?.fees;
-      const hasLockedSessionFee = session.examFeeCollection?.started === true &&
-        feesMap && student.courseId && Object.prototype.hasOwnProperty.call(feesMap, student.courseId);
-      const examFee = hasLockedSessionFee
-        ? Number(feesMap[student.courseId])
-        : Number(cObj?.fees?.exam ?? student.feeSnapshot?.exam ?? student.examFee ?? 0);
-
-      if (examFee > 0 && !isExamFeePaid(examFee, paymentsList, student)) {
-        items.push({
-          ...baseMeta,
-          kind: 'EX',
-          installmentNo: null,
-          preselectedOption: 'EX',
-          whatIsDue: 'Examination Fee',
-          month: '',
-          opens: ew.from,
-          dueDate: ew.to || ew.from,
-          amount: examFee,
-          daysLate: 0,
-          lateFee: 0,
-          totalPayable: examFee,
-          status: 'due'
-        });
-      }
+    const examElig = canCollectExamFee(student, session, paymentsList);
+    if (inExamWindow && examElig.allowed) {
+      items.push({
+        ...baseMeta,
+        kind: 'EX',
+        installmentNo: null,
+        preselectedOption: 'EX',
+        whatIsDue: 'Examination Fee',
+        month: '',
+        opens: ew.from,
+        dueDate: ew.to || ew.from,
+        amount: examElig.fee,
+        daysLate: 0,
+        lateFee: 0,
+        totalPayable: examElig.fee,
+        status: 'due'
+      });
     }
   }
 

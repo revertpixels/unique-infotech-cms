@@ -86,13 +86,13 @@
     </div>
   </div>
 
-  <!-- Tidy Single-Row Filter Toolbar (Session is top-bar only; paired [Branch -> Batch] inside one box) -->
-  <div class="lp-toolbar" id="payh-toolbar">
+  <!-- Unified Single-Row Filter Toolbar -->
+  <div class="lp-toolbar fr-toolbar" id="payh-toolbar">
     <div class="lp-toolbar-row-filters">
       <div class="lp-toolbar-row-search">
         <div class="lp-search">
           <i data-lucide="search"></i>
-          <input type="search" id="payh-search" placeholder="Search receipt no, student name, ID, phone or TXN ID" autocomplete="off" />
+          <input type="search" id="payh-search" placeholder="Search name, ID, phone, receipt" autocomplete="off" />
         </div>
       </div>
 
@@ -104,8 +104,7 @@
 
       <div class="lp-toolbar-drawer" id="payh-filters-drawer">
         <div id="payh-bb-host"></div>
-        <div class="lp-filter">
-          <span class="lp-filter-label">Date range</span>
+        <div class="lp-filter fr-filter-compact">
           <div id="payh-date-preset-host" class="lp-filter-select"></div>
         </div>
         <button type="button" class="ui-btn ghost fr-more-btn" id="payh-more-btn" aria-expanded="false" title="Type, Mode, Course &amp; Collector filters">

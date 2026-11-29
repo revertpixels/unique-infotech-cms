@@ -11,20 +11,20 @@ import {
   serverTimestamp,
   runTransaction
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.204';
-import { openPopup } from '../components/modal.js?v=1.8.204';
-import { createSelect } from '../components/ui-select.js?v=1.8.204';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.204';
-import { openMenu } from '../components/ui-menu.js?v=1.8.204';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.204';
-import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.204';
-import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.204';
-import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.204';
-import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.204';
-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.204';
-import { todayISO } from '../utils/session-rules.js?v=1.8.204';
-import { getSelectedSessionId } from '../core/sessions.js?v=1.8.204';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.204';
+import { showToast } from '../components/toast.js?v=1.8.205';
+import { openPopup } from '../components/modal.js?v=1.8.205';
+import { createSelect } from '../components/ui-select.js?v=1.8.205';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.205';
+import { openMenu } from '../components/ui-menu.js?v=1.8.205';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.205';
+import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.205';
+import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.205';
+import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.205';
+import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.205';
+import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.205';
+import { todayISO } from '../utils/session-rules.js?v=1.8.205';
+import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.205';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.205';
 import {
   fetchStudentPayments,
   recordPaymentTx,
@@ -34,9 +34,12 @@ import {
   courseBalanceWithoutExam,
   calculateStudentFinancials,
   buildReceiptMenuItems,
-  repairStudentAdmissionPayment
-} from '../services/payment.service.js?v=1.8.204';
-import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.204';
+  repairStudentAdmissionPayment,
+  getExamFeeEligibility,
+  hasExamPaymentRecord,
+  isExamFeePaid
+} from '../services/payment.service.js?v=1.8.205';
+import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.205';
 import {
   isBreakOverdueReturn,
   formatBreakStatusText,
@@ -47,13 +50,13 @@ import {
   dueDateForMonth,
   formatKidsLateFineRuleText,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.204';
+} from '../utils/school-billing.js?v=1.8.205';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.204';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.204';
+} from '../utils/school-break-modals.js?v=1.8.205';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.205';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -64,7 +67,7 @@ import {
   patchYouthStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.204';
+} from '../services/report.service.js?v=1.8.205';
 
 const COL = 'students';
 const QUALIFICATIONS = ['VIII Pass', 'Secondary (X) Pass', 'Higher Secondary (XII) Pass', 'ITI', 'Diploma', 'Undergraduate (Graduate)', 'Postgraduate', 'Other'];
@@ -1011,18 +1014,6 @@ function isInstallmentPaid(it, paymentsList, student) {
     return isInstType && pNo === itNo;
   });
   return !!rec;
-}
-
-function isExamFeePaid(examFee, paymentsList, student) {
-  if (examFee <= 0) return true;
-  const list = paymentsList || [];
-  const examTxn = list.find(p => {
-    const t = String(p.type || '').toUpperCase().trim();
-    return t === 'EX' || t === 'EXAM' || t === 'EXAMINATION';
-  });
-  if (examTxn) return true;
-  if (student?.examPaid === true || student?.isExamPaid === true) return true;
-  return false;
 }
 
 /**
@@ -2601,12 +2592,12 @@ async function renderCourseTab() {
   tbody.textContent = '';
   const snap = s.feeSnapshot || {};
 
-  const studentSess = (sessionsCache && (sessionsCache.byId?.[s.sessionId] || sessionsCache.byName?.[(s.sessionName || '').toLowerCase().trim()])) || null;
-  const examStarted = studentSess?.examFeeCollection?.started === true;
-  let lockedExamFee = 0;
-  if (examStarted && studentSess?.examFeeCollection?.fees && s.courseId && Object.prototype.hasOwnProperty.call(studentSess.examFeeCollection.fees, s.courseId)) {
-    lockedExamFee = Number(studentSess.examFeeCollection.fees[s.courseId]);
-  }
+  const cachedYouthSess = getCachedSessions('youth');
+  const studentSess = (sessionsCache && (sessionsCache.byId?.[s.sessionId] || sessionsCache.byName?.[(s.sessionName || '').toLowerCase().trim()]))
+    || cachedYouthSess.find((x) => x.id === s.sessionId || (s.sessionName && (x.name || '').toLowerCase().trim() === (s.sessionName || '').toLowerCase().trim()))
+    || null;
+  const examElig = getExamFeeEligibility(s, studentSess, paymentsCache);
+  const lockedExamFee = examElig.fee;
 
   if (s.paymentPlan === 'full') {
     const fullAmt = Number(s.fullPaymentAmount || s.dueAtAdmission?.full || s.feeTotal || 0);
@@ -2671,8 +2662,8 @@ async function renderCourseTab() {
     }
   }
 
-  if (examStarted) {
-    const examPaid = isExamFeePaid(lockedExamFee, paymentsCache, s);
+  if (s.ctx !== 'school' && examElig.started && (lockedExamFee > 0 || examElig.paid)) {
+    const examPaid = examElig.paid;
     const examTr = mk('tr');
     examTr.append(
       mk('td', 'font-semibold', `Exam fee (locked): Rs ${formatINR(lockedExamFee)} — ${examPaid ? 'Paid' : 'Due'}`),
@@ -3043,6 +3034,12 @@ function renderInstallmentStatusTable(sched) {
     noteTr.appendChild(noteTd);
     tbody.appendChild(noteTr);
   } else {
+    const sortedUnpaidNos = sched
+      .map((it) => ({ it, no: Number(it.no ?? it.installmentNo) }))
+      .filter((x) => Number.isFinite(x.no) && x.no > 0 && !isInstallmentPaid(x.it, paymentsCache, s))
+      .sort((a, b) => a.no - b.no);
+    const firstUnpaidInstNo = sortedUnpaidNos[0]?.no ?? null;
+
     sched.forEach((it) => {
       const tr = mk('tr');
       const itNo = Number(it.no ?? it.installmentNo);
@@ -3091,35 +3088,36 @@ function renderInstallmentStatusTable(sched) {
       statusTd.appendChild(pill);
 
       const actionTd = mk('td', 'act');
-      renderFeeActionCell(actionTd, {
-        isPaid,
-        isWaived,
-        payType: it.no,
-        label: 'Installment ' + it.no,
-        icon: 'credit-card',
-        paymentId: paidRec?.id
-      });
+      if (isPaid || isWaived || firstUnpaidInstNo == null || itNo === firstUnpaidInstNo) {
+        renderFeeActionCell(actionTd, {
+          isPaid,
+          isWaived,
+          payType: it.no,
+          label: 'Installment ' + it.no,
+          icon: 'credit-card',
+          paymentId: paidRec?.id
+        });
+      } else {
+        const hint = mk('span', 'pf-action-disabled text-mute', `Pay Inst ${firstUnpaidInstNo} first`);
+        actionTd.appendChild(hint);
+      }
 
       tr.append(noTd, monthTd, dueTd, schedTd, paidTd, paidOnTd, statusTd, actionTd);
       tbody.appendChild(tr);
     });
   }
 
-  // 4. Examination Fee row: only show if exam fee collection has started
-  let sessionExamFee = 0;
-  let examFeeNotSetInSession = false;
-  let showExamFeeRow = false;
-  if (s.ctx === 'youth') {
-    const studentSess = (sessionsCache && (sessionsCache.byId?.[s.sessionId] || sessionsCache.byName?.[(s.sessionName || '').toLowerCase().trim()])) || null;
-    if (studentSess && studentSess.examFeeCollection?.started === true) {
-      showExamFeeRow = true;
-      if (studentSess.examFeeCollection.fees && s.courseId && Object.prototype.hasOwnProperty.call(studentSess.examFeeCollection.fees, s.courseId)) {
-        sessionExamFee = Number(studentSess.examFeeCollection.fees[s.courseId]);
-      } else {
-        examFeeNotSetInSession = true;
-      }
-    }
-  }
+  // 4. Examination Fee row: strict shared gate — only show if Youth, started === true,
+  // and either locked fee > 0, missing course key (warning), or already paid.
+  const cachedYouthSess = getCachedSessions('youth');
+  const studentSess = s.ctx === 'youth'
+    ? ((sessionsCache && (sessionsCache.byId?.[s.sessionId] || sessionsCache.byName?.[(s.sessionName || '').toLowerCase().trim()]))
+        || cachedYouthSess.find((x) => x.id === s.sessionId || (s.sessionName && (x.name || '').toLowerCase().trim() === (s.sessionName || '').toLowerCase().trim()))
+        || null)
+    : null;
+  const examElig = getExamFeeEligibility(s, studentSess, paymentsCache);
+  const examFeeNotSetInSession = examElig.started && !examElig.hasCourseFeeKey && !examElig.paid;
+  const showExamFeeRow = s.ctx !== 'school' && examElig.started && (examElig.fee > 0 || examElig.paid || examFeeNotSetInSession);
 
   if (showExamFeeRow) {
     const tr = mk('tr');
@@ -3127,8 +3125,9 @@ function renderInstallmentStatusTable(sched) {
       const t = String(p.type || '').toUpperCase().trim();
       return t === 'EX' || t === 'EXAM' || t === 'EXAMINATION';
     });
-    const isPaid = isExamFeePaid(sessionExamFee, paymentsCache, s);
+    const isPaid = examElig.paid;
     const isWaived = examTxn && examTxn.waived;
+    const sessionExamFee = examElig.fee > 0 ? examElig.fee : Number(examTxn?.amount || 0);
     const paidAmt = examTxn ? (examTxn.amount || sessionExamFee) : 0;
     const paidDate = examTxn?.date || null;
 
@@ -3413,13 +3412,17 @@ function renderTransactionsLedger() {
  */
 async function openRecordPaymentModal(preselectedOption) {
   if (!currentStudent) return;
+  let sessList = Array.isArray(sessionDocsList) && sessionDocsList.length ? sessionDocsList : getCachedSessions('youth');
+  if (!sessList.length && currentStudent.ctx !== 'school') {
+    sessList = await loadSessions('youth').catch(() => []);
+  }
   await openPaymentPopup({
     student: currentStudent,
     profile: currentUserProfile,
     preselectedOption,
     sessionsCache: {
-      byId: (sessionDocsList || []).reduce((acc, s) => { acc[s.id] = s; return acc; }, {}),
-      byName: (sessionDocsList || []).reduce((acc, s) => { if (s.name) acc[s.name.toLowerCase().trim()] = s; return acc; }, {})
+      byId: (sessList || []).reduce((acc, s) => { acc[s.id] = s; return acc; }, {}),
+      byName: (sessList || []).reduce((acc, s) => { if (s.name) acc[s.name.toLowerCase().trim()] = s; return acc; }, {})
     },
     payments: paymentsCache,
     from: 'profile',

@@ -1,5 +1,5 @@
-import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.204';
-import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.204';
+import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.205';
+import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.205';
 
 /**
  * Builds the static viewer files packed into each archive ZIP:
@@ -1457,14 +1457,12 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
     var admFee = Number(snap.admission != null ? snap.admission : (s.admissionFee != null ? s.admissionFee : (dueAt.admission || 0)));
     var matFee = Number(snap.material != null ? snap.material : (s.materialFee != null ? s.materialFee : (s.studyMaterialFee || 0)));
     var instFee = Number(snap.installment != null ? snap.installment : (s.feeInstallment || 0));
-    var examStarted = Boolean(ss.examFeeCollection && ss.examFeeCollection.started === true);
+    var examStarted = Boolean(s.ctx !== 'school' && ss.examFeeCollection && ss.examFeeCollection.started === true);
     var examFeeNotSet = false;
     var sessionExamFee = 0;
     if (examStarted) {
       if (ss.examFeeCollection.fees && s.courseId && Object.prototype.hasOwnProperty.call(ss.examFeeCollection.fees, s.courseId)) {
-        sessionExamFee = Number(ss.examFeeCollection.fees[s.courseId]);
-      } else if (snap.exam != null && Number(snap.exam) > 0) {
-        sessionExamFee = Number(snap.exam);
+        sessionExamFee = Math.max(0, Number(ss.examFeeCollection.fees[s.courseId]) || 0);
       } else {
         examFeeNotSet = true;
       }
@@ -1492,7 +1490,7 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
       feeBreakRowsHtml += '<tr><td class="font-bold">Total Course Package Fee</td><td class="num font-bold text-success">' + fmtINR(admFee + instFee * (sched.length || 4)) + '</td></tr>';
       if (matFee > 0) feeBreakRowsHtml += '<tr><td>Study Material &amp; Kit (Paid at admission)</td><td class="num font-semibold">' + fmtINR(matFee) + '</td></tr>';
     }
-    if (examStarted && !examFeeNotSet) {
+    if (examStarted && !examFeeNotSet && (sessionExamFee > 0 || isExamPaidFlag)) {
       feeBreakRowsHtml += '<tr><td class="font-semibold">Exam fee (locked): ' + fmtINR(sessionExamFee) + ' \\u2014 ' + (isExamPaidFlag ? 'Paid' : 'Due') + '</td><td class="num font-bold">' + fmtINR(sessionExamFee) + '</td></tr>';
     }
 
@@ -1575,7 +1573,7 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
         statusRowsHtml += '<tr><td class="font-semibold">Installment ' + no + '</td><td>' + esc(it.month || '-') + '</td><td class="font-semibold">' + esc(fmtDateIN(it.due)) + '</td><td class="num">' + fmtINR(it.amount != null ? it.amount : instFee) + '</td><td class="num font-semibold text-success">' + (paid ? fmtINR((paidRec && paidRec.amount != null) ? paidRec.amount : (it.amount || 0)) : '\\u2014') + '</td><td>' + (paid && paidRec && paidRec.date ? esc(fmtDateIN(paidRec.date)) : '\\u2014') + '</td><td><span class="pill ' + pillCls + '">' + esc(lblTxt) + '</span></td><td class="act">' + instAct + '</td></tr>';
       });
     }
-    if (examStarted) {
+    if (examStarted && (examFeeNotSet || sessionExamFee > 0 || isExamPaidFlag)) {
       var exLed = pays.find(function(p){ return !p.isPureWaiver && p.type === 'EX'; });
       var exWaived = Boolean(examTxn && examTxn.waived);
       var exPaidVal = examTxn ? (examTxn.amount || sessionExamFee) : 0;

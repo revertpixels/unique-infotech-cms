@@ -27,23 +27,25 @@ import {
   fetchStudentPayments,
   calculateStudentFinancials,
   isStudentEligibleForDues
-} from './payment.service.js?v=1.8.201';
+} from './payment.service.js?v=1.8.202';
 import {
   evaluateKidsPendingBills,
   buildKidsPaymentLedger,
-  syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.201';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.201';
+  syncOpenKidsBills,
+  isKidsStudentEligible,
+  buildApprovedBreakMonthsMap
+} from '../utils/school-billing.js?v=1.8.202';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.202';
 import {
   todayISO,
   fmtDate,
   getOrgTimezone
-} from '../utils/session-rules.js?v=1.8.201';
-import { formatINR } from '../utils/formatter.js?v=1.8.201';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.201';
-import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.201';
-import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.201';
-import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.201';
+} from '../utils/session-rules.js?v=1.8.202';
+import { formatINR } from '../utils/formatter.js?v=1.8.202';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.202';
+import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.202';
+import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.202';
+import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.202';
 
 const CACHE_KEY = 'financialReports';
 export const CACHE_STALE_MS = 30000;
@@ -91,6 +93,7 @@ function ensureCacheRoot() {
         studentsLists: new Map(),
         youthSessionDatasets: new Map(),
         kidsDataset: null,
+        kidsStudentsBreaks: null,
         kidsAdmissionReceipts: new Map(),
         photos: new Map(),
         youthPending: new Map(),
@@ -98,7 +101,8 @@ function ensureCacheRoot() {
         youthHistory: new Map(),
         kidsHistory: null,
         billsById: new Map(),
-        allYouthSessions: null
+        allYouthSessions: null,
+        kidsCurrentMonthSyncedAsOf: ''
       };
     }
     return globalThis.__UIC_APP_CACHE__[CACHE_KEY];
@@ -111,6 +115,7 @@ function ensureCacheRoot() {
       studentsLists: new Map(),
       youthSessionDatasets: new Map(),
       kidsDataset: null,
+      kidsStudentsBreaks: null,
       kidsAdmissionReceipts: new Map(),
       photos: new Map(),
       youthPending: new Map(),
@@ -118,13 +123,16 @@ function ensureCacheRoot() {
       youthHistory: new Map(),
       kidsHistory: null,
       billsById: new Map(),
-      allYouthSessions: null
+      allYouthSessions: null,
+      kidsCurrentMonthSyncedAsOf: ''
     };
   }
   const root = window.APP_CACHE[CACHE_KEY];
   if (!root.studentsLists) root.studentsLists = new Map();
   if (!root.youthSessionDatasets) root.youthSessionDatasets = new Map();
   if (!root.kidsAdmissionReceipts) root.kidsAdmissionReceipts = new Map();
+  if (root.kidsStudentsBreaks === undefined) root.kidsStudentsBreaks = null;
+  if (root.kidsCurrentMonthSyncedAsOf === undefined) root.kidsCurrentMonthSyncedAsOf = '';
   return root;
 }
 
@@ -150,6 +158,28 @@ export function scheduleDelayedSkeleton(showFn, delayMs = 250) {
   };
 }
 
+export function emitPendingBadgeCount(ctx, count) {
+  const safeCount = Math.max(0, Number(count || 0));
+  if (typeof window === 'undefined') return;
+  window.APP_CACHE = window.APP_CACHE || {};
+  window.APP_CACHE.pendingBadgeCounts = window.APP_CACHE.pendingBadgeCounts || {};
+  window.APP_CACHE.pendingBadgeCounts[ctx] = safeCount;
+  if (typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent('uic:pending-count-changed', {
+      detail: { ctx, studentCount: safeCount }
+    }));
+  }
+}
+
+export function countUniquePendingStudents(items = []) {
+  const sids = new Set();
+  for (const it of (items || [])) {
+    const sid = it?.studentDocId || it?.studentId;
+    if (sid) sids.add(sid);
+  }
+  return sids.size;
+}
+
 export function invalidateFinancialCache({ clearMeta = false } = {}) {
   const root = ensureCacheRoot();
   if (clearMeta) {
@@ -159,12 +189,14 @@ export function invalidateFinancialCache({ clearMeta = false } = {}) {
   root.studentsLists.clear();
   root.youthSessionDatasets.clear();
   root.kidsDataset = null;
+  root.kidsStudentsBreaks = null;
   root.kidsAdmissionReceipts.clear();
   root.youthPending.clear();
   root.kidsPending = null;
   root.youthHistory.clear();
   root.kidsHistory = null;
   root.billsById.clear();
+  root.kidsCurrentMonthSyncedAsOf = '';
 }
 
 export function clearAllReportCaches() {
@@ -185,9 +217,28 @@ export function clearAllReportCaches() {
 
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !window.__uicReportListenersBound) {
   window.__uicReportListenersBound = true;
-  window.addEventListener('uic:data-mutated', () => {
+  window.addEventListener('uic:data-mutated', (ev) => {
+    const detail = ev?.detail || {};
+    const reason = String(detail.reason || '');
+    const root = ensureCacheRoot();
+
+    // Targeted payment mutations patch warm Pending & Dataset caches in-place via
+    // refreshSingleYouthPendingStudent / refreshSingleKidsPendingStudent / patch helper
+    // instead of wiping the cache out from under mounted pages and causing full rescans.
+    if (reason === 'payment:record' && detail.studentDocId) {
+      root.youthHistory.clear();
+      root.studentsLists.clear();
+      patchYouthStudentInWarmCaches(detail.studentDocId).catch(() => {});
+      return;
+    }
+    if (reason === 'kids:payment' && detail.studentDocId) {
+      root.kidsHistory = null;
+      patchKidsStudentInWarmCaches(detail.studentDocId).catch(() => {});
+      return;
+    }
+
     invalidateFinancialCache({ clearMeta: false });
-    ensureCacheRoot().studentsById.clear();
+    root.studentsById.clear();
   });
   window.addEventListener('uic:meta-mutated', () => {
     invalidateFinancialCache({ clearMeta: true });
@@ -1134,19 +1185,28 @@ export function summarizePendingItems(items = [], asOfDate = todayISO()) {
   };
 }
 
-export function getDaysLateFilterOptions() {
-  return [
-    { value: 'all', label: 'All days late', icon: 'clock' },
+export function getDaysLateFilterOptions(ctx = 'youth') {
+  const base = [
+    { value: 'all', label: ctx === 'school' ? 'All unpaid' : 'All days late', icon: 'clock' },
+    ...(ctx === 'school'
+      ? [
+        { value: 'due', label: 'Due (not overdue)', icon: 'calendar' },
+        { value: 'overdue', label: 'Overdue only', icon: 'alert-circle' }
+      ]
+      : []),
     { value: '1-7', label: '1-7 days', icon: 'clock' },
     { value: '8-30', label: '8-30 days', icon: 'clock' },
     { value: '31-60', label: '31-60 days', icon: 'alert-triangle' },
     { value: '60+', label: '60+ days', icon: 'flame' }
   ];
+  return base;
 }
 
 export function matchesDaysLateFilter(daysLate, rangeKey = 'all') {
   if (!rangeKey || rangeKey === 'all') return true;
   const d = Number(daysLate || 0);
+  if (rangeKey === 'due') return d <= 0;
+  if (rangeKey === 'overdue') return d > 0;
   if (rangeKey === '1-7') return d >= 1 && d <= 7;
   if (rangeKey === '8-30') return d >= 8 && d <= 30;
   if (rangeKey === '31-60') return d >= 31 && d <= 60;
@@ -1164,6 +1224,14 @@ export function isItemStrictlyOverdue(item, asOfDate = todayISO()) {
 
 export function filterOverdueItems(items = [], asOfDate = todayISO()) {
   return (items || []).filter((it) => isItemStrictlyOverdue(it, asOfDate));
+}
+
+export function filterKidsPendingItems(items = []) {
+  return (items || []).filter((it) => {
+    if (!it || Number(it.amount || 0) <= 0) return false;
+    const st = String(it.status || '').toLowerCase();
+    return st === 'overdue' || st === 'due';
+  });
 }
 
 /**
@@ -1417,6 +1485,7 @@ export async function loadYouthPendingReport({
   const root = ensureCacheRoot();
   if (!forceRefresh && !deltaRefresh && root.youthPending.has(cacheKey)) {
     const cached = root.youthPending.get(cacheKey);
+    emitPendingBadgeCount('youth', countUniquePendingStudents(cached.items || []));
     return { ...cached, readCount: 0, fromCache: true };
   }
   if (!forceRefresh && !deltaRefresh && inflightPending.has(cacheKey)) {
@@ -1437,6 +1506,7 @@ export async function loadYouthPendingReport({
     if (!forceRefresh && deltaRefresh && dataset.deltaUsed && dataset.changedCount === 0 && existingCached) {
       const untouched = { ...existingCached, fetchedAt: Date.now(), readCount, fromCache: false };
       root.youthPending.set(cacheKey, untouched);
+      emitPendingBadgeCount('youth', countUniquePendingStudents(untouched.items || []));
       return untouched;
     }
 
@@ -1459,6 +1529,7 @@ export async function loadYouthPendingReport({
       fromCache: false
     };
     root.youthPending.set(cacheKey, payload);
+    emitPendingBadgeCount('youth', countUniquePendingStudents(allItems));
     return payload;
   })().finally(() => {
     inflightPending.delete(cacheKey);
@@ -1468,99 +1539,212 @@ export async function loadYouthPendingReport({
   return task;
 }
 
+function buildEnrichedYouthPendingItemsForStudent(student, payments, session, meta, asOfDate) {
+  const out = [];
+  if (!student || student.status !== 'active' || !session?.id) return out;
+  const evaluated = evaluateYouthStudentDues(student, payments, session, {
+    asOfDate,
+    coursesById: meta.coursesById,
+    branchesById: meta.branchesById,
+    batchesById: meta.batchesById
+  });
+  if (!evaluated.eligible || !evaluated.items.length) return out;
+
+  const marked = filterOverdueItems(markYouthSequentialEligibility(evaluated.items), asOfDate);
+  marked.forEach((item) => {
+    const br = meta.branchesById[item.branchId || student.branchId] || {};
+    const cr = meta.coursesById[item.courseId || student.courseId] || {};
+    const courseCode = String(cr.courseCode || cr.code || item.courseCode || student.courseCode || '').trim();
+    const courseName = item.courseName || student.courseName || cr.name || '';
+    const branchCode = String(br.code || br.branchCode || br.shortCode || item.branchCode || student.branchCode || '').trim();
+    const branchName = item.branchName || student.branchName || br.name || '';
+    out.push({
+      ...item,
+      courseCode,
+      courseName,
+      branchCode,
+      branchName,
+      org: 'youth',
+      orgLabel: 'Youth Centre',
+      sessionName: session.name || '',
+      searchBlob: [
+        item.studentName,
+        item.studentId,
+        item.phone,
+        courseCode,
+        courseName,
+        item.batchName,
+        branchCode,
+        branchName,
+        item.whatIsDue
+      ].filter(Boolean).join(' ').toLowerCase()
+    });
+  });
+  return out;
+}
+
+function applyStudentPatchToYouthSessionDatasets(root, student, studentDocId, payments) {
+  for (const [dsKey, ds] of root.youthSessionDatasets.entries()) {
+    if (!ds) continue;
+    const sessMatches = !student?.sessionId || dsKey.startsWith(`${student.sessionId}::`);
+    if (!sessMatches && !ds.studentsById?.[studentDocId]) continue;
+    const branchPart = dsKey.split('::')[1] || 'ALL';
+    if (branchPart !== 'ALL' && student?.branchId && student.branchId !== branchPart) continue;
+    if (student) {
+      ds.studentsById[student.id] = student;
+      if (Array.isArray(ds.studentsList)) {
+        const idx = ds.studentsList.findIndex((s) => s && s.id === student.id);
+        if (idx >= 0) ds.studentsList[idx] = student;
+      }
+    }
+    if (ds.paymentsByStudentId) {
+      ds.paymentsByStudentId[studentDocId] = payments;
+    }
+    if (Array.isArray(ds.rawPayments)) {
+      ds.rawPayments = [
+        ...ds.rawPayments.filter((p) => p.studentDocId !== studentDocId),
+        ...payments.map((p) => ({ ...p, studentDocId }))
+      ];
+    }
+    ds.fetchedAt = Date.now();
+  }
+}
+
+const inflightYouthStudentPatches = new Map();
+
+/**
+ * Patches all warm Youth caches (studentsById, youthSessionDatasets, youthPending, badge counts)
+ * after a Youth payment collection with just 2 reads (student doc + payment subcollection).
+ */
+export async function patchYouthStudentInWarmCaches(studentDocId, { profile = null, asOfDate = todayISO() } = {}) {
+  if (!studentDocId) return null;
+  if (inflightYouthStudentPatches.has(studentDocId)) {
+    return inflightYouthStudentPatches.get(studentDocId);
+  }
+  const task = (async () => {
+    const root = ensureCacheRoot();
+    const [meta, stSnap, payments] = await Promise.all([
+      ensureReferenceData({ profile }),
+      getDoc(doc(db, 'students', studentDocId)),
+      fetchStudentPayments(studentDocId)
+    ]);
+    const student = stSnap.exists() ? { id: stSnap.id, ...stSnap.data() } : root.studentsById.get(studentDocId);
+    if (student) root.studentsById.set(student.id, student);
+
+    applyStudentPatchToYouthSessionDatasets(root, student, studentDocId, payments);
+
+    const sessionsList = getAllCachedSessions('youth') || [];
+    const sessMap = new Map(sessionsList.map((s) => [s.id, s]));
+
+    let latestCount = null;
+    for (const [pKey, pendEntry] of root.youthPending.entries()) {
+      if (!pendEntry) continue;
+      const [sid, branchPart, keyAsOf] = pKey.split('::');
+      if (student?.sessionId && sid !== student.sessionId && !pendEntry.studentsById?.[studentDocId]) continue;
+      if (branchPart !== 'ALL' && student?.branchId && student.branchId !== branchPart) continue;
+      const sessObj = sessMap.get(sid) || (student?.sessionId ? { id: sid, name: student.sessionName || '', startDate: '' } : null);
+      if (student) pendEntry.studentsById[student.id] = student;
+      if (pendEntry.paymentsByStudentId) pendEntry.paymentsByStudentId[studentDocId] = payments;
+
+      const kept = (pendEntry.items || []).filter((it) => it.studentDocId !== studentDocId);
+      const effDate = keyAsOf || asOfDate;
+      const newItems = sessObj && sessObj.startDate
+        ? buildEnrichedYouthPendingItemsForStudent(student, payments, sessObj, meta, effDate)
+        : [];
+      const mergedItems = kept.concat(newItems);
+      const updated = {
+        ...pendEntry,
+        items: mergedItems,
+        summary: summarizePendingItems(mergedItems, effDate),
+        fetchedAt: Date.now(),
+        fromCache: false
+      };
+      root.youthPending.set(pKey, updated);
+      latestCount = countUniquePendingStudents(mergedItems);
+    }
+
+    if (latestCount === null && root.youthSessionDatasets.size > 0) {
+      for (const [dsKey, ds] of root.youthSessionDatasets.entries()) {
+        if (!ds) continue;
+        const [sid] = dsKey.split('::');
+        if (student?.sessionId && sid !== student.sessionId && !ds.studentsById?.[studentDocId]) continue;
+        const sessObj = sessMap.get(sid) || (student?.sessionId ? { id: sid, name: student.sessionName || '', startDate: '' } : null);
+        if (sessObj && sessObj.startDate) {
+          const built = buildYouthPendingItemsFromDataset(ds, sessObj, meta, asOfDate);
+          latestCount = countUniquePendingStudents(built.allItems);
+          break;
+        }
+      }
+    }
+
+    if (latestCount !== null) {
+      emitPendingBadgeCount('youth', latestCount);
+    }
+    return { student, payments };
+  })().finally(() => {
+    inflightYouthStudentPatches.delete(studentDocId);
+  });
+  inflightYouthStudentPatches.set(studentDocId, task);
+  return task;
+}
+
 /**
  * Updates one student inside cached Youth Pending reports right after payment collection
- * (only 2 reads: student + subcollection) so cards & rows update immediately.
+ * (only 2 reads: student + subcollection) so cards, rows, badges & shared cache update immediately.
  */
 export async function refreshSingleYouthPendingStudent({
   studentDocId,
   session,
   profile,
+  currentReport = null,
   asOfDate = todayISO()
 } = {}) {
   if (!studentDocId || !session?.id) return null;
   const root = ensureCacheRoot();
   const isBranchHead = profile?.role === 'branch_head' && !!profile?.branchId;
   const cacheKey = `${session.id}::${isBranchHead ? profile.branchId : 'ALL'}::${asOfDate}`;
-  const existing = root.youthPending.get(cacheKey);
-  if (!existing) return null;
+  const existing = root.youthPending.get(cacheKey) || currentReport;
+  if (!existing) {
+    return loadYouthPendingReport({ profile, session, forceRefresh: true, asOfDate });
+  }
 
-  const meta = await ensureReferenceData({ profile });
-  const [stSnap, payments] = await Promise.all([
+  const [meta, stSnap, payments] = await Promise.all([
+    ensureReferenceData({ profile }),
     getDoc(doc(db, 'students', studentDocId)),
     fetchStudentPayments(studentDocId)
   ]);
 
-  const student = stSnap.exists() ? { id: stSnap.id, ...stSnap.data() } : existing.studentsById[studentDocId];
+  const student = stSnap.exists() ? { id: stSnap.id, ...stSnap.data() } : existing.studentsById?.[studentDocId];
+  const nextStudentsById = { ...(existing.studentsById || {}) };
   if (student) {
     root.studentsById.set(student.id, student);
-    existing.studentsById[student.id] = student;
+    nextStudentsById[student.id] = student;
   }
-  existing.paymentsByStudentId[studentDocId] = payments;
+  const nextPaymentsByStudentId = { ...(existing.paymentsByStudentId || {}), [studentDocId]: payments };
 
-  const filteredOut = existing.items.filter((it) => it.studentDocId !== studentDocId);
-  if (student && student.status === 'active') {
-    const evaluated = evaluateYouthStudentDues(student, payments, session, {
-      asOfDate,
-      coursesById: meta.coursesById,
-      branchesById: meta.branchesById,
-      batchesById: meta.batchesById
-    });
-    if (evaluated.eligible && evaluated.items.length) {
-      const marked = filterOverdueItems(markYouthSequentialEligibility(evaluated.items), asOfDate);
-      marked.forEach((item) => {
-        const br = meta.branchesById[item.branchId || student.branchId] || {};
-        const cr = meta.coursesById[item.courseId || student.courseId] || {};
-        const courseCode = String(cr.courseCode || cr.code || item.courseCode || student.courseCode || '').trim();
-        const courseName = item.courseName || student.courseName || cr.name || '';
-        const branchCode = String(br.code || br.branchCode || br.shortCode || item.branchCode || student.branchCode || '').trim();
-        const branchName = item.branchName || student.branchName || br.name || '';
-        filteredOut.push({
-          ...item,
-          courseCode,
-          courseName,
-          branchCode,
-          branchName,
-          org: 'youth',
-          orgLabel: 'Youth Centre',
-          sessionName: session.name || '',
-          searchBlob: [
-            item.studentName,
-            item.studentId,
-            item.phone,
-            courseCode,
-            courseName,
-            item.batchName,
-            branchCode,
-            branchName,
-            item.whatIsDue
-          ].filter(Boolean).join(' ').toLowerCase()
-        });
-      });
-    }
-  }
+  const keptItems = (existing.items || []).filter((it) => it.studentDocId !== studentDocId);
+  const newItems = buildEnrichedYouthPendingItemsForStudent(student, payments, session, meta, asOfDate);
+  const mergedItems = keptItems.concat(newItems);
 
-  existing.items = filteredOut;
-  existing.summary = summarizePendingItems(filteredOut, asOfDate);
-  existing.fetchedAt = Date.now();
-  if (existing.paymentsByStudentId) {
-    existing.paymentsByStudentId[studentDocId] = payments;
-  }
-  const dsKey = `${session.id}::${isBranchHead ? profile.branchId : 'ALL'}`;
-  const cachedDs = root.youthSessionDatasets.get(dsKey);
-  if (cachedDs) {
-    if (student) cachedDs.studentsById[student.id] = student;
-    cachedDs.paymentsByStudentId[studentDocId] = payments;
-    cachedDs.rawPayments = [
-      ...(cachedDs.rawPayments || []).filter((p) => p.studentDocId !== studentDocId),
-      ...payments.map((p) => ({ ...p, studentDocId }))
-    ];
-    cachedDs.fetchedAt = Date.now();
-  }
-  // Also invalidate Youth Payment History & unscoped student lists so switching tabs shows the newly recorded receipt.
+  const updated = {
+    ...existing,
+    ctx: 'youth',
+    items: mergedItems,
+    studentsById: nextStudentsById,
+    paymentsByStudentId: nextPaymentsByStudentId,
+    summary: summarizePendingItems(mergedItems, asOfDate),
+    readCount: 2,
+    asOfDate,
+    fetchedAt: Date.now(),
+    fromCache: false
+  };
+  root.youthPending.set(cacheKey, updated);
+
+  applyStudentPatchToYouthSessionDatasets(root, student, studentDocId, payments);
   root.youthHistory.clear();
   root.studentsLists.clear();
-  return existing;
+  emitPendingBadgeCount('youth', countUniquePendingStudents(mergedItems));
+  return updated;
 }
 
 function decorateKidsStudentsWithActiveBreaks(students = [], breaks = []) {
@@ -1901,9 +2085,121 @@ export function getCachedKidsPending({ asOfDate = todayISO() } = {}) {
   return entry;
 }
 
+function enrichKidsPendingItem(it, meta, studentsById = {}) {
+  const st = studentsById[it.studentDocId] || it.student || {};
+  const br = meta.branchesById[it.branchId || st.branchId] || {};
+  const cr = meta.coursesById[it.courseId || st.courseId]
+    || findCourseByName(meta.coursesById, it.courseName || st.courseName || it.level, 'school')
+    || {};
+  const bt = meta.batchesById[it.batchId || st.batchId] || {};
+  const branchCode = String(br.code || br.branchCode || it.branchCode || st.branchCode || 'HO').trim();
+  const branchName = st.branchName || br.name || 'Head Office';
+  const courseCode = String(cr.courseCode || cr.code || it.courseCode || st.courseCode || '').trim();
+  const courseName = st.courseName || cr.name || it.courseName || it.level || '';
+  const batchName = st.batchName || bt.name || '';
+  const mParts = /^(\d{4})-(\d{2})$/.exec(String(it.month || ''));
+  const monthLabel = mParts
+    ? new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric' }).format(
+      new Date(Date.UTC(Number(mParts[1]), Number(mParts[2]) - 1, 1))
+    )
+    : '';
+  return {
+    ...it,
+    org: 'school',
+    orgLabel: 'Unique Kids',
+    branchId: it.branchId || st.branchId || 'HO',
+    branchCode,
+    branchName,
+    courseId: it.courseId || st.courseId || '',
+    courseCode,
+    courseName,
+    batchId: it.batchId || st.batchId || '',
+    batchName,
+    monthLabel,
+    sessionId: '',
+    sessionName: monthLabel || it.month || '',
+    canCollect: true,
+    searchBlob: [
+      it.studentName,
+      it.studentId,
+      it.phone,
+      courseCode,
+      courseName,
+      batchName,
+      branchCode,
+      branchName,
+      monthLabel,
+      it.whatIsDue
+    ].filter(Boolean).join(' ').toLowerCase()
+  };
+}
+
+let inflightKidsStudentsBreaks = null;
+
 /**
- * Loads Pending & Overdue dues for Unique Kids (active students + unpaid/partial bills + approved breaks),
- * reusing `ensureKidsDataset` / `syncKidsDatasetDelta` to eliminate duplicate collection reads.
+ * Loads only Unique Kids students (`ctx == 'school'`) and breaks (`ctx == 'school'`) without scanning all bills.
+ * Reuses warm `kidsDataset` in RAM when available.
+ */
+export async function ensureKidsStudentsAndBreaks({ profile = null, forceRefresh = false } = {}) {
+  const root = ensureCacheRoot();
+  if (!forceRefresh && root.kidsDataset) {
+    return {
+      studentsList: root.kidsDataset.studentsList || [],
+      studentsById: root.kidsDataset.studentsById || {},
+      breaks: root.kidsDataset.breaks || [],
+      fetchedAt: root.kidsDataset.fetchedAt || Date.now(),
+      readCount: 0,
+      fromCache: true
+    };
+  }
+  if (!forceRefresh && root.kidsStudentsBreaks) {
+    return { ...root.kidsStudentsBreaks, readCount: 0, fromCache: true };
+  }
+  if (!forceRefresh && inflightKidsStudentsBreaks) {
+    return inflightKidsStudentsBreaks;
+  }
+
+  const task = (async () => {
+    const [stSnap, brkSnap] = await Promise.all([
+      getDocs(query(collection(db, 'students'), where('ctx', '==', 'school'))),
+      getDocs(query(collection(db, 'breaks'), where('ctx', '==', 'school'))).catch(() =>
+        getDocs(collection(db, 'breaks')).catch(() => null)
+      )
+    ]);
+    const readCount = stSnap.size + (brkSnap ? brkSnap.size : 0);
+    const rawStudents = stSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const breaks = brkSnap
+      ? brkSnap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((b) => !b.ctx || b.ctx === 'school')
+      : [];
+    const studentsList = decorateKidsStudentsWithActiveBreaks(rawStudents, breaks);
+    const studentsById = {};
+    studentsList.forEach((s) => {
+      studentsById[s.id] = s;
+      root.studentsById.set(s.id, s);
+    });
+    const entry = {
+      studentsList,
+      studentsById,
+      breaks,
+      fetchedAt: Date.now(),
+      readCount,
+      fromCache: false,
+      profileRole: profile?.role || ''
+    };
+    root.kidsStudentsBreaks = entry;
+    return entry;
+  })().finally(() => {
+    inflightKidsStudentsBreaks = null;
+  });
+
+  inflightKidsStudentsBreaks = task;
+  return task;
+}
+
+/**
+ * Loads Pending & Overdue dues for Unique Kids (`due` and `overdue` unpaid bills only).
+ * Queries Firestore strictly for `status in ['unpaid', 'partial']` (no full `bills` collection scan)
+ * and keeps break months excluded.
  */
 export async function loadKidsPendingReport({
   profile = null,
@@ -1913,82 +2209,84 @@ export async function loadKidsPendingReport({
 } = {}) {
   const root = ensureCacheRoot();
   if (!forceRefresh && !deltaRefresh && root.kidsPending && root.kidsPending.asOfDate === asOfDate) {
+    emitPendingBadgeCount('school', countUniquePendingStudents(root.kidsPending.items || []));
     return { ...root.kidsPending, readCount: 0, fromCache: true };
   }
 
-  const existingCached = !forceRefresh ? root.kidsPending : null;
-  const [meta, dataset] = await Promise.all([
-    ensureReferenceData({ forceRefresh: forceRefresh && !deltaRefresh, profile }),
-    (!forceRefresh && deltaRefresh)
-      ? syncKidsDatasetDelta({ profile, syncOpenBills: true })
-      : ensureKidsDataset({ profile, forceRefresh, syncOpenBills: true })
-  ]);
-  const readCount = (meta.fromCache ? 0 : (meta.readCount || 0))
-    + (dataset.fromCache ? 0 : (dataset.readCount || 0));
+  const isSuper = profile?.role === 'superadmin';
+  const curMonth = asOfDate.slice(0, 7);
 
-  if (!forceRefresh && deltaRefresh && dataset.deltaUsed && dataset.changedCount === 0 && existingCached && existingCached.asOfDate === asOfDate) {
-    const untouched = { ...existingCached, fetchedAt: Date.now(), readCount, fromCache: false };
-    root.kidsPending = untouched;
-    return untouched;
+  const [meta, sbData] = await Promise.all([
+    ensureReferenceData({ forceRefresh: forceRefresh && !deltaRefresh, profile }),
+    ensureKidsStudentsAndBreaks({ profile, forceRefresh })
+  ]);
+  let readCount = (meta.fromCache ? 0 : (meta.readCount || 0))
+    + (sbData.fromCache ? 0 : (sbData.readCount || 0));
+
+  const students = sbData.studentsList || [];
+  const studentsById = sbData.studentsById || {};
+  const breaks = sbData.breaks || [];
+
+  // Query ONLY unpaid / partial Kids bills from Firestore (never historical paid/stopped bills)
+  const openSnap = await getDocs(query(
+    collection(db, 'bills'),
+    where('ctx', '==', 'school'),
+    where('status', 'in', ['unpaid', 'partial'])
+  ));
+  readCount += openSnap.size;
+  const openBills = openSnap.docs.map((d) => {
+    const b = { id: d.id, ...d.data() };
+    root.billsById.set(b.id, b);
+    return b;
+  });
+
+  // Once per day, verify missing current-month bill generation without scanning prior paid months
+  const alreadySyncedCurMonth = root.kidsCurrentMonthSyncedAsOf === asOfDate
+    || root.kidsDataset?.billsSyncedAsOf === asOfDate;
+  if (isSuper && !alreadySyncedCurMonth) {
+    try {
+      const curSnap = await getDocs(query(
+        collection(db, 'bills'),
+        where('ctx', '==', 'school'),
+        where('month', '==', curMonth)
+      ));
+      readCount += curSnap.size;
+      const curMonthBills = curSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const curMonthCandidates = students
+        .filter((s) => s && isKidsStudentEligible(s))
+        .map((s) => ({ ...s, firstMonthlyMonth: curMonth }));
+      const breakMap = buildApprovedBreakMonthsMap(breaks);
+      const filteredCandidates = curMonthCandidates.filter((s) => {
+        const orig = studentsById[s.id] || s;
+        const rawStart = orig.firstMonthlyMonth || '';
+        const bSet = new Set([...(breakMap.get(s.id) || []), ...(s.studentId ? (breakMap.get(s.studentId) || []) : [])]);
+        if (bSet.has(curMonth)) return false;
+        return !rawStart || rawStart <= curMonth;
+      });
+      const created = await syncOpenKidsBills(db, {
+        students: filteredCandidates,
+        bills: curMonthBills,
+        breaks,
+        asOfDate
+      });
+      if (created && created.length) {
+        created.forEach((b) => {
+          if (b?.id) {
+            root.billsById.set(b.id, b);
+            openBills.push(b);
+          }
+        });
+      }
+      root.kidsCurrentMonthSyncedAsOf = asOfDate;
+    } catch (_) {
+      /* ignore if index missing in local unit harness */
+    }
   }
 
-  const students = dataset.studentsList || [];
-  const studentsById = dataset.studentsById || {};
-  const bills = dataset.bills || [];
-  const breaks = dataset.breaks || [];
-
-  const rawItems = filterOverdueItems(
-    evaluateKidsPendingBills({ students, bills, breaks, asOfDate }),
-    asOfDate
+  const rawItems = filterKidsPendingItems(
+    evaluateKidsPendingBills({ students, bills: openBills, breaks, asOfDate })
   );
-  const items = rawItems.map((it) => {
-    const st = studentsById[it.studentDocId] || {};
-    const br = meta.branchesById[it.branchId || st.branchId] || {};
-    const cr = meta.coursesById[it.courseId || st.courseId]
-      || findCourseByName(meta.coursesById, it.courseName || st.courseName || it.level, 'school')
-      || {};
-    const bt = meta.batchesById[it.batchId || st.batchId] || {};
-    const branchCode = String(br.code || br.branchCode || it.branchCode || st.branchCode || 'HO').trim();
-    const branchName = st.branchName || br.name || 'Head Office';
-    const courseCode = String(cr.courseCode || cr.code || it.courseCode || st.courseCode || '').trim();
-    const courseName = st.courseName || cr.name || it.courseName || it.level || '';
-    const batchName = st.batchName || bt.name || '';
-    const mParts = /^(\d{4})-(\d{2})$/.exec(String(it.month || ''));
-    const monthLabel = mParts
-      ? new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric' }).format(
-        new Date(Date.UTC(Number(mParts[1]), Number(mParts[2]) - 1, 1))
-      )
-      : '';
-    return {
-      ...it,
-      org: 'school',
-      orgLabel: 'Unique Kids',
-      branchId: it.branchId || st.branchId || 'HO',
-      branchCode,
-      branchName,
-      courseId: it.courseId || st.courseId || '',
-      courseCode,
-      courseName,
-      batchId: it.batchId || st.batchId || '',
-      batchName,
-      monthLabel,
-      sessionId: '',
-      sessionName: monthLabel || it.month || '',
-      canCollect: true,
-      searchBlob: [
-        it.studentName,
-        it.studentId,
-        it.phone,
-        courseCode,
-        courseName,
-        batchName,
-        branchCode,
-        branchName,
-        monthLabel,
-        it.whatIsDue
-      ].filter(Boolean).join(' ').toLowerCase()
-    };
-  });
+  const items = rawItems.map((it) => enrichKidsPendingItem(it, meta, studentsById));
 
   const payload = {
     ctx: 'school',
@@ -1998,11 +2296,180 @@ export async function loadKidsPendingReport({
     summary: summarizePendingItems(items, asOfDate),
     readCount,
     asOfDate,
-    fetchedAt: dataset.fetchedAt || Date.now(),
+    fetchedAt: Date.now(),
     fromCache: false
   };
   root.kidsPending = payload;
+  emitPendingBadgeCount('school', countUniquePendingStudents(items));
   return payload;
+}
+
+const inflightKidsStudentPatches = new Map();
+
+export async function fetchSingleStudentKidsBillsAndBreaks(studentDocId, studentCode = '') {
+  const keys = [...new Set([studentDocId, studentCode].filter(Boolean))];
+  const bills = [];
+  const breaks = [];
+  for (const k of keys) {
+    const [bSnap, brSnap] = await Promise.all([
+      getDocs(query(collection(db, 'bills'), where('studentId', '==', k))).catch(() => null),
+      getDocs(query(collection(db, 'breaks'), where('studentId', '==', k))).catch(() => null)
+    ]);
+    if (bSnap) bSnap.docs.forEach((d) => { if (!bills.some((x) => x.id === d.id)) bills.push({ id: d.id, ...d.data() }); });
+    if (brSnap) brSnap.docs.forEach((d) => { if (!breaks.some((x) => x.id === d.id)) breaks.push({ id: d.id, ...d.data() }); });
+  }
+  return { bills, breaks };
+}
+
+export async function fetchSingleStudentKidsPayments(studentDocId, studentCode = '') {
+  const keys = [...new Set([studentDocId, studentCode].filter(Boolean))];
+  const payments = [];
+  for (const k of keys) {
+    const pSnap = await getDocs(query(collection(db, 'payments'), where('studentId', '==', k))).catch(() => null);
+    if (pSnap) pSnap.docs.forEach((d) => { if (!payments.some((x) => x.id === d.id)) payments.push({ id: d.id, ...d.data() }); });
+  }
+  return payments;
+}
+
+/**
+ * Patches all warm Kids caches (`studentsById`, `kidsStudentsBreaks`, `kidsDataset`, `kidsPending`,
+ * `billsById`, and badge counts) for one student right after a payment with bounded single-student reads.
+ */
+export async function patchKidsStudentInWarmCaches(studentDocId, {
+  profile = null,
+  asOfDate = todayISO(),
+  currentPendingFallback = null
+} = {}) {
+  if (!studentDocId) return null;
+  if (inflightKidsStudentPatches.has(studentDocId)) {
+    return inflightKidsStudentPatches.get(studentDocId);
+  }
+  const task = (async () => {
+    const root = ensureCacheRoot();
+    const knownStudent = root.studentsById.get(studentDocId)
+      || root.kidsDataset?.studentsById?.[studentDocId]
+      || root.kidsStudentsBreaks?.studentsById?.[studentDocId]
+      || root.kidsPending?.studentsById?.[studentDocId]
+      || null;
+    const [meta, stSnap] = await Promise.all([
+      ensureReferenceData({ profile }),
+      getDoc(doc(db, 'students', studentDocId))
+    ]);
+    const rawStudent = stSnap.exists() ? { id: stSnap.id, ...stSnap.data() } : knownStudent;
+    const { bills: stuBills, breaks: stuBreaks } = await fetchSingleStudentKidsBillsAndBreaks(
+      studentDocId,
+      rawStudent?.studentId || ''
+    );
+    const [student] = rawStudent ? decorateKidsStudentsWithActiveBreaks([rawStudent], stuBreaks) : [null];
+    const stuKeys = new Set([studentDocId, student?.studentId].filter(Boolean));
+
+    if (student) root.studentsById.set(student.id, student);
+    stuBills.forEach((b) => { if (b?.id) root.billsById.set(b.id, b); });
+
+    if (root.kidsStudentsBreaks) {
+      if (student) {
+        root.kidsStudentsBreaks.studentsById[student.id] = student;
+        const idx = (root.kidsStudentsBreaks.studentsList || []).findIndex((x) => x && x.id === student.id);
+        if (idx >= 0) root.kidsStudentsBreaks.studentsList[idx] = student;
+        else root.kidsStudentsBreaks.studentsList.push(student);
+      }
+      root.kidsStudentsBreaks.breaks = [
+        ...(root.kidsStudentsBreaks.breaks || []).filter((b) => !stuKeys.has(b.studentId) && !stuKeys.has(b.studentCode)),
+        ...stuBreaks
+      ];
+      root.kidsStudentsBreaks.fetchedAt = Date.now();
+    }
+
+    if (root.kidsDataset) {
+      if (student) {
+        root.kidsDataset.studentsById[student.id] = student;
+        const idx = (root.kidsDataset.studentsList || []).findIndex((x) => x && x.id === student.id);
+        if (idx >= 0) root.kidsDataset.studentsList[idx] = student;
+        else root.kidsDataset.studentsList.push(student);
+      }
+      root.kidsDataset.bills = [
+        ...(root.kidsDataset.bills || []).filter((b) => !stuKeys.has(b.studentId) && !stuKeys.has(b.studentCode)),
+        ...stuBills
+      ];
+      root.kidsDataset.breaks = [
+        ...(root.kidsDataset.breaks || []).filter((b) => !stuKeys.has(b.studentId) && !stuKeys.has(b.studentCode)),
+        ...stuBreaks
+      ];
+      root.kidsDataset.fetchedAt = Date.now();
+    }
+
+    const basePending = root.kidsPending || currentPendingFallback;
+    if (basePending) {
+      const nextStudentsById = { ...(basePending.studentsById || {}) };
+      if (student) nextStudentsById[student.id] = student;
+      const keptItems = (basePending.items || []).filter((it) => it.studentDocId !== studentDocId);
+      const rawNew = student
+        ? filterKidsPendingItems(
+          evaluateKidsPendingBills({
+            students: [student],
+            bills: stuBills,
+            breaks: stuBreaks,
+            asOfDate: basePending.asOfDate || asOfDate
+          })
+        )
+        : [];
+      const enrichedNew = rawNew.map((it) => enrichKidsPendingItem(it, meta, nextStudentsById));
+      const mergedItems = keptItems.concat(enrichedNew);
+      const effDate = basePending.asOfDate || asOfDate;
+      const updated = {
+        ...basePending,
+        ctx: 'school',
+        items: mergedItems,
+        studentsById: nextStudentsById,
+        summary: summarizePendingItems(mergedItems, effDate),
+        fetchedAt: Date.now(),
+        fromCache: false
+      };
+      root.kidsPending = updated;
+      emitPendingBadgeCount('school', countUniquePendingStudents(mergedItems));
+    } else if (root.kidsDataset) {
+      const dsItems = filterKidsPendingItems(
+        evaluateKidsPendingBills({
+          students: root.kidsDataset.studentsList || [],
+          bills: root.kidsDataset.bills || [],
+          breaks: root.kidsDataset.breaks || [],
+          asOfDate
+        })
+      );
+      emitPendingBadgeCount('school', countUniquePendingStudents(dsItems));
+    }
+
+    root.kidsHistory = null;
+    return { student, bills: stuBills, breaks: stuBreaks };
+  })().finally(() => {
+    inflightKidsStudentPatches.delete(studentDocId);
+  });
+  inflightKidsStudentPatches.set(studentDocId, task);
+  return task;
+}
+
+/**
+ * Refreshes one Kids student in cached `kidsPending` after payment collection
+ * so rows (disappearing if paid or updating if partial), KPIs, and badges update immediately.
+ */
+export async function refreshSingleKidsPendingStudent({
+  studentDocId,
+  profile = null,
+  currentReport = null,
+  asOfDate = todayISO()
+} = {}) {
+  if (!studentDocId) return null;
+  const root = ensureCacheRoot();
+  const existing = root.kidsPending || currentReport;
+  if (!existing) {
+    return loadKidsPendingReport({ profile, forceRefresh: true, asOfDate });
+  }
+  await patchKidsStudentInWarmCaches(studentDocId, {
+    profile,
+    asOfDate,
+    currentPendingFallback: existing
+  });
+  return root.kidsPending;
 }
 
 /**

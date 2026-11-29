@@ -289,6 +289,14 @@
         { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "monthlyFee", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "bills",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ctx", "order": "ASCENDING" },
+        { "fieldPath": "month", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [

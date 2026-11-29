@@ -1,6 +1,6 @@
 import { app } from '../config/firebase-config.js';
 
-export const APP_VERSION = '1.8.201';
+export const APP_VERSION = '1.8.202';
 
 export const APP_CACHE = {
   currentUser: null,
@@ -24,6 +24,7 @@ export function clearAppCache() {
   APP_CACHE.usersByEmail = {};
   APP_CACHE.usersList = [];
   APP_CACHE.usersLoaded = false;
+  APP_CACHE.pendingBadgeCounts = {};
   APP_CACHE.branding = { orgName: '', tagline: '', address: '', phone: '', logoUrl: '', logoDarkUrl: '', signatureUrl: '' };
   if (APP_CACHE.dashboardArchiveReminder instanceof Map) {
     APP_CACHE.dashboardArchiveReminder.clear();

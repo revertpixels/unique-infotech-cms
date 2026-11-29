@@ -39,6 +39,44 @@
 
 ---
 
+### [2026-11-29 12:40] Version 1.8.202 — Live Payment Sync (Youth & Kids), Simplified Kids Collect Fees & Kids Pending 25/Page
+
+**What was built:**
+- **Youth Pending & Overdue Bug Fix + Cross-Page Live Sync (`public/js/services/payment.service.js`, `public/js/components/payment-popup.js`, `public/js/services/report.service.js`, `public/js/pages/pending.page.js`, `public/js/components/sidebar.js`, `public/js/components/topbar.js`, `public/js/core/app.js`, `public/js/pages/dashboard.page.js`, `public/js/pages/payments.page.js`, `public/js/pages/pay-fees.page.js`, `public/js/pages/student-profile.page.js`)**:
+  - Included `{ reason, ctx, studentDocId, ... }` metadata on `uic:data-mutated` payment dispatches (`payment.service.js`, `payment-popup.js`).
+  - Updated `report.service.js`'s `uic:data-mutated` listener so targeted Youth (`payment:record`) and Kids (`kids:payment`) payments patch warm caches in-place (`patchYouthStudentInWarmCaches`, `patchKidsStudentInWarmCaches`, clearing only `youthHistory` / `kidsHistory` / `studentsLists`) instead of wiping `youthPending` before `onSuccess` runs `refreshSingleYouthPendingStudent`.
+  - Updated `pending.page.js` `handleYouthCollect` & `handleKidsCollect` `onSuccess` (plus live `uic:data-mutated` listener) so full payment removes rows immediately, partial payment keeps rows with updated remaining due, KPIs & badges update live without page refresh, and navigating away & returning retains fresh state.
+  - Added live `uic:pending-count-changed` listener to `sidebar.js` (`setNavCount`) and `topbar.js` (`setNotifCount` + route click), plus `uic:data-mutated` listeners on Youth Dashboard and Payment History (`payments.page.js`) and single-student live cache sync on `pay-fees.page.js` and `student-profile.page.js`.
+- **Kids Collect Fees Simplified (`public/pages/school-fees.html`, `public/css/pages/school-fees.css`, `public/js/pages/school-fees.page.js`)**:
+  - Removed the `"All bills"` tab (`#sf-tab-all`, `#sf-all-view`, `#sf-rows`) and `"Today's collections"` box (`#sf-today-card`) so `#/school-fees` matches Youth's `#/pay-fees` (Search + Student Card + Month-wise Bills + `Collect` / `Collect all due`).
+  - Switched `#/school-fees` from full-collection `ensureKidsDataset` + `loadKidsPaymentHistory` upfront scans to `ensureKidsStudentsAndBreaks` + on-demand single-student `fetchSingleStudentKidsBillsAndBreaks`, `fetchSingleStudentKidsPayments`, and per-student `syncOpenKidsBills`.
+  - Linked Kids Dashboard (`public/pages/dashboard.html`) `Dues Pending` and `Overdue` KPI cards to `#/school-pending` and `#/school-pending?status=overdue`.
+- **Kids Pending & Overdue Aligned With Youth (`public/js/services/report.service.js`, `public/js/pages/pending.page.js`, `firestore.indexes.json`)**:
+  - Updated `loadKidsPendingReport` to query ONLY unpaid/partial bills (`where('ctx', '==', 'school'), where('status', 'in', ['unpaid', 'partial'])`) plus once-daily `curMonth` sync (`where('ctx', '==', 'school'), where('month', '==', curMonth)`, backed by new `bills (ctx ASC, month ASC)` composite index in `firestore.indexes.json`).
+  - Uses `filterKidsPendingItems` (`due` + `overdue` unpaid bills only; excludes `upcoming`, `paid`, `stopped`, and break months), adds `'due'` / `'overdue'` options in `getDaysLateFilterOptions('school')`, updates Kids KPI labels (`Pending Students`, `Unpaid Amount`), shows `"Due (not overdue)"` subtext on due rows, and sets Kids paging to `KIDS_PENDING_PAGE_SIZE = 25` (while Youth stays at `PAGE_SIZE = 10`).
+- **Late Fine Calculation Documented (No Code Change)**:
+  - Verified exact current Kids late fine logic in `public/js/utils/school-billing.js` (`LATE_FEE_PER_DAY = 1`, `dueDateForMonth = monthISO + '-10'`, calendar-day diff via `fineFor`, Rs. 0 on 1st–10th, Rs. 1/day from 11th onward in `Asia/Kolkata` timezone) and documented it in `docs/reports/v1.8.202-report.md`.
+- **Version Bump & Reports**:
+  - Bumped `APP_VERSION` / `?v=` to `1.8.202` (`359` replacements across `55` files in `public/`), added `docs/reports/v1.8.202-report.md` and `docs/reports/v1.8.202-changes.txt`. **Not deployed yet** (awaiting user approval before deploying new `bills` index + hosting).
+
+**Why:**
+- Fix the Youth `#/pending` bug where paid rows lingered until manual reload because global cache invalidation wiped `youthPending` before `onSuccess`, keep all Youth & Kids views/caches/badges live after payments, streamline `#/school-fees` to instant on-demand loading without `"All bills"` or `"Today's collections"`, and make `#/school-pending` fast (`unpaid`/`partial` bills only, `25`/page).
+
+**Files touched:**
+- CREATED: `docs/reports/v1.8.202-report.md`, `docs/reports/v1.8.202-changes.txt`
+- MODIFIED: `firestore.indexes.json`, `public/js/core/app.js`, `public/js/components/sidebar.js`, `public/js/components/topbar.js`, `public/js/components/payment-popup.js`, `public/js/services/payment.service.js`, `public/js/services/report.service.js`, `public/js/pages/pending.page.js`, `public/pages/school-fees.html`, `public/css/pages/school-fees.css`, `public/js/pages/school-fees.page.js`, `public/pages/dashboard.html`, `public/js/pages/dashboard.page.js`, `public/js/pages/payments.page.js`, `public/js/pages/pay-fees.page.js`, `public/js/pages/student-profile.page.js`, `docs/02-PROGRESS-LOG.md` (+ `bump-version.js 1.8.202` across `55` files in `public/`)
+
+**Firestore changes:**
+- `firestore.indexes.json`: Added composite index on `bills` (`ctx ASC`, `month ASC`) for bounded current-month bill checks without scanning paid historical bills.
+
+**Tested on:**
+- Chrome Desktop & Firebase Emulators: ✅ All 10 checks passed (`check-imports`, UTF-8 scan, `run-tests.mjs`, `verify-v18201.mjs` incl. new `v1.8.202` Youth & Kids live sync + `25`/page checks, `verify-kids-break-v196.mjs`, `verify-router-regression.mjs`, `verify-dashboard.mjs`, `verify-reports.mjs`, `verify-archives.mjs`, `verify-auth-profile.mjs`) with 0 failures and 0 Chrome console errors.
+
+**Next task:**
+- Await user review and deploy approval (`firestore:indexes` -> wait READY -> `firestore:rules` -> `hosting`), then verify live console.
+
+---
+
 ### [2026-11-28 21:50] Version 1.8.201 — Admission Form Auto-Scroll/Focus, Kids Pay-Fees Style Collect Fees & Break Management Completion
 
 **What was built:**

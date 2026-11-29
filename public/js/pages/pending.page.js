@@ -1,23 +1,24 @@
 // pending.page.js — Shared Overdue Payments view for Youth Centre (#/pending) & Unique Kids (#/school-pending).
 // Matches payments.page.js layout (no inner scroll, shared 10-row pager, short codes, icon actions, details popup).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.201';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.201';
-import { openPopup } from '../components/modal.js?v=1.8.201';
-import { showToast } from '../components/toast.js?v=1.8.201';
-import { renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.201';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.201';
+import { createSelect } from '../components/ui-select.js?v=1.8.202';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.202';
+import { openPopup } from '../components/modal.js?v=1.8.202';
+import { showToast } from '../components/toast.js?v=1.8.202';
+import { renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.202';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.202';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.201';
+} from '../core/sessions.js?v=1.8.202';
 import {
   ensureReferenceData,
   getCachedReferenceData,
   scopeReferenceDataByCtx,
   filterOverdueItems,
+  filterKidsPendingItems,
   getDaysLateFilterOptions,
   matchesDaysLateFilter,
   buildOverdueDetailsModel,
@@ -26,6 +27,9 @@ import {
   loadKidsPendingReport,
   getCachedKidsPending,
   refreshSingleYouthPendingStudent,
+  refreshSingleKidsPendingStudent,
+  emitPendingBadgeCount,
+  countUniquePendingStudents,
   loadStudentPhotos,
   getCachedStudentPhoto,
   summarizePendingItems,
@@ -39,14 +43,21 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.201';
-import { initials } from '../utils/formatter.js?v=1.8.201';
+} from '../services/report.service.js?v=1.8.202';
+import { initials } from '../utils/formatter.js?v=1.8.202';
+
+const KIDS_PENDING_PAGE_SIZE = 25;
+function getPageSize() {
+  return state?.ctx === 'school' ? KIDS_PENDING_PAGE_SIZE : PAGE_SIZE;
+}
 
 let state = null;
 let sessionListener = null;
 let sessionsLoadedListener = null;
 let sessionsChangedListener = null;
+let dataMutatedListener = null;
 let lastMountedCtx = null;
+let collectingStudentDocId = '';
 
 function $(id) {
   return document.getElementById(id);
@@ -158,6 +169,12 @@ export async function mount({ container, profile, ctx }) {
   }
   lastMountedCtx = activeCtx;
 
+  const rawHash = location.hash || '';
+  const qIdx = rawHash.indexOf('?');
+  const urlParams = qIdx !== -1 ? new URLSearchParams(rawHash.slice(qIdx)) : null;
+  const initialStatusParam = urlParams ? String(urlParams.get('status') || '').toLowerCase() : '';
+  const initialDaysLate = (activeCtx === 'school' && initialStatusParam === 'overdue') ? 'overdue' : 'all';
+
   state = {
     profile,
     ctx: activeCtx,
@@ -166,7 +183,7 @@ export async function mount({ container, profile, ctx }) {
     activeSession: null,
     filters: {
       search: '',
-      daysLate: 'all',
+      daysLate: initialDaysLate,
       courseId: 'all',
       sort: 'daysLate_desc'
     },
@@ -184,6 +201,12 @@ export async function mount({ container, profile, ctx }) {
   $('pend-title').textContent = isSchool
     ? 'Unique Kids — Pending & Overdue'
     : 'Youth Centre — Pending & Overdue';
+  const tblTitle = $('pend-table-title');
+  if (tblTitle) tblTitle.textContent = isSchool ? 'Pending & Overdue Bills' : 'Overdue Payments';
+  const kpiStuLbl = $('pend-kpi-students')?.previousElementSibling;
+  if (kpiStuLbl) kpiStuLbl.textContent = isSchool ? 'Pending Students' : 'Overdue Students';
+  const kpiAmtLbl = $('pend-kpi-overdue')?.previousElementSibling;
+  if (kpiAmtLbl) kpiAmtLbl.textContent = isSchool ? 'Unpaid Amount' : 'Overdue Amount';
   $('pend-course-label').textContent = isSchool ? 'Level' : 'Course';
   const searchInp = $('pend-search');
   if (searchInp) {
@@ -234,9 +257,9 @@ function initControls() {
   });
 
   state.selects.daysLate = createSelect($('pend-days-host'), {
-    options: getDaysLateFilterOptions(),
-    value: 'all',
-    ariaLabel: 'Days late',
+    options: getDaysLateFilterOptions(state.ctx),
+    value: state.filters.daysLate || 'all',
+    ariaLabel: isSchool ? 'Status / Days late' : 'Days late',
     onChange: (val) => {
       state.filters.daysLate = val || 'all';
       state.page = 1;
@@ -391,6 +414,42 @@ function bindEvents() {
   window.addEventListener('uic:session-selected', sessionListener);
   window.addEventListener('uic:sessions-loaded', sessionsLoadedListener);
   window.addEventListener('uic:sessions-changed', sessionsChangedListener);
+
+  dataMutatedListener = async (ev) => {
+    if (!state || state.destroyed) return;
+    const detail = ev?.detail || {};
+    const reason = String(detail.reason || '');
+    if (collectingStudentDocId && detail.studentDocId === collectingStudentDocId) return;
+    if (reason === 'payment:record' && state.ctx === 'youth' && detail.studentDocId && state.activeSession) {
+      const updated = await refreshSingleYouthPendingStudent({
+        studentDocId: detail.studentDocId,
+        session: state.activeSession,
+        profile: state.profile,
+        currentReport: state.report
+      }).catch(() => null);
+      if (updated && state && !state.destroyed) {
+        state.report = updated;
+        applyFiltersAndRender();
+      }
+      return;
+    }
+    if (reason === 'kids:payment' && state.ctx === 'school' && detail.studentDocId) {
+      const updated = await refreshSingleKidsPendingStudent({
+        studentDocId: detail.studentDocId,
+        profile: state.profile,
+        currentReport: state.report
+      }).catch(() => null);
+      if (updated && state && !state.destroyed) {
+        state.report = updated;
+        applyFiltersAndRender();
+      }
+      return;
+    }
+    if (state.ctx === 'youth' && reason.startsWith('kids')) return;
+    if (state.ctx === 'school' && (reason.startsWith('youth') || reason === 'payment:record' || reason === 'admission:payment')) return;
+    bootstrapData({ forceRefresh: state.ctx === 'school', deltaRefresh: state.ctx === 'youth', background: true }).catch(() => {});
+  };
+  window.addEventListener('uic:data-mutated', dataMutatedListener);
 }
 
 function resetAllFilters({ skipRender = false } = {}) {
@@ -713,11 +772,14 @@ function updateFilterIndicators() {
 function applyFiltersAndRender() {
   if (!state || !state.report) return;
   const asOf = state.report.asOfDate || todayISO();
-  const overdueOnly = filterOverdueItems(state.report.items || [], asOf);
-  const matching = overdueOnly.filter(matchStructuralFilters);
+  const baseItems = state.ctx === 'school'
+    ? filterKidsPendingItems(state.report.items || [])
+    : filterOverdueItems(state.report.items || [], asOf);
+  const matching = baseItems.filter(matchStructuralFilters);
 
   const kpi = summarizePendingItems(matching, asOf);
-  updateKpiCards(kpi);
+  updateKpiCards(kpi, matching);
+  emitPendingBadgeCount(state.ctx, countUniquePendingStudents(baseItems));
 
   state.filteredItems = sortItems(matching, state.filters.sort);
 
@@ -725,20 +787,29 @@ function applyFiltersAndRender() {
   renderTablePage();
 }
 
-function updateKpiCards(kpi) {
-  $('pend-kpi-students').textContent = String(kpi.overdueStudentCount);
-  $('pend-kpi-students-sub').textContent = kpi.totalRows === 1
-    ? '1 overdue item'
-    : `${kpi.totalRows} overdue items`;
-  $('pend-kpi-overdue').textContent = formatINR(kpi.overdueAmount);
+function updateKpiCards(kpi, matching = []) {
+  const isSchool = state?.ctx === 'school';
+  const studentCount = isSchool ? countUniquePendingStudents(matching) : kpi.overdueStudentCount;
+  const principalTotal = isSchool ? (kpi.overdueAmount + kpi.dueThisMonthAmount) : kpi.overdueAmount;
+  const grandTotal = isSchool ? (principalTotal + kpi.lateFeesTotal) : kpi.overdueWithLate;
+  const dueCount = isSchool ? matching.filter((it) => String(it.status || '').toLowerCase() === 'due').length : 0;
+  const overdueCount = isSchool ? matching.filter((it) => String(it.status || '').toLowerCase() === 'overdue').length : kpi.totalRows;
+
+  $('pend-kpi-students').textContent = String(studentCount);
+  $('pend-kpi-students-sub').textContent = isSchool
+    ? (matching.length === 1
+      ? '1 unpaid bill'
+      : `${matching.length} unpaid (${overdueCount} overdue, ${dueCount} due)`)
+    : (kpi.totalRows === 1 ? '1 overdue item' : `${kpi.totalRows} overdue items`);
+  $('pend-kpi-overdue').textContent = formatINR(principalTotal);
   $('pend-kpi-late').textContent = formatINR(kpi.lateFeesTotal);
-  $('pend-kpi-total-due').textContent = formatINR(kpi.overdueWithLate);
+  $('pend-kpi-total-due').textContent = formatINR(grandTotal);
   $('pend-kpi-oldest').textContent = kpi.maxDaysLate > 0
     ? `${kpi.maxDaysLate} ${kpi.maxDaysLate === 1 ? 'day' : 'days'}`
     : '0 days';
   $('pend-kpi-oldest-sub').textContent = kpi.oldestStudentName
     ? toTitleCaseIfCaps(kpi.oldestStudentName)
-    : 'No overdue items';
+    : (isSchool ? 'No overdue bills' : 'No overdue items');
 }
 
 function renderTablePage() {
@@ -747,6 +818,7 @@ function renderTablePage() {
   const footBar = $('pend-foot');
   if (!tbody) return;
 
+  const pageSize = getPageSize();
   const list = state.filteredItems;
   if (countBadge) countBadge.textContent = list.length === 1 ? '1 item' : `${list.length} items`;
 
@@ -754,22 +826,24 @@ function renderTablePage() {
     const hasFilter = $('pend-clear-filters') && !$('pend-clear-filters').hidden;
     renderEmptyTableState(tbody, {
       colSpan: 8,
-      title: hasFilter ? 'No matching overdue payments' : 'No overdue payments - everyone is up to date',
+      title: hasFilter
+        ? (state.ctx === 'school' ? 'No matching unpaid bills' : 'No matching overdue payments')
+        : (state.ctx === 'school' ? 'No pending dues - everyone is up to date' : 'No overdue payments - everyone is up to date'),
       desc: hasFilter
-        ? 'No overdue records match your search or filter criteria.'
+        ? 'No records match your search or filter criteria.'
         : (state.ctx === 'school'
-          ? 'All Unique Kids students are up to date on past-due monthly fees.'
+          ? 'All eligible Unique Kids students have cleared their open monthly fees.'
           : 'All active students in this session are up to date on past-due installments.'),
       onClear: hasFilter ? () => resetAllFilters() : undefined
     });
-    if (footBar) renderPager(footBar, { page: 1, pageSize: PAGE_SIZE, totalItems: 0, showWhenSingle: false });
+    if (footBar) renderPager(footBar, { page: 1, pageSize, totalItems: 0, showWhenSingle: false });
     return;
   }
 
-  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
   if (state.page > totalPages) state.page = totalPages;
-  const start = (state.page - 1) * PAGE_SIZE;
-  const pageItems = list.slice(start, start + PAGE_SIZE);
+  const start = (state.page - 1) * pageSize;
+  const pageItems = list.slice(start, start + pageSize);
 
   tbody.innerHTML = '';
   for (const item of pageItems) {
@@ -779,7 +853,7 @@ function renderTablePage() {
   if (footBar) {
     renderPager(footBar, {
       page: state.page,
-      pageSize: PAGE_SIZE,
+      pageSize,
       totalItems: list.length,
       showWhenSingle: true,
       onPageChange: (nextPage) => {
@@ -910,6 +984,8 @@ function buildPendingRow(item) {
       days >= 30 ? 'lp-sub fr-days-late is-severe' : 'lp-sub fr-days-late',
       `${days} ${days === 1 ? 'day' : 'days'} late`
     ));
+  } else if (isSchool) {
+    dtWrap.appendChild(mk('span', 'lp-sub', 'Due (not overdue)'));
   }
   tdDueDate.appendChild(dtWrap);
 
@@ -1190,7 +1266,22 @@ function handleKidsCollect(item) {
     preselectedBillId: item.billId || '',
     from: 'school-pending',
     onSuccess: async () => {
-      await bootstrapData({ forceRefresh: false, deltaRefresh: true });
+      collectingStudentDocId = item.studentDocId;
+      try {
+        const updated = await refreshSingleKidsPendingStudent({
+          studentDocId: item.studentDocId,
+          profile: state.profile,
+          currentReport: state.report
+        });
+        if (updated && state && !state.destroyed) {
+          state.report = updated;
+          applyFiltersAndRender();
+        }
+      } catch (e) {
+        console.warn('[pending] kids single student refresh failed', e);
+      } finally {
+        collectingStudentDocId = '';
+      }
     }
   });
 }
@@ -1214,11 +1305,13 @@ function handleYouthCollect(item) {
     payments,
     from: 'pending',
     onSuccess: async () => {
+      collectingStudentDocId = item.studentDocId;
       try {
         const updated = await refreshSingleYouthPendingStudent({
           studentDocId: item.studentDocId,
           session,
-          profile: state.profile
+          profile: state.profile,
+          currentReport: state.report
         });
         if (updated && state && !state.destroyed) {
           state.report = updated;
@@ -1226,6 +1319,8 @@ function handleYouthCollect(item) {
         }
       } catch (e) {
         console.warn('[pending] single student refresh failed', e);
+      } finally {
+        collectingStudentDocId = '';
       }
     }
   });
@@ -1290,6 +1385,9 @@ function handlePrint() {
   const list = state?.filteredItems || [];
   const kpi = summarizePendingItems(list, state?.report?.asOfDate || todayISO());
   const isSchool = state.ctx === 'school';
+  const principalTotal = isSchool ? (kpi.overdueAmount + kpi.dueThisMonthAmount) : kpi.overdueAmount;
+  const grandTotal = isSchool ? (principalTotal + kpi.lateFeesTotal) : kpi.overdueWithLate;
+  const studentCount = isSchool ? countUniquePendingStudents(list) : kpi.overdueStudentCount;
   const sessionName = !isSchool
     ? (state.activeSession?.name || 'Active Session')
     : 'Unique Kids Monthly Billing';
@@ -1297,13 +1395,13 @@ function handlePrint() {
     ? `${kpi.maxDaysLate} ${kpi.maxDaysLate === 1 ? 'day' : 'days'}${kpi.oldestStudentName ? ' (' + toTitleCaseIfCaps(kpi.oldestStudentName) + ')' : ''}`
     : '0 days';
   const ok = openPrintSheet({
-    title: `${isSchool ? 'Unique Kids' : 'Youth Centre'} — Overdue Payments Report`,
-    subtitle: `Scope: ${sessionName} · Overdue items: ${list.length}`,
+    title: `${isSchool ? 'Unique Kids — Pending & Overdue' : 'Youth Centre — Overdue Payments Report'}`,
+    subtitle: `Scope: ${sessionName} · Items: ${list.length}`,
     summaryPairs: [
-      { label: 'Overdue Students', value: String(kpi.overdueStudentCount) },
-      { label: 'Overdue Amount', value: formatINR(kpi.overdueAmount) },
+      { label: isSchool ? 'Pending Students' : 'Overdue Students', value: String(studentCount) },
+      { label: isSchool ? 'Unpaid Amount' : 'Overdue Amount', value: formatINR(principalTotal) },
       { label: 'Late Fees', value: formatINR(kpi.lateFeesTotal) },
-      { label: 'Total to Collect', value: formatINR(kpi.overdueWithLate) },
+      { label: 'Total to Collect', value: formatINR(grandTotal) },
       { label: 'Oldest Overdue', value: oldestValue }
     ],
     columns: [
@@ -1342,6 +1440,7 @@ function handlePrint() {
 
 export function unmount() {
   if (state) state.destroyed = true;
+  collectingStudentDocId = '';
   if (sessionListener) {
     window.removeEventListener('uic:session-selected', sessionListener);
     sessionListener = null;
@@ -1353,6 +1452,10 @@ export function unmount() {
   if (sessionsChangedListener) {
     window.removeEventListener('uic:sessions-changed', sessionsChangedListener);
     sessionsChangedListener = null;
+  }
+  if (dataMutatedListener) {
+    window.removeEventListener('uic:data-mutated', dataMutatedListener);
+    dataMutatedListener = null;
   }
   state = null;
 }

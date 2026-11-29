@@ -1,17 +1,17 @@
 // payments.page.js — Payment History page for Youth Centre (#/payments) & Unique Kids (#/school-payments).
 // Follows Rule 1 (global toolbar session only, plain-text subtitle) & Rule 2 (shared [ Branch -> Batch ] box).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.201';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.201';
-import { openPopup } from '../components/modal.js?v=1.8.201';
-import { showToast } from '../components/toast.js?v=1.8.201';
-import { renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.201';
+import { createSelect } from '../components/ui-select.js?v=1.8.202';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.202';
+import { openPopup } from '../components/modal.js?v=1.8.202';
+import { showToast } from '../components/toast.js?v=1.8.202';
+import { renderPager, renderEmptyTableState, PAGE_SIZE } from '../components/list-page.js?v=1.8.202';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.201';
+} from '../core/sessions.js?v=1.8.202';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -43,15 +43,16 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.201';
-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.201';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.201';
+} from '../services/report.service.js?v=1.8.202';
+import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.202';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.202';
 
 let state = null;
 let sessionListener = null;
 let sessionsLoadedListener = null;
 let sessionsChangedListener = null;
 let usersUpdatedListener = null;
+let dataMutatedListener = null;
 let lastMountedCtx = null;
 
 function $(id) {
@@ -385,6 +386,15 @@ function bindEvents() {
   window.addEventListener('uic:session-selected', sessionListener);
   window.addEventListener('uic:sessions-loaded', sessionsLoadedListener);
   window.addEventListener('uic:sessions-changed', sessionsChangedListener);
+
+  dataMutatedListener = (ev) => {
+    if (!state || state.destroyed) return;
+    const reason = String(ev?.detail?.reason || '');
+    if (state.ctx === 'youth' && reason.startsWith('kids')) return;
+    if (state.ctx === 'school' && (reason.startsWith('youth') || reason === 'payment:record' || reason === 'admission:payment')) return;
+    bootstrapData({ forceRefresh: false, deltaRefresh: state.ctx === 'youth', background: true }).catch(() => {});
+  };
+  window.addEventListener('uic:data-mutated', dataMutatedListener);
   usersUpdatedListener = () => {
     if (!state || state.destroyed) return;
     rebuildMergedAndCollectorOptions();
@@ -1417,6 +1427,10 @@ export function unmount() {
   if (usersUpdatedListener) {
     window.removeEventListener('uic:users-updated', usersUpdatedListener);
     usersUpdatedListener = null;
+  }
+  if (dataMutatedListener) {
+    window.removeEventListener('uic:data-mutated', dataMutatedListener);
+    dataMutatedListener = null;
   }
   state = null;
 }

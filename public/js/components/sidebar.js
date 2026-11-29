@@ -1,10 +1,11 @@
-import { ROUTES } from '../core/router.js?v=1.8.201';
-import { APP_VERSION } from '../core/app.js?v=1.8.201';
-import { getRunningPeriod, getNextDueDate, formatDayMonth } from '../utils/date.utils.js?v=1.8.201';
-import { getRunningSession, toPeriod, daysLeft, expectedStatus } from '../core/sessions.js?v=1.8.201';
-import { getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.201';
+import { ROUTES } from '../core/router.js?v=1.8.202';
+import { APP_VERSION } from '../core/app.js?v=1.8.202';
+import { getRunningPeriod, getNextDueDate, formatDayMonth } from '../utils/date.utils.js?v=1.8.202';
+import { getRunningSession, toPeriod, daysLeft, expectedStatus } from '../core/sessions.js?v=1.8.202';
+import { getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.202';
 
 let removeSidebarProfileListener = null;
+let removeSidebarBadgeListener = null;
 
 let drawerOpen = false;
 let tipEl = null;
@@ -308,6 +309,30 @@ export function renderSidebar({ profile, ctx, orgName, tagline, onNavigate, onLo
     refreshSessionCard(c);
   }, 600000);
   refreshSessionCard(ctx);
+
+  if (removeSidebarBadgeListener) {
+    removeSidebarBadgeListener();
+    removeSidebarBadgeListener = null;
+  }
+  const applyPendingSidebarBadge = (targetCtx, count) => {
+    const activeCtx = document.body.getAttribute('data-ctx') || ctx;
+    if (targetCtx && targetCtx !== activeCtx) return;
+    const navKey = activeCtx === 'school' ? 'school-pending' : 'pending';
+    setNavCount(navKey, count, count > 0);
+  };
+  const cachedCounts = window.APP_CACHE?.pendingBadgeCounts;
+  if (cachedCounts && typeof cachedCounts[ctx] === 'number') {
+    applyPendingSidebarBadge(ctx, cachedCounts[ctx]);
+  }
+  const onPendingBadgeChanged = (ev) => {
+    const d = ev?.detail;
+    if (!d) return;
+    applyPendingSidebarBadge(d.ctx, Number(d.studentCount ?? d.count ?? 0));
+  };
+  window.addEventListener('uic:pending-count-changed', onPendingBadgeChanged);
+  removeSidebarBadgeListener = () => {
+    window.removeEventListener('uic:pending-count-changed', onPendingBadgeChanged);
+  };
 }
 
 export function setActiveRoute(key) {
@@ -361,6 +386,10 @@ export function destroySidebar() {
   if (removeSidebarProfileListener) {
     removeSidebarProfileListener();
     removeSidebarProfileListener = null;
+  }
+  if (removeSidebarBadgeListener) {
+    removeSidebarBadgeListener();
+    removeSidebarBadgeListener = null;
   }
   if (sessionInterval) {
     clearInterval(sessionInterval);

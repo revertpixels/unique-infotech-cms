@@ -11,22 +11,23 @@ import {
   runTransaction,
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.201';
-import { openPopup } from '../components/modal.js?v=1.8.201';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.201';
-import { showToast } from '../components/toast.js?v=1.8.201';
-import { getSelectedSessionId, getCachedSessions, loadSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.201';
-import { todayISO, fmtDate, examWindowOf, installmentSchedule } from '../utils/session-rules.js?v=1.8.201';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.201';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.201';
+import { createSelect } from '../components/ui-select.js?v=1.8.202';
+import { openPopup } from '../components/modal.js?v=1.8.202';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.202';
+import { showToast } from '../components/toast.js?v=1.8.202';
+import { getSelectedSessionId, getCachedSessions, loadSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.202';
+import { todayISO, fmtDate, examWindowOf, installmentSchedule } from '../utils/session-rules.js?v=1.8.202';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.202';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.202';
 import {
   ensureReferenceData,
   getCachedReferenceData,
   ensureYouthStudents,
   syncYouthStudentsDelta,
   getCachedYouthStudents,
+  patchYouthStudentInWarmCaches,
   isCacheStale
-} from '../services/report.service.js?v=1.8.201';
+} from '../services/report.service.js?v=1.8.202';
 import {
   calculateLateFee,
   fetchStudentPayments,
@@ -36,7 +37,7 @@ import {
   courseBalanceWithoutExam,
   calculateStudentFinancials,
   repairStudentAdmissionPayment
-} from '../services/payment.service.js?v=1.8.201';
+} from '../services/payment.service.js?v=1.8.202';
 
 let currentUserProfile = null;
 let currentCtx = 'youth';
@@ -48,6 +49,36 @@ let allStudentsComplete = true;
 let activeLoadToken = 0;
 let currentStudent = null;
 let currentPayments = [];
+let sessionChangeListener = null;
+let dataMutatedListener = null;
+let selfRefreshingStudentId = '';
+
+async function reloadCurrentYouthStudent(studentDocId) {
+  if (!studentDocId) return;
+  try {
+    const [stSnap, payments] = await Promise.all([
+      getDoc(doc(db, 'students', studentDocId)),
+      fetchStudentPayments(studentDocId)
+    ]);
+    const fresh = stSnap && stSnap.exists() ? { id: stSnap.id, ...stSnap.data() } : null;
+    if (fresh) {
+      const idx = allStudentsCache.findIndex((st) => st.id === fresh.id);
+      if (idx >= 0) allStudentsCache[idx] = fresh;
+      else allStudentsCache.push(fresh);
+      if (currentStudent && currentStudent.id === fresh.id) {
+        currentStudent = fresh;
+      }
+    }
+    if (currentStudent && currentStudent.id === studentDocId) {
+      currentPayments = payments;
+      renderPaymentSummary();
+      renderInstallmentScheduleTable();
+      renderExamFeeSection();
+    }
+  } catch (e) {
+    console.warn('[pay-fees] single student reload failed', e);
+  }
+}
 
 const studentPhotoCache = new Map();
 
@@ -74,7 +105,6 @@ async function getStudentPhoto(studentDocId) {
   studentPhotoCache.set(studentDocId, res);
   return res;
 }
-let sessionChangeListener = null;
 
 function $(id) {
   return document.getElementById(id);
@@ -196,9 +226,14 @@ async function loadStudentDirectly(docId) {
 
 export function unmount() {
   activeLoadToken += 1;
+  selfRefreshingStudentId = '';
   if (sessionChangeListener) {
     window.removeEventListener('uic:session-selected', sessionChangeListener);
     sessionChangeListener = null;
+  }
+  if (dataMutatedListener) {
+    window.removeEventListener('uic:data-mutated', dataMutatedListener);
+    dataMutatedListener = null;
   }
 }
 
@@ -587,6 +622,22 @@ function bindEvents() {
     resetSearchResults();
   };
   window.addEventListener('uic:session-selected', sessionChangeListener);
+
+  dataMutatedListener = async (ev) => {
+    const detail = ev?.detail || {};
+    const reason = String(detail.reason || '');
+    if (reason.startsWith('kids') || reason === 'break:start' || reason === 'break:resume') return;
+    if (reason === 'payment:record' && detail.studentDocId) {
+      if (detail.studentDocId === selfRefreshingStudentId) return;
+      if (currentStudent && currentStudent.id === detail.studentDocId) {
+        await reloadCurrentYouthStudent(detail.studentDocId);
+      }
+      return;
+    }
+    await loadStudents({ forceRefresh: true });
+    if (currentStudent?.id) await reloadCurrentYouthStudent(currentStudent.id);
+  };
+  window.addEventListener('uic:data-mutated', dataMutatedListener);
 
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
@@ -1003,15 +1054,14 @@ function renderInstallmentScheduleTable() {
         payments: currentPayments,
         from: 'pay-fees',
         onSuccess: async () => {
-          await loadStudents();
-          const freshStudent = allStudentsCache.find(st => st.id === currentStudent?.id);
-          if (freshStudent) {
-            currentStudent = freshStudent;
-          }
-          currentPayments = await fetchStudentPayments(currentStudent.id);
-          renderPaymentSummary();
-          renderInstallmentScheduleTable();
-          renderExamFeeSection();
+          if (!currentStudent) return;
+          const sid = currentStudent.id;
+          selfRefreshingStudentId = sid;
+          try {
+            await patchYouthStudentInWarmCaches(sid, { profile: currentUserProfile });
+          } catch (_) {}
+          await reloadCurrentYouthStudent(sid);
+          selfRefreshingStudentId = '';
         }
       });
       actTd.appendChild(collectBtn);
@@ -1188,15 +1238,14 @@ function renderExamFeeSection() {
       payments: currentPayments,
       from: 'pay-fees',
       onSuccess: async () => {
-        await loadStudents();
-        const freshStudent = allStudentsCache.find(st => st.id === currentStudent?.id);
-        if (freshStudent) {
-          currentStudent = freshStudent;
-        }
-        currentPayments = await fetchStudentPayments(currentStudent.id);
-        renderPaymentSummary();
-        renderInstallmentScheduleTable();
-        renderExamFeeSection();
+        if (!currentStudent) return;
+        const sid = currentStudent.id;
+        selfRefreshingStudentId = sid;
+        try {
+          await patchYouthStudentInWarmCaches(sid, { profile: currentUserProfile });
+        } catch (_) {}
+        await reloadCurrentYouthStudent(sid);
+        selfRefreshingStudentId = '';
       }
     });
     actTd.appendChild(collectBtn);

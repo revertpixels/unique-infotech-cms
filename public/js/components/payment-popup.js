@@ -1,12 +1,12 @@
 // payment-popup.js — Single Shared Payment Popup for Student Profile and Pay Fees
 import { auth } from '../config/firebase-config.js';
-import { openPopup } from './modal.js?v=1.8.201';
-import { createSelect } from './ui-select.js?v=1.8.201';
-import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.201';
-import { todayISO } from '../utils/session-rules.js?v=1.8.201';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.201';
-import { showToast } from './toast.js?v=1.8.201';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.201';
+import { openPopup } from './modal.js?v=1.8.202';
+import { createSelect } from './ui-select.js?v=1.8.202';
+import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.202';
+import { todayISO } from '../utils/session-rules.js?v=1.8.202';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.202';
+import { showToast } from './toast.js?v=1.8.202';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.202';
 import {
   recordPayment,
   recordAdmissionWithPayment,
@@ -16,14 +16,14 @@ import {
   isAdmissionFeePaid,
   isMaterialFeePaid,
   isExamFeePaid
-} from '../services/payment.service.js?v=1.8.201';
+} from '../services/payment.service.js?v=1.8.202';
 import {
   computeLateFee,
   formatShortMonthYear,
   fetchOpenKidsBillsForStudent,
   recordKidsBillPayment,
   recordKidsAllBillsPayment
-} from '../utils/school-billing.js?v=1.8.201';
+} from '../utils/school-billing.js?v=1.8.202';
 
 function formatDateTime(d) {
   const dt = d instanceof Date ? d : new Date(d);
@@ -1287,7 +1287,16 @@ export async function openPaymentPopup({
           const mText = formatShortMonthYear(kidsPayRes.month) || kidsPayRes.month || 'Monthly Fee';
           forText = `Monthly Fee (${mText})`;
         }
-        window.dispatchEvent(new CustomEvent('uic:data-mutated', { detail: { reason: 'kids:payment' } }));
+        window.dispatchEvent(new CustomEvent('uic:data-mutated', {
+          detail: {
+            reason: 'kids:payment',
+            ctx: 'school',
+            studentDocId: kidsPayRes.studentDocId || s.id || '',
+            billId: kidsPayRes.billId || '',
+            billIds: Array.isArray(kidsPayRes.billIds) ? kidsPayRes.billIds : (kidsPayRes.billId ? [kidsPayRes.billId] : []),
+            receiptNo: kidsPayRes.receiptNo || ''
+          }
+        }));
         showToast({ type: 'success', message: 'Payment recorded! Receipt No: ' + kidsPayRes.receiptNo });
         playPaymentSuccessSound();
         confirmedPayment = true;

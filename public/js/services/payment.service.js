@@ -8,11 +8,11 @@ import {
   runTransaction,
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { readStudentId, readReceiptNo, writeCounter } from './admission.service.js?v=1.8.201';
-import { fineFor, todayISO, installmentSchedule, examWindowOf } from '../utils/session-rules.js?v=1.8.201';
-import { courseFeeOf } from '../utils/fees.js?v=1.8.201';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.201';
-import { resolveUserDisplay } from './user-directory.service.js?v=1.8.201';
+import { readStudentId, readReceiptNo, writeCounter } from './admission.service.js?v=1.8.202';
+import { fineFor, todayISO, installmentSchedule, examWindowOf } from '../utils/session-rules.js?v=1.8.202';
+import { courseFeeOf } from '../utils/fees.js?v=1.8.202';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.202';
+import { resolveUserDisplay } from './user-directory.service.js?v=1.8.202';
 
 const COL = 'students';
 
@@ -755,7 +755,16 @@ export async function recordPaymentTx(tx, {
 export async function recordPayment(params) {
   const result = await runTransaction(db, (tx) => recordPaymentTx(tx, params));
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
-    window.dispatchEvent(new CustomEvent('uic:data-mutated', { detail: { reason: 'payment:record' } }));
+    window.dispatchEvent(new CustomEvent('uic:data-mutated', {
+      detail: {
+        reason: 'payment:record',
+        ctx: params?.studentDoc?.ctx || 'youth',
+        studentDocId: result?.studentDocId || params?.studentDoc?.id || '',
+        receiptNo: result?.receiptNo || '',
+        paymentId: result?.paymentId || '',
+        type: params?.type || ''
+      }
+    }));
   }
   return result;
 }
@@ -1042,7 +1051,15 @@ export async function recordAdmissionWithPayment({
     };
   });
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
-    window.dispatchEvent(new CustomEvent('uic:data-mutated', { detail: { reason: 'admission:payment' } }));
+    window.dispatchEvent(new CustomEvent('uic:data-mutated', {
+      detail: {
+        reason: 'admission:payment',
+        ctx: 'youth',
+        studentDocId: res?.studentDocId || '',
+        receiptNo: res?.receiptNo || '',
+        paymentId: res?.paymentId || ''
+      }
+    }));
   }
   return res;
 }

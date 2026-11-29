@@ -1,9 +1,9 @@
-import { getRunningPeriod, getPeriodOptions } from '../utils/date.utils.js?v=1.8.201';
-import { loadSessions, getSelectedSessionId, setSelectedSession } from '../core/sessions.js?v=1.8.201';
-import { confirmLeave } from '../utils/unsaved-guard.js?v=1.8.201';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.201';
-import { getRoleTitle, getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.201';
-import { openProfileModal } from './profile-modal.js?v=1.8.201';
+import { getRunningPeriod, getPeriodOptions } from '../utils/date.utils.js?v=1.8.202';
+import { loadSessions, getSelectedSessionId, setSelectedSession } from '../core/sessions.js?v=1.8.202';
+import { confirmLeave } from '../utils/unsaved-guard.js?v=1.8.202';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.202';
+import { getRoleTitle, getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.202';
+import { openProfileModal } from './profile-modal.js?v=1.8.202';
 
 let topbarProfileCleanup = null;
 
@@ -234,6 +234,10 @@ export function renderTopbar({ profile, ctx, canSwitch, onMenu, onSwitch, onOpen
   dot.className = 'tb-dot';
   dot.hidden = true;
   notifBtn.appendChild(dot);
+  notifBtn.addEventListener('click', () => {
+    const activeCtx = document.body.dataset.ctx || ctx;
+    location.hash = activeCtx === 'school' ? '#/school-pending' : '#/pending';
+  });
   topbar.appendChild(notifBtn);
 
   // 7. interactive user profile menu
@@ -383,12 +387,27 @@ export function renderTopbar({ profile, ctx, canSwitch, onMenu, onSwitch, onOpen
     if (e.key === 'Escape') closeProfileMenu();
   };
   const onProfileChange = () => syncTopbarIdentity();
+  const applyPendingTopbarBadge = (targetCtx, count) => {
+    const activeCtx = document.body.dataset.ctx || ctx;
+    if (targetCtx && targetCtx !== activeCtx) return;
+    setNotifCount(count);
+  };
+  const cachedCounts = window.APP_CACHE?.pendingBadgeCounts;
+  if (cachedCounts && typeof cachedCounts[ctx] === 'number') {
+    applyPendingTopbarBadge(ctx, cachedCounts[ctx]);
+  }
+  const onPendingBadgeChanged = (ev) => {
+    const d = ev?.detail;
+    if (!d) return;
+    applyPendingTopbarBadge(d.ctx, Number(d.studentCount ?? d.count ?? 0));
+  };
 
   document.addEventListener('click', onDocClick);
   document.addEventListener('keydown', onDocKey);
   window.addEventListener('uic:profile-updated', onProfileChange);
   window.addEventListener('uic:users-updated', onProfileChange);
   window.addEventListener('uic:branding-updated', onProfileChange);
+  window.addEventListener('uic:pending-count-changed', onPendingBadgeChanged);
 
   topbarProfileCleanup = () => {
     document.removeEventListener('click', onDocClick);
@@ -396,6 +415,7 @@ export function renderTopbar({ profile, ctx, canSwitch, onMenu, onSwitch, onOpen
     window.removeEventListener('uic:profile-updated', onProfileChange);
     window.removeEventListener('uic:users-updated', onProfileChange);
     window.removeEventListener('uic:branding-updated', onProfileChange);
+    window.removeEventListener('uic:pending-count-changed', onPendingBadgeChanged);
   };
 
   syncTopbarIdentity();

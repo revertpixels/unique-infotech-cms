@@ -1,13 +1,13 @@
 // payment-details-modal.js — Shared read-only Payment Details modal helper for Payment History & Dashboard.
 
-import { openPopup } from './modal.js?v=1.8.201';
-import { showToast } from './toast.js?v=1.8.201';
+import { openPopup } from './modal.js?v=1.8.202';
+import { showToast } from './toast.js?v=1.8.202';
 import {
   buildPaymentDetailsModel,
   getCachedBillForEntry,
   getCachedStudentPhoto
-} from '../services/report.service.js?v=1.8.201';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.201';
+} from '../services/report.service.js?v=1.8.202';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.202';
 
 function mk(tag, cls, text) {
   const el = document.createElement(tag);

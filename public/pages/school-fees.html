@@ -7,18 +7,6 @@
     </section>
   </div>
 
-  <!-- Tabs: Collect Fees (default, Pay Fees style) | All bills -->
-  <div class="org-tabs sf-tabs" role="tablist" aria-label="Collect Fees views">
-    <button type="button" role="tab" class="org-tab is-active" id="sf-tab-collect" data-tab="collect" aria-selected="true">
-      <i data-lucide="wallet"></i><span>Collect Fees</span>
-    </button>
-    <button type="button" role="tab" class="org-tab" id="sf-tab-all" data-tab="all" aria-selected="false">
-      <i data-lucide="list"></i><span>All bills</span>
-      <span class="lp-count" id="sf-all-count" hidden>0</span>
-    </button>
-  </div>
-
-  <!-- TAB 1: Pay-Fees Style Student Search & Collection View -->
   <div id="sf-collect-view" class="pf-payments-container">
     <!-- Search Card -->
     <div class="pf-search-card">
@@ -180,89 +168,5 @@
       </div>
     </div>
 
-    <!-- Today's Collections List Card -->
-    <div class="pf-card sf-today-card" id="sf-today-card">
-      <div class="lp-card-head">
-        <div class="lp-card-title">
-          <i data-lucide="clock-3"></i>
-          <span>Today's collections</span>
-          <span class="lp-count" id="sf-today-count">0 collections</span>
-        </div>
-        <div class="sf-today-total-wrap">
-          <span class="sf-today-total-lbl">Total today:</span>
-          <strong class="sf-today-total-val" id="sf-today-total">₹0.00</strong>
-        </div>
-      </div>
-      <div class="adm-scroll">
-        <table class="adm-table pf-table sf-today-table">
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>Student</th>
-              <th>Month</th>
-              <th class="num">Amount</th>
-              <th>Mode</th>
-              <th>Receipt</th>
-            </tr>
-          </thead>
-          <tbody id="sf-today-tbody"></tbody>
-        </table>
-      </div>
-      <div id="sf-today-empty" class="sf-today-empty" hidden>
-        <i data-lucide="inbox"></i>
-        <span>No Kids fee collections recorded today yet.</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- TAB 2: All Bills List (Existing View Preserved) -->
-  <div id="sf-all-view" hidden>
-    <div id="sk-stats"></div>
-    <div id="sk-toolbar"></div>
-
-    <div class="sk-table-card">
-      <div class="sk-scroll">
-        <div id="sf-loading" class="sk-empty" hidden>
-          <i data-lucide="loader-circle"></i>
-          <b>Loading bills</b>
-          <span>Please wait while fee records are loaded.</span>
-        </div>
-        <table class="sk-table">
-          <thead>
-            <tr>
-              <th>Student ID</th>
-              <th>Student</th>
-              <th class="hide-sm">Phone</th>
-              <th>Level</th>
-              <th>Month</th>
-              <th>Fee</th>
-              <th>Status</th>
-              <th>Late Fine</th>
-              <th class="sk-actions">Pay</th>
-            </tr>
-          </thead>
-          <tbody id="sf-rows"></tbody>
-        </table>
-        <div id="sf-empty" class="sk-empty" hidden>
-          <i data-lucide="credit-card"></i>
-          <b>No bills yet</b>
-          <span>Monthly bills will appear here once admissions are saved.</span>
-        </div>
-        <div id="sf-no-match" class="sk-empty" hidden>
-          <i data-lucide="search"></i>
-          <b>No matching records</b>
-          <span>Try clearing your search or filters.</span>
-          <button type="button" id="sf-no-match-clear" class="ui-btn ghost">Clear filters</button>
-        </div>
-        <div id="sf-load-error" class="sk-empty" hidden>
-          <i data-lucide="alert-circle"></i>
-          <b>Could not load bills</b>
-          <span id="sf-load-error-msg"></span>
-          <button type="button" id="sf-load-error-retry" class="ui-btn primary"><i data-lucide="refresh-cw"></i>Retry</button>
-          <button type="button" id="sf-load-error-back" class="ui-btn ghost">Back</button>
-        </div>
-        <div class="sk-card-foot" id="sf-foot" hidden></div>
-      </div>
-    </div>
   </div>
 </div>

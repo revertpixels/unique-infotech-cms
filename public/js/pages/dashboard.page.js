@@ -1,31 +1,31 @@
 // dashboard.page.js — Read-only Youth Centre Dashboard (#/dashboard) + preserved Unique Kids placeholder.
 
-import { ROUTES } from '../core/router.js?v=1.8.201';
+import { ROUTES } from '../core/router.js?v=1.8.202';
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.201';
+import { createSelect } from '../components/ui-select.js?v=1.8.202';
 import {
   renderDonutChart,
   renderBarChart,
   renderStackedBarChart,
   renderLineChart
-} from '../components/charts.js?v=1.8.201';
-import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.201';
-import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.201';
-import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.201';
-import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.201';
-import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.201';
-import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.201';
-import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.201';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.201';
+} from '../components/charts.js?v=1.8.202';
+import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.202';
+import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.202';
+import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
+import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.202';
+import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.202';
+import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.202';
+import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.202';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.202';
 import {
   isBreakOverdueReturn,
   formatBreakPeriod,
   formatShortMonthYear,
   evaluateKidsPendingBills,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.201';
-import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.201';
+} from '../utils/school-billing.js?v=1.8.202';
+import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.202';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -42,6 +42,8 @@ import {
   syncKidsDatasetDelta,
   getCachedKidsDataset,
   loadKidsDashboardServerAggregates,
+  emitPendingBadgeCount,
+  countUniquePendingStudents,
   loadStudentPhotos,
   getCachedStudentPhoto,
   isCacheStale,
@@ -50,7 +52,7 @@ import {
   modeDisplayMeta,
   formatINR,
   fmtDate
-} from '../services/report.service.js?v=1.8.201';
+} from '../services/report.service.js?v=1.8.202';
 
 let state = null;
 let profileListener = null;
@@ -381,6 +383,7 @@ function renderHeaderToolbar(d = null) {
   if (!host || !state) return;
 
   const pendingCnt = d ? Number(d.kpis?.overdueFees?.studentCount || 0) : 0;
+  if (d) emitPendingBadgeCount('youth', pendingCnt);
   const role = state.profile?.role || '';
 
   if (host.dataset.renderedRole !== role) {
@@ -1109,6 +1112,7 @@ export function mount({ profile, ctx } = {}) {
       setTxtEl('dash-kids-break-sub', onBreakKids.length ? `${onBreakKids.length} paused (₹0 bills)` : 'None on break');
       setTxtEl('dash-kids-break-overdue', String(overdueCount));
       if (histRes) setTxtEl('dash-kids-collected', formatINR(collectedTotal));
+      emitPendingBadgeCount('school', countUniquePendingStudents(pendingItems));
       setTxtEl('dash-kids-dues', formatINR(pendingTotal));
       setTxtEl('dash-kids-overdue', formatINR(overdueTotal));
 
@@ -1322,10 +1326,23 @@ export function mount({ profile, ctx } = {}) {
   window.addEventListener('uic:session-selected', sessionSelListener);
   window.addEventListener('uic:sessions-loaded', sessionsLoadedListener);
   window.addEventListener('uic:sessions-changed', sessionsChangedListener);
+
+  const youthDataMutatedListener = async (ev) => {
+    if (!state || state.destroyed || state.ctx !== 'youth') return;
+    const reason = String(ev?.detail?.reason || '');
+    if (reason.startsWith('kids') || reason === 'break:start' || reason === 'break:resume') return;
+    await loadDashboardSources({ forceRefresh: false, deltaRefresh: true, background: true }).catch(() => {});
+  };
+  state.youthDataMutatedListener = youthDataMutatedListener;
+  window.addEventListener('uic:data-mutated', youthDataMutatedListener);
 }
 
 export function unmount() {
   kidsDashDestroyed = true;
+  if (state?.youthDataMutatedListener) {
+    window.removeEventListener('uic:data-mutated', state.youthDataMutatedListener);
+    state.youthDataMutatedListener = null;
+  }
   if (state) state.destroyed = true;
   if (kidsDataMutatedListener) {
     window.removeEventListener('uic:data-mutated', kidsDataMutatedListener);

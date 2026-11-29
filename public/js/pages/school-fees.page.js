@@ -1,19 +1,17 @@
-// school-fees.page.js — Unique Kids Collect Fees page (Pay Fees style + All Bills tab).
-// Uses warm shared cache (`ensureKidsDataset`, `loadKidsPaymentHistory`) with instant render
-// and silent background delta refresh. Supports search, student card, month-wise bills with
-// break-month protection, Collect / Collect All Due, Today's collections, and All Bills tab.
+// school-fees.page.js — Unique Kids Collect Fees page (Pay Fees style).
+// Searches Kids students cleanly via `ensureKidsStudentsAndBreaks` and loads ONLY the
+// selected student's bills, breaks, and payments on demand.
 
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.201';
-import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.201';
-import { formatINR, formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.201';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.201';
-import { localToday, monthSeq } from '../utils/school-lifecycle.js?v=1.8.201';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.201';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.201';
-import { markRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.201';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.201';
+import { showToast } from '../components/toast.js?v=1.8.202';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.202';
+import { formatINR, formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.202';
+import { localToday, monthSeq } from '../utils/school-lifecycle.js?v=1.8.202';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.202';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.202';
+import { markRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.202';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.202';
 import {
   addMonthsYM,
   ymRange,
@@ -23,21 +21,21 @@ import {
   formatBreakPeriod,
   formatBreakStatusText,
   isBreakOverdueReturn,
-  resolveEffectiveBreakMonthRange
-} from '../utils/school-billing.js?v=1.8.201';
+  resolveEffectiveBreakMonthRange,
+  syncOpenKidsBills
+} from '../utils/school-billing.js?v=1.8.202';
 import {
   ensureReferenceData,
   getCachedReferenceData,
   scopeReferenceDataByCtx,
-  ensureKidsDataset,
+  ensureKidsStudentsAndBreaks,
   getCachedKidsDataset,
-  syncKidsDatasetDelta,
-  loadKidsPaymentHistory,
-  getCachedKidsHistory,
-  modeDisplayMeta,
+  fetchSingleStudentKidsBillsAndBreaks,
+  fetchSingleStudentKidsPayments,
+  patchKidsStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.201';
+} from '../services/report.service.js?v=1.8.202';
 
 let cleanupPage = null;
 export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }
@@ -82,32 +80,6 @@ async function getKidsStudentPhoto(student) {
   return url;
 }
 
-function formatCollectionTime(entry) {
-  const sec = Number(entry?.createdAtSec || 0);
-  if (sec > 0) {
-    try {
-      return new Intl.DateTimeFormat('en-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true
-      }).format(new Date(sec * 1000));
-    } catch (_) {}
-  }
-  return 'Today';
-}
-
-function formatEntryMonthsLabel(entry) {
-  if (entry.type === 'AD') return 'Admission';
-  if (entry.type === 'UPGRADE') return 'Level Upgrade';
-  if (Array.isArray(entry.months) && entry.months.length > 1) {
-    const ms = entry.months.slice().sort();
-    return `${formatShortMonthYear(ms[0])} – ${formatShortMonthYear(ms[ms.length - 1])} (${ms.length} mo)`;
-  }
-  if (entry.month) return formatShortMonthYear(entry.month) || entry.month;
-  if (entry.billPeriod) return entry.billPeriod;
-  return 'Monthly Fee';
-}
-
 function isStudentMatchingQuery(s, qRaw) {
   const q = qRaw.trim();
   if (!q) return false;
@@ -143,83 +115,20 @@ export async function mount({ container, profile, ctx }) {
     return;
   }
 
-  const rowsHost = $('sf-rows');
-  const emptyEl = $('sf-empty');
-  const loadingEl = $('sf-loading');
-  const noMatchEl = $('sf-no-match');
-  const loadErrorEl = $('sf-load-error');
-  const loadErrorMsg = $('sf-load-error-msg');
-  const footEl = $('sf-foot');
-  if (!rowsHost || !emptyEl || !loadingEl || !noMatchEl || !loadErrorEl) return;
-
-  // ---------- tabs ----------
-  const collectTabBtn = $('sf-tab-collect');
-  const allTabBtn = $('sf-tab-all');
-  const collectView = $('sf-collect-view');
-  const allView = $('sf-all-view');
-  let activeTab = 'collect';
-
-  function setTab(nextTab) {
-    activeTab = nextTab === 'all' ? 'all' : 'collect';
-    if (collectTabBtn) {
-      collectTabBtn.classList.toggle('is-active', activeTab === 'collect');
-      collectTabBtn.setAttribute('aria-selected', String(activeTab === 'collect'));
-    }
-    if (allTabBtn) {
-      allTabBtn.classList.toggle('is-active', activeTab === 'all');
-      allTabBtn.setAttribute('aria-selected', String(activeTab === 'all'));
-    }
-    if (collectView) collectView.hidden = activeTab !== 'collect';
-    if (allView) allView.hidden = activeTab !== 'all';
-    if (activeTab === 'all') renderAllBillsTab();
-    else if (typeof lucide !== 'undefined') lucide.createIcons();
-  }
-
-  if (collectTabBtn) collectTabBtn.addEventListener('click', () => setTab('collect'));
-  if (allTabBtn) allTabBtn.addEventListener('click', () => setTab('all'));
-
-  // ---------- All Bills toolbar & stats (preserved contracts) ----------
-  const tbFilters = [
-    {
-      id: 'status', label: 'Status', options: [
-        { value: 'all', label: 'All statuses' }, { value: 'unpaid', label: 'Unpaid' },
-        { value: 'paid', label: 'Paid' }, { value: 'partial', label: 'Partial' },
-        { value: 'overdue', label: 'Overdue' }, { value: 'break-waived', label: 'Break (No fee)' }
-      ]
-    },
-    { id: 'month', label: 'Month', options: [{ value: 'all', label: 'All months', icon: 'calendar' }] },
-    { id: 'level', label: 'Level', options: [{ value: 'all', label: 'All levels', icon: 'book-open' }] }
-  ];
-  const tb = buildToolbar({
-    placeholder: 'Search student name, Student ID or phone',
-    filters: tbFilters,
-    onChange: () => { page = 1; renderAllBillsTab(); },
-    onRefresh: () => load({ forceRefresh: true })
-  });
-  const tbHost = $('sk-toolbar');
-  if (tbHost) { tbHost.innerHTML = ''; tb.el.classList.add('sf-toolbar-row'); tbHost.appendChild(tb.el); }
-
-  const stats = buildStats([
-    { label: 'Total bills', value: 0, sub: 'This centre', icon: 'file-text', tone: 'indigo' },
-    { label: 'Unpaid', value: 0, sub: 'Outstanding bills', icon: 'alert-circle', tone: 'amber' },
-    { label: 'Paid', value: 0, sub: 'Fully paid', icon: 'check-circle', tone: 'green' },
-    { label: 'Overdue', value: 0, sub: 'Late fines due', icon: 'alert-triangle', tone: 'red' }
-  ]);
-  const statsHost = $('sk-stats');
-  if (statsHost) statsHost.appendChild(stats.el);
-
   // ---------- page state ----------
-  let bills = [];
-  let breaks = [];
   let students = [];
+  let allBreaks = [];
+  let currentBills = [];
+  let currentBreaks = [];
+  let currentPayments = [];
+  let currentBillsLoading = false;
   let levels = [];
   let coursesById = {};
-  let historyEntries = [];
   let currentStudent = null;
-  let page = 1;
   let alive = true;
   let currentSuggestions = [];
   let highlightedIndex = -1;
+  let selfRefreshingStudentId = '';
 
   function findStudentByKey(key, code = '') {
     return students.find((x) =>
@@ -232,140 +141,78 @@ export async function mount({ container, profile, ctx }) {
   function resolvePaymentIdForBill(b, stu) {
     if (b?.lastPaymentId) return b.lastPaymentId;
     const keys = new Set([stu?.id, stu?.studentId, b?.studentId, b?.studentCode].filter(Boolean));
-    const match = historyEntries.find((e) => {
-      if (!e || e.isPureWaiver) return false;
-      if (!keys.has(e.studentDocId) && !keys.has(e.studentId)) return false;
-      if (b.id && (e.billId === b.id || (Array.isArray(e.billIds) && e.billIds.includes(b.id)))) return true;
-      if (b.receiptNo && e.receiptNo === b.receiptNo) return true;
-      return b.month && e.month === b.month;
+    const match = currentPayments.find((p) => {
+      if (!p) return false;
+      if (p.studentDocId && p.studentDocId !== stu?.id && !keys.has(p.studentId)) return false;
+      if (b.id && (p.billId === b.id || (Array.isArray(p.billIds) && p.billIds.includes(b.id)))) return true;
+      if (b.receiptNo && p.receiptNo === b.receiptNo) return true;
+      return b.month && p.month === b.month;
     });
     return match?.id || 'latest';
   }
 
-  function setLoading(isLoading) {
-    loadingEl.hidden = !isLoading;
-    rowsHost.hidden = isLoading;
-    emptyEl.hidden = true;
-    noMatchEl.hidden = true;
-    loadErrorEl.hidden = true;
-    footEl.hidden = true;
-  }
-
-  function setError(msg) {
-    loadingEl.hidden = true;
-    rowsHost.hidden = true;
-    emptyEl.hidden = true;
-    noMatchEl.hidden = true;
-    loadErrorEl.hidden = false;
-    if (loadErrorMsg) loadErrorMsg.textContent = msg;
-    footEl.hidden = true;
-  }
-
-  function applyLoadedData(meta, dataset, hist) {
+  function applyStudentsAndMeta(meta, data) {
     const scoped = scopeReferenceDataByCtx(meta || {}, 'school');
-    students = (dataset?.studentsList || []).filter((s) => s.status !== 'deleted');
-    const studentKeys = new Set();
-    students.forEach((s) => {
-      if (s.id) studentKeys.add(s.id);
-      if (s.studentId) studentKeys.add(String(s.studentId));
-    });
-    bills = (dataset?.bills || [])
-      .filter((b) => studentKeys.has(b.studentId))
-      .sort((a, b) => String(b.month || '').localeCompare(String(a.month || '')));
-    breaks = (dataset?.breaks || []).slice();
+    students = (data?.studentsList || []).filter((s) => s.status !== 'deleted');
+    allBreaks = (data?.breaks || []).slice();
     levels = (scoped.coursesList || []).filter((c) => (c.status || 'active') === 'active');
     coursesById = {};
     (scoped.coursesList || []).forEach((c) => { coursesById[c.id] = c; });
 
-    if (hist && Array.isArray(hist.entries)) {
-      historyEntries = hist.entries.slice();
-    }
-
-    const months = Array.from(new Set(bills.map((b) => b.month).filter(Boolean))).sort().reverse();
-    tb.setFilterOptions('month', [{ value: 'all', label: 'All months', icon: 'calendar' }].concat(
-      months.map((m) => ({ value: m, label: m, icon: 'calendar' }))
-    ));
-    tb.setFilterOptions('level', [{ value: 'all', label: 'All levels', icon: 'book-open' }].concat(
-      levels.slice().sort((a, b) => (a.name || '').localeCompare(b.name || ''))
-        .map((c) => ({ value: c.id, label: c.name || c.id, icon: 'book-open' }))
-    ));
-
-    const allCountEl = $('sf-all-count');
-    if (allCountEl) {
-      allCountEl.textContent = String(bills.length);
-      allCountEl.hidden = bills.length === 0;
-    }
-
     if (currentStudent) {
       const updated = findStudentByKey(currentStudent.id, currentStudent.studentId);
       if (updated) currentStudent = updated;
-      renderStudentPanel();
     }
-    renderTodayCollections();
-    renderAllBillsTab();
   }
 
-  async function load({ forceRefresh = false, deltaRefresh = false, background = false } = {}) {
-    const today = localToday();
-    if (!forceRefresh && !deltaRefresh) {
+  async function load({ forceRefresh = false, background = false } = {}) {
+    if (!forceRefresh) {
       const cachedMeta = getCachedReferenceData(profile);
       const cachedDs = getCachedKidsDataset();
-      const cachedHist = getCachedKidsHistory();
-      if (cachedMeta && cachedDs) {
-        applyLoadedData(cachedMeta, cachedDs, cachedHist);
-        if (!cachedHist) {
-          loadKidsPaymentHistory({ profile }).then((h) => {
-            if (!alive) return;
-            historyEntries = h?.entries || [];
-            renderTodayCollections();
-            if (currentStudent) renderStudentPanel();
-          }).catch(() => {});
-        }
-        if (!background && (isCacheStale(cachedMeta) || isCacheStale(cachedDs) || cachedDs.billsSyncedAsOf !== today)) {
-          load({ deltaRefresh: true, background: true }).catch(() => {});
+      const cachedSB = window.APP_CACHE?.financialReports?.kidsStudentsBreaks || null;
+      const warmStudents = cachedDs || cachedSB;
+      if (cachedMeta && warmStudents) {
+        applyStudentsAndMeta(cachedMeta, warmStudents);
+        if (!background && (isCacheStale(cachedMeta) || isCacheStale(warmStudents))) {
+          load({ forceRefresh: true, background: true }).catch(() => {});
         }
         return;
       }
     }
 
-    const skelTask = (!background && !bills.length && activeTab === 'all')
-      ? scheduleDelayedSkeleton(() => {
-        if (alive && !bills.length && activeTab === 'all') setLoading(true);
-      }, 300)
-      : null;
-
     try {
-      const [meta, dataset, hist] = await Promise.all([
-        ensureReferenceData({ forceRefresh: forceRefresh && !deltaRefresh, profile }),
-        deltaRefresh
-          ? syncKidsDatasetDelta({ profile, syncOpenBills: true })
-          : ensureKidsDataset({ profile, forceRefresh, syncOpenBills: true }),
-        loadKidsPaymentHistory({
-          profile,
-          forceRefresh: forceRefresh && !deltaRefresh,
-          deltaRefresh
-        }).catch(() => getCachedKidsHistory())
+      const [meta, sbData] = await Promise.all([
+        ensureReferenceData({ forceRefresh, profile }),
+        ensureKidsStudentsAndBreaks({ profile, forceRefresh })
       ]);
-      if (skelTask) skelTask.cancel();
       if (!alive) return;
-      if (!background || !deltaRefresh || !dataset.deltaUsed || dataset.changedCount !== 0 || meta?.fromCache === false || (hist && !hist.fromCache)) {
-        applyLoadedData(meta, dataset, hist);
-      }
+      applyStudentsAndMeta(meta, sbData);
       const inp = $('sf-search-input');
       const panel = $('sf-panel');
       if (inp && inp.value.trim() && (!panel || panel.hidden) && document.activeElement === inp) {
         inp.dispatchEvent(new Event('input'));
       }
     } catch (e) {
-      if (skelTask) skelTask.cancel();
       if (!background && alive) {
         console.error('[school-fees] load failed', e);
-        setError('Could not load fees (' + (e.code || 'error') + ').');
+        showToast({ type: 'error', message: 'Could not load students (' + (e.code || 'error') + ').' });
       }
     }
   }
 
-  const onMutated = () => { if (alive) load({ forceRefresh: false }); };
+  const onMutated = async (ev) => {
+    if (!alive) return;
+    const detail = ev?.detail || {};
+    const reason = String(detail.reason || '');
+    if (reason.startsWith('youth') || reason === 'payment:record' || reason === 'admission:payment') return;
+    if (reason === 'kids:payment' && detail.studentDocId && detail.studentDocId === selfRefreshingStudentId) {
+      return;
+    }
+    await load({ forceRefresh: reason !== 'kids:payment', background: true });
+    if (currentStudent && (!detail.studentDocId || detail.studentDocId === currentStudent.id)) {
+      await loadSingleStudentData(currentStudent, { syncCurrentMonth: false });
+    }
+  };
   window.addEventListener('uic:data-mutated', onMutated);
   window.addEventListener('uic:meta-mutated', onMutated);
 
@@ -581,7 +428,8 @@ export async function mount({ container, profile, ctx }) {
       });
     };
 
-    const stBreaks = breaks.filter((br) => keys.has(br.studentId) || (br.studentCode && keys.has(br.studentCode)));
+    const breakList = currentBreaks.length ? currentBreaks : allBreaks;
+    const stBreaks = breakList.filter((br) => keys.has(br.studentId) || (br.studentCode && keys.has(br.studentCode)));
     stBreaks.forEach((br) => {
       const st = String(br.status || '').toLowerCase().trim();
       if (st === 'active' || st === 'approved') {
@@ -604,7 +452,7 @@ export async function mount({ container, profile, ctx }) {
 
   function buildStudentMonthRows(student) {
     const keys = new Set([student.id, student.studentId].filter(Boolean));
-    const stuBills = bills.filter((b) => keys.has(b.studentId));
+    const stuBills = currentBills.filter((b) => keys.has(b.studentId));
     const breakMonthMap = getStudentBreakMonthsSet(student);
     const byMonth = new Map();
 
@@ -645,10 +493,79 @@ export async function mount({ container, profile, ctx }) {
     return Array.from(byMonth.values()).sort((a, b) => monthSeq(a.month) - monthSeq(b.month));
   }
 
+  async function loadSingleStudentData(student, { syncCurrentMonth = isSuper } = {}) {
+    if (!student || !student.id) return;
+    const targetId = student.id;
+    const keys = new Set([student.id, student.studentId].filter(Boolean));
+    const cachedDs = getCachedKidsDataset();
+    if (cachedDs && !currentBills.length) {
+      currentBills = (cachedDs.bills || []).filter((b) => keys.has(b.studentId));
+      currentBreaks = (cachedDs.breaks || []).filter((br) => keys.has(br.studentId) || (br.studentCode && keys.has(br.studentCode)));
+      currentBillsLoading = false;
+      renderStudentPanel();
+    } else if (!currentBills.length) {
+      currentBillsLoading = true;
+      renderStudentPanel();
+    }
+
+    try {
+      const [{ bills: stuBills, breaks: stuBreaks }, stuPayments, stSnap] = await Promise.all([
+        fetchSingleStudentKidsBillsAndBreaks(student.id, student.studentId || ''),
+        fetchSingleStudentKidsPayments(student.id, student.studentId || ''),
+        getDoc(doc(db, 'students', student.id)).catch(() => null)
+      ]);
+      if (!alive || !currentStudent || currentStudent.id !== targetId) return;
+
+      const freshStu = (stSnap && stSnap.exists()) ? { id: stSnap.id, ...stSnap.data() } : student;
+      const resolvedBills = stuBills.slice();
+      if (syncCurrentMonth) {
+        try {
+          const created = await syncOpenKidsBills(db, {
+            students: [freshStu],
+            bills: resolvedBills,
+            breaks: stuBreaks,
+            asOfDate: localToday()
+          });
+          if (created && created.length) {
+            created.forEach((b) => {
+              if (b?.id && !resolvedBills.some((x) => x.id === b.id)) resolvedBills.push(b);
+            });
+          }
+        } catch (_) {}
+      }
+
+      if (!alive || !currentStudent || currentStudent.id !== targetId) return;
+      currentStudent = freshStu;
+      const idx = students.findIndex((x) => x.id === freshStu.id);
+      if (idx >= 0) students[idx] = freshStu;
+      currentBills = resolvedBills;
+      currentBreaks = stuBreaks;
+      currentPayments = stuPayments;
+      currentBillsLoading = false;
+      renderStudentPanel();
+    } catch (err) {
+      currentBillsLoading = false;
+      if (alive && currentStudent && currentStudent.id === targetId) renderStudentPanel();
+      console.warn('[school-fees] single student load failed', err);
+    }
+  }
+
+  async function refreshAfterCollect(student) {
+    if (!alive || !student?.id) return;
+    selfRefreshingStudentId = student.id;
+    try {
+      await patchKidsStudentInWarmCaches(student.id, { profile });
+    } catch (_) {}
+    await loadSingleStudentData(student, { syncCurrentMonth: false });
+    selfRefreshingStudentId = '';
+  }
+
   function openStudentPanel(student) {
     currentStudent = student;
+    currentBills = [];
+    currentBreaks = [];
+    currentPayments = [];
     closeSearchDropdown();
-    setTab('collect');
     try {
       const targetHash = `#/school-fees?student=${encodeURIComponent(student.id)}`;
       if (location.hash !== targetHash) history.replaceState(null, '', targetHash);
@@ -657,6 +574,7 @@ export async function mount({ container, profile, ctx }) {
     $('sf-search-empty').hidden = true;
     $('sf-panel').hidden = false;
     renderStudentPanel();
+    loadSingleStudentData(student, { syncCurrentMonth: isSuper });
   }
 
   function renderStudentPanel() {
@@ -675,7 +593,8 @@ export async function mount({ container, profile, ctx }) {
     const today = localToday();
     if (stLow === 'break') {
       const keys = new Set([s.id, s.studentId].filter(Boolean));
-      const ongoingBr = breaks.find((b) =>
+      const breakList = currentBreaks.length ? currentBreaks : allBreaks;
+      const ongoingBr = breakList.find((b) =>
         (keys.has(b.studentId) || (b.studentCode && keys.has(b.studentCode))) &&
         ['active', 'approved'].includes(String(b.status || '').toLowerCase()) &&
         !b.actualReturnDate
@@ -761,7 +680,7 @@ export async function mount({ container, profile, ctx }) {
             preselectedBillId: payableBills.length === 1 ? payableBills[0].id : '',
             bills: payableBills,
             from: 'school-fees',
-            onSuccess: () => load({ forceRefresh: false })
+            onSuccess: () => refreshAfterCollect(s)
           });
         };
       } else {
@@ -774,9 +693,12 @@ export async function mount({ container, profile, ctx }) {
       tbody.textContent = '';
       if (!rows.length) {
         const tr = mk('tr');
-        const td = mk('td', 'text-mute text-center', startMonthYM
-          ? `No monthly bills due yet. Monthly billing starts ${formatShortMonthYear(startMonthYM)}.`
-          : 'No monthly bills generated for this student yet.');
+        const msg = currentBillsLoading
+          ? 'Loading monthly bills...'
+          : (startMonthYM
+            ? `No monthly bills due yet. Monthly billing starts ${formatShortMonthYear(startMonthYM)}.`
+            : 'No monthly bills generated for this student yet.');
+        const td = mk('td', 'text-mute text-center', msg);
         td.colSpan = 6;
         td.style.padding = '18px 12px';
         tr.appendChild(td);
@@ -861,7 +783,7 @@ export async function mount({ container, profile, ctx }) {
                 preselectedBillId: b.id,
                 bills: payableBills,
                 from: 'school-fees',
-                onSuccess: () => load({ forceRefresh: false })
+                onSuccess: () => refreshAfterCollect(s)
               });
             });
             tdAct.appendChild(btn);
@@ -887,195 +809,6 @@ export async function mount({ container, profile, ctx }) {
     }
 
     if (typeof lucide !== 'undefined') lucide.createIcons();
-  }
-
-  // ---------- Today's Collections List ----------
-  function renderTodayCollections() {
-    const tbody = $('sf-today-tbody');
-    const emptyBox = $('sf-today-empty');
-    const countEl = $('sf-today-count');
-    const totalEl = $('sf-today-total');
-    if (!tbody || !emptyBox || !countEl || !totalEl) return;
-
-    const today = localToday();
-    const todayItems = historyEntries
-      .filter((e) => !e.isPureWaiver && Number(e.totalReceived || 0) > 0 && String(e.date || '').slice(0, 10) === today)
-      .slice()
-      .sort((a, b) => Number(b.createdAtSec || 0) - Number(a.createdAtSec || 0));
-
-    const sumToday = rupees(todayItems.reduce((sum, e) => sum + Number(e.totalReceived || 0), 0));
-    countEl.textContent = `${todayItems.length} collection${todayItems.length === 1 ? '' : 's'}`;
-    totalEl.textContent = formatINR(sumToday);
-
-    tbody.textContent = '';
-    if (!todayItems.length) {
-      emptyBox.hidden = false;
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-      return;
-    }
-
-    emptyBox.hidden = true;
-    todayItems.forEach((entry) => {
-      const tr = mk('tr');
-      const tdTime = mk('td', 'text-mute', formatCollectionTime(entry));
-
-      const tdStu = mk('td');
-      const stuBtn = mk('button', 'sf-today-student-btn', formatPersonName(entry.studentName || 'Student'));
-      stuBtn.type = 'button';
-      stuBtn.addEventListener('click', () => {
-        const match = findStudentByKey(entry.studentDocId, entry.studentId);
-        if (match) openStudentPanel(match);
-      });
-      tdStu.appendChild(stuBtn);
-      if (entry.studentId) {
-        tdStu.appendChild(mk('div', 'pf-status-sub', entry.studentId));
-      }
-
-      const tdMonth = mk('td', '', formatEntryMonthsLabel(entry));
-      const tdAmt = mk('td', 'num font-semibold', formatINR(entry.totalReceived || 0));
-
-      const metaMode = modeDisplayMeta(entry);
-      const tdMode = mk('td');
-      tdMode.innerHTML = `<span class="la-mode ${esc(metaMode.cls || '')}">${esc(metaMode.label || 'Cash')}</span>`;
-
-      const tdRcpt = mk('td');
-      if (entry.receiptNo && entry.receiptNo !== '—') {
-        const link = mk('a', 'pf-receipt-link sf-rcpt-code', entry.receiptNo);
-        if (entry.type === 'AD') {
-          link.href = `#/school-admissions/${encodeURIComponent(entry.studentDocId)}/receipt`;
-        } else {
-          link.href = `#/payments/${encodeURIComponent(entry.studentDocId)}/${encodeURIComponent(entry.id || 'latest')}/receipt?from=school-fees`;
-        }
-        tdRcpt.appendChild(link);
-      } else {
-        tdRcpt.innerHTML = '<span class="text-mute">—</span>';
-      }
-
-      tr.append(tdTime, tdStu, tdMonth, tdAmt, tdMode, tdRcpt);
-      tbody.appendChild(tr);
-    });
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-  }
-
-  // ---------- Tab 2: All Bills List ----------
-  function renderAllBillsTab() {
-    if (!rowsHost) return;
-    rowsHost.hidden = false;
-    rowsHost.innerHTML = '';
-    loadingEl.hidden = true;
-    emptyEl.hidden = true;
-    noMatchEl.hidden = true;
-    loadErrorEl.hidden = true;
-
-    const f = tb.state || {};
-    const q = (f.q || '').toLowerCase();
-
-    const studentName = (id) => { const s = findStudentByKey(id); return s ? (s.name || '-') : '-'; };
-    const studentPhone = (id) => { const s = findStudentByKey(id); return s ? (s.phone || '-') : '-'; };
-    const studentId_ = (id) => { const s = findStudentByKey(id); return s ? (s.studentId || '-') : '-'; };
-
-    const list = bills.filter((b) => {
-      const st = String(b.status || 'unpaid').toLowerCase();
-      if (f.status && f.status !== 'all') {
-        if (f.status === 'overdue') {
-          if ((st !== 'unpaid' && st !== 'partial') || daysLate(b.month) <= 0) return false;
-        } else if (st !== f.status) return false;
-      }
-      if (f.month && f.month !== 'all' && b.month !== f.month) return false;
-      if (f.level && f.level !== 'all') {
-        if (String(b.courseId || '') !== String(f.level)) return false;
-      }
-      if (q) {
-        const hay = [studentName(b.studentId), studentId_(b.studentId), studentPhone(b.studentId)].join(' ').toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-
-    const unpaidN = bills.filter((b) => b.status === 'unpaid' || b.status === 'partial').length;
-    const paidN = bills.filter((b) => b.status === 'paid').length;
-    const overdueN = bills.filter((b) => (b.status === 'unpaid' || b.status === 'partial') && daysLate(b.month) > 0).length;
-    stats.update(0, bills.length);
-    stats.update(1, unpaidN);
-    stats.update(2, paidN);
-    stats.update(3, overdueN);
-
-    if (bills.length === 0) {
-      emptyEl.hidden = false;
-      footEl.hidden = true;
-      return;
-    }
-
-    if (!list.length) {
-      noMatchEl.hidden = false;
-      footEl.hidden = true;
-      return;
-    }
-
-    const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
-    if (page > totalPages) page = totalPages;
-    const pageList = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-    pageList.forEach((b) => {
-      const s = findStudentByKey(b.studentId, b.studentCode) || {};
-      const c = coursesById[b.courseId] || {};
-      const late = computeLateFee(b);
-      const st = String(b.status || 'unpaid').toLowerCase();
-      const canPay = st === 'unpaid' || st === 'partial';
-      const stText = st === 'paid'
-        ? 'Paid'
-        : (st === 'partial'
-          ? 'Partial (' + Math.round((Number(b.paidAmount || 0) / Number(b.monthlyFee || 1)) * 100) + '%)'
-          : (st === 'break-waived'
-            ? 'Break - no fee'
-            : (st === 'stopped' || st === 'cancelled' ? 'Stopped' : 'Unpaid')));
-      const tr = mk('tr', st === 'break-waived' ? 'sf-row-break' : '');
-      tr.innerHTML =
-        `<td class="sf-id">${esc(s.studentId || '-')}</td>` +
-        `<td>${esc(formatPersonName(s.name || '') || '-')}</td>` +
-        `<td class="hide-sm">${esc(s.phone || '-')}</td>` +
-        `<td>${esc(c.name || b.courseName || '-')}</td>` +
-        `<td>${esc(b.month || '-')}</td>` +
-        `<td>${st === 'break-waived' ? '₹0' : esc(formatINR(b.monthlyFee))}</td>` +
-        `<td>${esc(stText)}</td>` +
-        `<td>${late > 0 ? esc(formatINR(late)) : '-'}</td>` +
-        `<td class="sk-actions">` +
-        (canPay ? `<button type="button" class="sk-act pay" data-id="${esc(b.id)}" title="Collect payment"><i data-lucide="credit-card"></i><span>Collect</span></button>` : `<span class="text-mute">—</span>`) +
-        `</td>`;
-      rowsHost.appendChild(tr);
-    });
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-
-    if (footEl) {
-      footEl.hidden = list.length === 0;
-      renderPager(footEl, {
-        page,
-        pageSize: PAGE_SIZE,
-        totalItems: list.length,
-        showWhenSingle: true,
-        onPageChange: (next) => { page = next; renderAllBillsTab(); }
-      });
-    }
-
-    rowsHost.querySelectorAll('.pay').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const bill = bills.find((x) => x.id === btn.dataset.id);
-        if (!bill) return;
-        const matchedStu = findStudentByKey(bill.studentId, bill.studentCode);
-        const stuObj = matchedStu
-          ? { ...matchedStu, ctx: 'school' }
-          : { id: bill.studentId, studentId: bill.studentCode || bill.studentId, name: bill.studentName || 'Student', ctx: 'school', courseId: bill.courseId || '', courseName: bill.courseName || '' };
-        const stuBills = bills.filter((x) => x.studentId === bill.studentId || (stuObj.studentId && x.studentId === stuObj.studentId));
-        openPaymentPopup({
-          student: stuObj,
-          profile,
-          preselectedBillId: bill.id,
-          bills: stuBills,
-          from: 'school-fees',
-          onSuccess: () => load({ forceRefresh: false })
-        });
-      });
-    });
   }
 
   // ---------- Bind Events ----------
@@ -1175,16 +908,6 @@ export async function mount({ container, profile, ctx }) {
     });
   }
 
-  $('sf-load-error-retry').addEventListener('click', () => { load({ forceRefresh: true }); });
-  $('sf-load-error-back').addEventListener('click', () => { location.hash = '#/dashboard'; });
-  $('sf-no-match-clear').addEventListener('click', () => {
-    tb.state.q = '';
-    tb.state.status = 'all';
-    tb.state.month = 'all';
-    tb.state.level = 'all';
-    renderAllBillsTab();
-  });
-
   cleanupPage = () => {
     alive = false;
     window.removeEventListener('uic:data-mutated', onMutated);
@@ -1192,23 +915,15 @@ export async function mount({ container, profile, ctx }) {
     document.removeEventListener('click', onOutsideClick);
   };
 
-  try {
-    await load();
-  } catch (e) {
-    console.error('[school-fees] init load', e);
-    setError('Could not load fees.');
-  }
+  await load();
 
-  // Deep-link ?student=<id> or ?tab=all
+  // Deep-link ?student=<id>
   const qIdx = (location.hash || '').indexOf('?');
   let openedDirect = false;
   if (qIdx !== -1) {
     const params = new URLSearchParams(location.hash.slice(qIdx));
     const stParam = params.get('student');
-    const tabParam = params.get('tab');
-    if (tabParam === 'all') {
-      setTab('all');
-    } else if (stParam) {
+    if (stParam) {
       let targetStu = findStudentByKey(stParam);
       if (!targetStu) {
         try {
@@ -1229,7 +944,7 @@ export async function mount({ container, profile, ctx }) {
       }
     }
   }
-  if (!openedDirect && activeTab === 'collect') {
+  if (!openedDirect) {
     requestAnimationFrame(() => {
       if (searchInput && searchInput.focus) searchInput.focus({ preventScroll: true });
     });

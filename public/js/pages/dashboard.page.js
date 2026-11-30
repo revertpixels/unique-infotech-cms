@@ -1,23 +1,24 @@
 // dashboard.page.js — Read-only Youth Centre Dashboard (#/dashboard) + preserved Unique Kids placeholder.
 
-import { ROUTES } from '../core/router.js?v=1.8.205';
+import { ROUTES } from '../core/router.js?v=1.8.206';
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.205';
+import { createSelect } from '../components/ui-select.js?v=1.8.206';
 import {
   renderDonutChart,
   renderBarChart,
   renderStackedBarChart,
   renderLineChart
-} from '../components/charts.js?v=1.8.205';
-import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.205';
-import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.205';
-import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.205';
-import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.205';
-import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.205';
-import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.205';
-import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.205';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.205';
+} from '../components/charts.js?v=1.8.206';
+import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.206';
+import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.206';
+import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.206';
+import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.206';
+import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.206';
+import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.206';
+import { formatBranchOption } from '../utils/entity-labels.js?v=1.8.206';
+import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.206';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.206';
 import {
   isBreakOverdueReturn,
   summarizeKidsBreaks,
@@ -25,8 +26,8 @@ import {
   formatShortMonthYear,
   evaluateKidsPendingBills,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.205';
-import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.205';
+} from '../utils/school-billing.js?v=1.8.206';
+import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.206';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -53,7 +54,7 @@ import {
   modeDisplayMeta,
   formatINR,
   fmtDate
-} from '../services/report.service.js?v=1.8.205';
+} from '../services/report.service.js?v=1.8.206';
 
 let state = null;
 let profileListener = null;
@@ -318,7 +319,7 @@ function syncBranchFilterControl() {
     host.innerHTML = '';
     state.branchSelect = null;
     const br = state.meta?.branchesById?.[state.profile.branchId] || branches.find((b) => b.id === state.profile.branchId) || {};
-    const brName = br.name || br.code || state.profile.branchId;
+    const brName = formatBranchOption({ ...br, id: state.profile.branchId }, state.profile.branchId);
     if (lockedNameEl) lockedNameEl.textContent = brName;
     lockedEl.title = brName;
     lockedEl.hidden = false;
@@ -341,18 +342,15 @@ function syncBranchFilterControl() {
     {
       value: 'all',
       label: 'All branches',
-      shortLabel: 'All branches',
-      title: '',
+      title: 'All branches',
       icon: 'git-branch'
     },
     ...branches.map((b) => {
-      const code = String(b.code || '').trim();
-      const fullName = String(b.name || '').trim();
+      const lbl = formatBranchOption(b, b.id);
       return {
         value: b.id,
-        label: code && fullName ? `${code} - ${fullName}` : (fullName || code || b.id),
-        shortLabel: code || fullName || b.id,
-        title: fullName || code || b.id,
+        label: lbl,
+        title: lbl,
         icon: 'map-pin'
       };
     })

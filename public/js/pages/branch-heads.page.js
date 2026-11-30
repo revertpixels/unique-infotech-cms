@@ -1,13 +1,14 @@
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, query, where, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.205';
-import { openMenu } from '../components/ui-menu.js?v=1.8.205';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.205';
-import { showToast } from '../components/toast.js?v=1.8.205';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.205';
-import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.205';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.205';
-import { loadUsersDirectory, getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.205';
+import { createSelect } from '../components/ui-select.js?v=1.8.206';
+import { openMenu } from '../components/ui-menu.js?v=1.8.206';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.206';
+import { showToast } from '../components/toast.js?v=1.8.206';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.206';
+import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.206';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.206';
+import { formatBranchOption, formatBranchCell } from '../utils/entity-labels.js?v=1.8.206';
+import { loadUsersDirectory, getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.206';
 
 const TEXT_KEYS = ['name', 'email', 'phone'];
 const KEYS = ['name', 'email', 'phone', 'branchId', 'status'];
@@ -189,13 +190,13 @@ export async function mount({ profile }) {
       const hasHead = rows.some((r) => r.branchId === b.id);
       const isEditingOwn = cur && cur.branchId === b.id;
       if (!hasHead || isEditingOwn) {
-        opts.push({ value: b.id, label: b.name, icon: 'git-branch' });
+        opts.push({ value: b.id, label: formatBranchOption(b, b.name || b.id), icon: 'git-branch' });
         freeCount++;
       }
     });
     if (editId && cur && cur.branchId && !branches.some((b) => b.id === cur.branchId && (b.status || 'active') === 'active')) {
       const b = branches.find((x) => x.id === cur.branchId);
-      if (b) { opts.push({ value: b.id, label: b.name + ' (inactive)', icon: 'git-branch' }); freeCount++; }
+      if (b) { opts.push({ value: b.id, label: formatBranchOption(b, b.name || b.id) + ' (inactive)', icon: 'git-branch' }); freeCount++; }
     }
     if (freeCount === 0) {
       opts.push({ value: '', label: `All branches have a ${roleSingular().toLowerCase()}`, icon: 'git-branch' });
@@ -275,7 +276,19 @@ export async function mount({ profile }) {
       tr.appendChild(mk('td', '', r.phone || ' - '));
       const branchTd = mk('td');
       const b = branches.find((x) => x.id === r.branchId);
-      if (b) branchTd.appendChild(mk('span', '', b.name || ' - '));
+      if (b) {
+        const brCell = formatBranchCell(b, ' - ');
+        if (brCell.hasCode) {
+          const pill = mk('span', 'pill neutral', brCell.primaryText);
+          pill.style.fontWeight = '700';
+          if (brCell.tooltip) pill.title = brCell.tooltip;
+          branchTd.appendChild(pill);
+        } else {
+          const span = mk('span', '', brCell.primaryText);
+          if (brCell.tooltip) span.title = brCell.tooltip;
+          branchTd.appendChild(span);
+        }
+      }
       else branchTd.appendChild(mk('span', 'bh-branch-missing', 'Branch missing'));
       tr.appendChild(branchTd);
       const st = (r.status || 'active') === 'active';
@@ -328,7 +341,7 @@ export async function mount({ profile }) {
       console.error('[branch-heads] load branches failed', e);
       branches = [];
     }
-    tb.setFilterOptions('branch', [{ value: 'all', label: 'All branches', icon: 'git-branch' }].concat(branches.map((b) => ({ value: b.id, label: b.name, icon: 'git-branch' }))));
+    tb.setFilterOptions('branch', [{ value: 'all', label: 'All branches', icon: 'git-branch' }].concat(branches.map((b) => ({ value: b.id, label: formatBranchOption(b, b.name || b.id), icon: 'git-branch' }))));
     tb.state.branch = 'all';
     render();
   }

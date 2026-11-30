@@ -81,8 +81,11 @@ export function createMultiSelect(host, opts) {
   function codeFor(id) {
     const o = options.find((x) => x.value === id);
     if (!o) return id;
-    const parts = o.label.split(' - ');
-    return parts[0] || o.label;
+    const lbl = String(o.label || '');
+    const paren = lbl.match(/\(([^()]+)\)\s*$/);
+    if (paren) return paren[1].trim();
+    const parts = lbl.split(' - ');
+    return parts.length > 1 ? parts[0].trim() : lbl;
   }
 
   // Selection-state helpers.

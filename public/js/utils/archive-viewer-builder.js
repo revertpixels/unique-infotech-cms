@@ -1,5 +1,5 @@
-import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.205';
-import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.205';
+import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.206';
+import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.206';
 
 /**
  * Builds the static viewer files packed into each archive ZIP:
@@ -981,12 +981,14 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
     var courseCode = row.courseCode || cs.courseCode || cs.code || '';
     var courseName = row.courseName || cs.name || '';
     var branchCode = row.branchCode || br.code || br.branchCode || br.shortCode || '';
-    var branchName = row.branchName || br.name || '';
+    var branchName = titleCase(row.branchName || br.name || '');
+    var fullCourse = courseName && courseCode ? (courseName + ' (' + courseCode + ')') : (courseName || courseCode || '');
+    var fullBranch = branchName && branchCode ? (branchName + ' (' + branchCode + ')') : (branchName || branchCode || '');
     return {
       courseLabel: courseCode || courseName || '-',
-      branchLabel: branchCode || titleCase(branchName) || '',
+      branchLabel: branchCode || branchName || '',
       hasBranchCode: Boolean(branchCode),
-      tooltip: [courseCode || courseName, branchName || branchCode].filter(Boolean).join(' - ')
+      tooltip: [fullCourse, fullBranch].filter(Boolean).join('\n')
     };
   }
 

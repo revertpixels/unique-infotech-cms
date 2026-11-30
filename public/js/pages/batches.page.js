@@ -1,17 +1,24 @@
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, getDoc, query, where, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, deleteField } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.205';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.205';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.205';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.205';
-import { createSelect } from '../components/ui-select.js?v=1.8.205';
-import { createMultiSelect } from '../components/multi-select.js?v=1.8.205';
-import { openMenu } from '../components/ui-menu.js?v=1.8.205';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.205';
-import { loadSessions, getSelectedSessionId, getSelectedSession, getCachedSessions } from '../core/sessions.js?v=1.8.205';
-import { ensureReferenceData, loadAllYouthSessionsForCompare, getCachedReferenceData } from '../services/report.service.js?v=1.8.205';
-import { batchAllowsCourse, batchCourseLabel, batchCourseTooltip, isCourseActive } from '../utils/session-rules.js?v=1.8.205';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.205';
+import { showToast } from '../components/toast.js?v=1.8.206';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.206';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.206';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.206';
+import { createSelect } from '../components/ui-select.js?v=1.8.206';
+import { createMultiSelect } from '../components/multi-select.js?v=1.8.206';
+import { openMenu } from '../components/ui-menu.js?v=1.8.206';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.206';
+import { loadSessions, getSelectedSessionId, getSelectedSession, getCachedSessions } from '../core/sessions.js?v=1.8.206';
+import { ensureReferenceData, loadAllYouthSessionsForCompare, getCachedReferenceData } from '../services/report.service.js?v=1.8.206';
+import { batchAllowsCourse, batchCourseLabel, batchCourseTooltip, isCourseActive } from '../utils/session-rules.js?v=1.8.206';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.206';
+import {
+  formatCourseOption,
+  formatBranchOption,
+  formatBranchCell,
+  formatBatchesCourseSummary,
+  formatSessionLabel
+} from '../utils/entity-labels.js?v=1.8.206';
 // Batches Part 2A/2B: add/edit form, delete, student capacity
 
 const TEXT_KEYS = ['name', 'code', 'capacity'];
@@ -285,18 +292,18 @@ export async function mount({ profile, ctx }) {
 
   function rebuildSelectOptions() {
     const activeSessions = sessions.filter(s => s.status === 'upcoming' || s.status === 'running');
-    courseSel.setOptions(courses.filter(isCourseActive).map(c => ({ value: c.id, label: (courseCode(c) ? courseCode(c) + '  -  ' : '') + (c.name || c.id), icon: 'book-open' })));
+    courseSel.setOptions(courses.filter(isCourseActive).map(c => ({ value: c.id, label: formatCourseOption(c, c.name || c.id), icon: 'book-open' })));
     if (youth) {
-      sessionSel.setOptions([{ value: '', label: 'Select a session', icon: 'calendar-range' }].concat(activeSessions.map(s => ({ value: s.id, label: s.name || s.id, icon: 'calendar-range' }))));
+      sessionSel.setOptions([{ value: '', label: 'Select a session', icon: 'calendar-range' }].concat(activeSessions.map(s => ({ value: s.id, label: formatSessionLabel(s), icon: 'calendar-range' }))));
     }
     if (youth && branchSel) {
       if (isSuper) {
         const activeBranches = branches.filter(b => (b.status || 'active') === 'active');
-        branchSel.setOptions([{ value: '', label: 'Select a branch', icon: 'git-branch' }].concat(activeBranches.map(b => ({ value: b.id, label: b.name || 'Unknown branch', icon: 'git-branch' }))));
+        branchSel.setOptions([{ value: '', label: 'Select a branch', icon: 'git-branch' }].concat(activeBranches.map(b => ({ value: b.id, label: formatBranchOption(b, b.name || 'Unknown branch'), icon: 'git-branch' }))));
         branchSel.disabled = false;
       } else {
         const myBr = branches.find(b => b.id === myBranchId);
-        const brLabel = (myBr && myBr.name) ? myBr.name : 'Unknown branch';
+        const brLabel = myBr ? formatBranchOption(myBr, myBr.name || 'Unknown branch') : 'Unknown branch';
         if (!myBr || !myBr.name) {
           console.warn('[batches] Could not resolve branch name for myBranchId:', myBranchId);
         }
@@ -343,14 +350,14 @@ export async function mount({ profile, ctx }) {
     }
     if (youth) {
       if (isSuper) {
-        tb.setFilterOptions('branch', [{ value: 'all', label: 'All branches', icon: 'git-branch' }].concat(branches.map(b => ({ value: b.id, label: b.name || b.id, icon: 'git-branch' }))));
+        tb.setFilterOptions('branch', [{ value: 'all', label: 'All branches', icon: 'git-branch' }].concat(branches.map(b => ({ value: b.id, label: formatBranchOption(b, b.name || b.id), icon: 'git-branch' }))));
       } else if (myBranchId) {
         const myBr = branches.find(b => b.id === myBranchId);
-        tb.setFilterOptions('branch', [{ value: myBranchId, label: (myBr && myBr.name) || myBranchId, icon: 'lock' }]);
+        tb.setFilterOptions('branch', [{ value: myBranchId, label: myBr ? formatBranchOption(myBr, myBr.name || myBranchId) : myBranchId, icon: 'lock' }]);
         tb.state.branch = myBranchId;
       }
     }
-    tb.setFilterOptions('course', [{ value: 'all', label: youth ? 'All courses' : 'All levels', icon: 'book-open' }].concat(courses.map(c => ({ value: c.id, label: (courseCode(c) ? courseCode(c) + '  -  ' : '') + (c.name || c.id), icon: 'book-open' }))));
+    tb.setFilterOptions('course', [{ value: 'all', label: youth ? 'All courses' : 'All levels', icon: 'book-open' }].concat(courses.map(c => ({ value: c.id, label: formatCourseOption(c, c.name || c.id), icon: 'book-open' }))));
     rebuildSelectOptions();
     render();
   }
@@ -515,10 +522,13 @@ export async function mount({ profile, ctx }) {
 
       const tdCourse = document.createElement('td');
       tdCourse.className = 'bt-course';
-      const label = batchCourseLabel(b, courses);
-      const tip = batchCourseTooltip(b, courses);
-      tdCourse.textContent = label;
-      if (tip) tdCourse.title = tip;
+      const csSummary = formatBatchesCourseSummary(b, courses);
+      if (csSummary.hasCodes) {
+        tdCourse.appendChild(mk('strong', '', csSummary.text));
+      } else {
+        tdCourse.textContent = csSummary.text;
+      }
+      if (csSummary.tooltip) tdCourse.title = csSummary.tooltip;
       tr.appendChild(tdCourse);
 
       if (youth) {
@@ -541,7 +551,14 @@ export async function mount({ profile, ctx }) {
       if (youth) {
         const tdBr = document.createElement('td');
         tdBr.className = 'hide-sm';
-        tdBr.textContent = branchName(b) || '\u2014';
+        const brObj = branches.find(x => x.id === b.branchId) || { id: b.branchId, name: b.branchName };
+        const brCell = formatBranchCell(brObj, '\u2014');
+        if (brCell.hasCode) {
+          tdBr.appendChild(mk('strong', 'br-code', brCell.primaryText));
+        } else {
+          tdBr.textContent = brCell.primaryText;
+        }
+        if (brCell.tooltip) tdBr.title = brCell.tooltip;
         tr.appendChild(tdBr);
       }
 

@@ -11,20 +11,21 @@ import {
   serverTimestamp,
   runTransaction
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.205';
-import { openPopup } from '../components/modal.js?v=1.8.205';
-import { createSelect } from '../components/ui-select.js?v=1.8.205';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.205';
-import { openMenu } from '../components/ui-menu.js?v=1.8.205';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.205';
-import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.205';
-import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.205';
-import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.205';
-import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.205';
-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.205';
-import { todayISO } from '../utils/session-rules.js?v=1.8.205';
-import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.205';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.205';
+import { showToast } from '../components/toast.js?v=1.8.206';
+import { openPopup } from '../components/modal.js?v=1.8.206';
+import { createSelect } from '../components/ui-select.js?v=1.8.206';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.206';
+import { openMenu } from '../components/ui-menu.js?v=1.8.206';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.206';
+import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.206';
+import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.206';
+import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.206';
+import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.206';
+import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.206';
+import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.206';
+import { todayISO } from '../utils/session-rules.js?v=1.8.206';
+import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.206';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.206';
 import {
   fetchStudentPayments,
   recordPaymentTx,
@@ -38,8 +39,8 @@ import {
   getExamFeeEligibility,
   hasExamPaymentRecord,
   isExamFeePaid
-} from '../services/payment.service.js?v=1.8.205';
-import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.205';
+} from '../services/payment.service.js?v=1.8.206';
+import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.206';
 import {
   isBreakOverdueReturn,
   formatBreakStatusText,
@@ -50,13 +51,13 @@ import {
   dueDateForMonth,
   formatKidsLateFineRuleText,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.205';
+} from '../utils/school-billing.js?v=1.8.206';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.205';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.205';
+} from '../utils/school-break-modals.js?v=1.8.206';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.206';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -67,7 +68,7 @@ import {
   patchYouthStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.205';
+} from '../services/report.service.js?v=1.8.206';
 
 const COL = 'students';
 const QUALIFICATIONS = ['VIII Pass', 'Secondary (X) Pass', 'Higher Secondary (XII) Pass', 'ITI', 'Diploma', 'Undergraduate (Graduate)', 'Postgraduate', 'Other'];
@@ -833,14 +834,19 @@ function renderHeader() {
   }
 
   // Meta items
-  setTxt('sp-course-text', (s.courseCode ? s.courseCode + ' — ' : '') + (s.courseName || '-'));
+  const courseObj = {
+    courseName: s.courseName || '',
+    courseLevelName: s.courseLevelName || '',
+    courseCode: s.courseCode || ''
+  };
+  setTxt('sp-course-text', formatCourseOption(courseObj, '-'));
   setTxt('sp-batch-text', s.batchName || 'General Batch');
   setTxt('sp-session-text', s.ctx === 'school'
     ? ('Admitted ' + (formatDateIN(s.admissionDate) || '-'))
     : (s.sessionName || 'Session'));
   setTxt('sp-branch-text', s.ctx === 'school'
-    ? 'Unique Kids · Head Office'
-    : (formatPersonName(s.branchName || '') || 'Head Office'));
+    ? 'Unique Kids · Head Office (HO)'
+    : formatBranchOption({ name: s.branchName, code: s.branchCode }, 'Head Office (HO)'));
 
   // Avatar
   renderAvatar();
@@ -1172,10 +1178,16 @@ function renderPersonalTab() {
 
   setTxt('sp-dt-guardian', formatPersonName(s.guardianName || '') || '-');
 
-  setTxt('sp-dt-course', (s.courseCode ? s.courseCode + ' — ' : '') + (s.courseName || '-'));
+  setTxt('sp-dt-course', formatCourseOption({
+    courseName: s.courseName || '',
+    courseLevelName: s.courseLevelName || '',
+    courseCode: s.courseCode || ''
+  }, '-'));
   setTxt('sp-dt-batch', s.batchName || '-');
   setTxt('sp-dt-session', s.ctx === 'school' ? (formatDateIN(s.admissionDate) || '-') : (s.sessionName || '-'));
-  setTxt('sp-dt-branch', s.ctx === 'school' ? 'Head Office' : (formatPersonName(s.branchName || '') || '-'));
+  setTxt('sp-dt-branch', s.ctx === 'school'
+    ? 'Head Office (HO)'
+    : formatBranchOption({ name: s.branchName, code: s.branchCode }, '-'));
 
   const isSuper = currentUserProfile?.role === 'superadmin';
   const auditCard = $('sp-audit-card');
@@ -2507,9 +2519,7 @@ async function renderCourseTab() {
   }
 
   if (prereqCourse) {
-    const cCode = prereqCourse.code || prereqCourse.courseCode || pCode;
-    const cName = prereqCourse.name || prereqCourse.courseName || '';
-    prereqDisplay = cName ? `${cCode} — ${cName}` : cCode;
+    prereqDisplay = formatCourseOption(prereqCourse, pCode || '');
   } else if (pCode && String(pCode).trim().toLowerCase() !== 'none') {
     prereqDisplay = String(pCode).trim();
   } else if (course?.eligibility && !course.eligibility.toLowerCase().startsWith('class')) {
@@ -3338,7 +3348,8 @@ function renderTransactionsLedger() {
     const branchInfo = (branchesCache && branchesCache[branchId]) || {};
     const branchName = t.recordedAtBranchName || branchInfo.name || currentStudent.branchName || '';
     const branchCode = t.recordedAtBranchCode || branchInfo.code || currentStudent.branchCode || '';
-    const branchDisplay = formatBranchDisplay(branchName, branchCode);
+    const brCell = formatBranchCell({ name: branchName, code: branchCode }, 'HO');
+    const branchDisplay = brCell.primaryText || formatBranchDisplay(branchName, branchCode);
 
     const email = t.recordedBy || currentStudent.createdBy || '-';
     const emailNorm = (email || '').toLowerCase().trim();
@@ -3366,17 +3377,23 @@ function renderTransactionsLedger() {
       || (t.recordedByDesignation ? formatPersonName(t.recordedByDesignation) : '');
 
     const collectorTd = mk('td', 'sp-collector-cell');
+    const colMeta = formatCollectorLabel({
+      name: headName,
+      email: email && email !== '-' ? email : '',
+      designation: headDesig
+    });
     let collectorText = branchDisplay;
     if (email && email !== '-') {
       collectorText += ' - ' + email;
     }
-    if (headName) {
-      collectorText += ' by ' + headName + (headDesig ? ' (' + headDesig + ')' : '');
+    if (colMeta.name && colMeta.name !== 'User' && colMeta.name !== email) {
+      collectorText += ' by ' + colMeta.name;
     }
     collectorTd.textContent = collectorText;
-    collectorTd.title = (branchName || branchDisplay)
-      + (email && email !== '-' ? ' • ' + email : '')
-      + (headName ? ' • ' + headName + (headDesig ? ' (' + headDesig + ')' : '') : '');
+    collectorTd.title = [
+      brCell.tooltip || formatBranchOption({ name: branchName, code: branchCode }, branchDisplay),
+      colMeta.tooltip
+    ].filter(Boolean).join(' · ');
 
     const remarksTd = mk('td', '', t.remarks || (t.waiverReason ? `Waived: ${t.waiverReason}` : '—'));
 
@@ -3740,10 +3757,18 @@ function renderKidsTransactionsLedger() {
       || (t.recordedByDesignation ? formatPersonName(t.recordedByDesignation) : '');
 
     const collectorTd = mk('td', 'sp-collector-cell');
-    let collectorText = 'Head Office';
+    const colMeta = formatCollectorLabel({
+      name: headName,
+      email: emailNorm && emailNorm !== '-' ? emailNorm : '',
+      designation: headDesig
+    });
+    let collectorText = 'Head Office (HO)';
     if (emailNorm && emailNorm !== '-') collectorText += ' - ' + emailNorm;
-    if (headName) collectorText += ' by ' + headName + (headDesig ? ' (' + headDesig + ')' : '');
+    if (colMeta.name && colMeta.name !== 'User' && colMeta.name !== emailNorm) {
+      collectorText += ' by ' + colMeta.name;
+    }
     collectorTd.textContent = collectorText;
+    collectorTd.title = ['Head Office (HO)', colMeta.tooltip].filter(Boolean).join(' · ');
 
     const remarksTd = mk('td', '', t.remarks || '—');
 

@@ -1,0 +1,114 @@
+Unique Infotech CMS — v1.8.206 Release Changes
+=============================================
+Version: 1.8.206 (App-wide UI uniformity, single-row filter bars, equal spacing, naming uniformity & Kids sideways scroll fix)
+Base commit compared: latest HEAD before v1.8.206 edits (67 modified files + 2 new JS modules + BEFORE/AFTER screenshot archive)
+Deploy status: NOT deployed (local verification & git push only; awaiting approval before deploying).
+
+SUMMARY OF CHANGES
+------------------
+1. Part A & B — Restored Filter Labels, Moved Search into Header, Removed "More", Single-Row Equal-Column Filter Grid:
+   - public/css/base/variables.css: Added shared spacing & control tokens (--ctrl-gap: 12px, --ctrl-h: 42px, --ctrl-r: 8px, --filter-label-fs: 11px, --filter-label-color: var(--text-mute)).
+   - public/css/components/list-page.css: Unified .lp-head-row, .lp-head-actions (gap: var(--ctrl-gap)), .lp-filter-host (display: contents), .lp-bb-host / .lp-bb-group (display: contents), .lp-filter / .lp-filter-label, 42px control height, .lp-date-popover (custom From/To anchored popover), and sibling .adm-head-row / .br-head-row / .bt-head-row / .pf-head-row / .sk-head-row spacing; fixed mobile .lp-head-row .pg-head flex basis so 360px headers have zero extra vertical void.
+   - public/js/components/date-range-control.js [NEW]: Compact preset dropdown + anchored From/To custom range popover preserving #<prefix>-custom-date-row, #<prefix>-date-from, and #<prefix>-date-to DOM IDs.
+   - public/pages/payments.html, public/pages/pending.html, public/pages/reports.html: Moved Search & Refresh into .lp-head-actions beside Export CSV / Daily Cash Report / Print Report (Payments/Pending), removed "More" button & inline sub-row custom date bars, mounted shared .fr-filter-grid / createDateRangeFilter with visible uppercase labels above every filter.
+   - public/js/pages/payments.page.js, public/js/pages/pending.page.js, public/js/pages/reports.page.js: Removed compact label hiding and "More" logic, wired createDateRangeFilter, --fr-cols equal-column grid, and uniform entity-labels helpers.
+   - public/css/pages/financial-reports.css: Added .fr-filter-grid (repeat(N, minmax(0, 1fr)) at 1280px+, 4x2 grid at 1024-1279px, 2 cols at <=1023px, 1 col at <=639px), header compact icon collapse (<=1320px), and equal --ctrl-gap across toolbars and header action rows.
+
+2. Part C — Equal 12px Control Spacing Across All App Pages:
+   - public/css/pages/admissions.css, public/css/pages/school-break.css, public/css/components/list-page.css: Normalized all toolbar & header-action gaps to var(--ctrl-gap, 12px) and control heights to 42px.
+   - public/js/pages/admissions.page.js, public/js/pages/school-admissions.page.js: Upgraded Admission Date filter to use createDateRangeFilter anchored popover (eliminating the sub-row custom date strip and 36px flex gap anomaly).
+
+3. Part D — App-Wide Course/Level, Branch, Batch & Collector Naming Uniformity:
+   - public/js/utils/entity-labels.js [NEW]: Single shared formatting module exporting formatEntityTitle, formatNameWithCode, extractCourseFields, formatCourseOption, formatCourseCell, formatBatchesCourseSummary, extractBranchFields, formatBranchOption, formatBranchCell, formatBatchOption, formatBatchCell, formatCollectorLabel, and formatSessionLabel. (Course/branch/batch explicit fields take precedence over student.name when formatting student/payment objects.)
+   - public/js/components/ui-select.js: Removed shortLabel box contraction so closed boxes match open options ("Full name (CODE)") with ellipsis + tooltip; added setCustomDisplay & onSelect.
+   - public/js/components/branch-batch-filter.js: Removed .lp-bb-arrow & clipped .lp-filter-hint label text ("Select a branch first" moved to disabledTooltip); switched Branch/Batch dropdowns to formatBranchOption / formatBatchOption.
+   - public/js/components/multi-select.js & public/js/utils/session-rules.js: Updated trailing (CODE) extraction & batchCourseLabel / batchCourseTooltip delegation.
+   - Updated filter dropdowns, form dropdowns, cards, tables, modals & analytics across: public/js/pages/payments.page.js, pending.page.js, admissions.page.js, school-admissions.page.js, batches.page.js, courses.page.js, branch-heads.page.js, authorised-users.js, dashboard.page.js, reports.page.js, pay-fees.page.js, school-fees.page.js, student-profile.page.js, public/js/components/payment-popup.js, public/js/utils/school-break-modals.js, public/js/utils/archive-viewer-builder.js, public/js/services/dashboard.service.js, public/js/services/report.service.js.
+   - Printed & PDF receipts kept unchanged per instructions; Youth vs Kids receipt differences documented in docs/reports/v1.8.206-report.md.
+
+4. Part E — Kids Payment History Sideways Scroll Fix (+ All 4 Main Tables):
+   - public/css/pages/financial-reports.css: Fixed desktop table selector targeting #payh-table.adm-table and #pend-table.adm-table (table-layout: fixed; width: 100%; min-width: 0) with percentage column widths summing to 100% (9 cols on Payments, 8 cols on Pending), normal header wrapping, and single-line text-overflow: ellipsis + hover tooltips for long names, course/level titles, and collector lines.
+
+5. Version Bump & Deliverables:
+   - Ran tools/bump-version.js 1.8.206 across all 58 .html/.js files (391 ?v= replacements + APP_VERSION = '1.8.206').
+   - Captured 62 BEFORE/AFTER screenshots under docs/reports/v1.8.206-screens/.
+   - Added docs/reports/v1.8.206-report.md, docs/reports/v1.8.206-changes.txt, and updated docs/02-PROGRESS-LOG.md.
+
+FILES CHANGED (FROM git status / git diff --stat HEAD)
+-------------------------------------------------------
+Created:
+  public/js/components/date-range-control.js
+  public/js/utils/entity-labels.js
+  docs/reports/v1.8.206-report.md
+  docs/reports/v1.8.206-changes.txt
+  docs/reports/v1.8.206-screens/ (62 PNG screenshots: 24 before + 38 after)
+
+Modified (functional/style/markup/docs + version bump across 67+ files):
+  docs/02-PROGRESS-LOG.md
+  public/css/base/variables.css
+  public/css/components/list-page.css
+  public/css/pages/admissions.css
+  public/css/pages/financial-reports.css
+  public/css/pages/school-break.css
+  public/pages/batches.html
+  public/pages/login.html
+  public/pages/payments.html
+  public/pages/pending.html
+  public/pages/reports.html
+  public/index.html
+  public/js/components/branch-batch-filter.js
+  public/js/components/multi-select.js
+  public/js/components/pagination.js
+  public/js/components/payment-details-modal.js
+  public/js/components/payment-popup.js
+  public/js/components/profile-modal.js
+  public/js/components/sidebar.js
+  public/js/components/topbar.js
+  public/js/components/ui-select.js
+  public/js/core/app.js
+  public/js/core/data-transfer.js
+  public/js/core/guard.js
+  public/js/core/router.js
+  public/js/core/sessions.js
+  public/js/pages/admission-receipt.page.js
+  public/js/pages/admissions.page.js
+  public/js/pages/archives.page.js
+  public/js/pages/authorised-users.js
+  public/js/pages/batches.page.js
+  public/js/pages/branch-heads.page.js
+  public/js/pages/branches.page.js
+  public/js/pages/courses.page.js
+  public/js/pages/dashboard.page.js
+  public/js/pages/login.page.js
+  public/js/pages/org-details.page.js
+  public/js/pages/pay-fees.page.js
+  public/js/pages/payment-receipt.page.js
+  public/js/pages/payments.page.js
+  public/js/pages/pending.page.js
+  public/js/pages/reports.page.js
+  public/js/pages/school-admission-receipt.page.js
+  public/js/pages/school-admissions.page.js
+  public/js/pages/school-break.page.js
+  public/js/pages/school-delete.page.js
+  public/js/pages/school-end.page.js
+  public/js/pages/school-fee-payment.page.js
+  public/js/pages/school-fees.page.js
+  public/js/pages/school-students.page.js
+  public/js/pages/school-transfer.page.js
+  public/js/pages/sessions.page.js
+  public/js/pages/student-profile.page.js
+  public/js/services/archive.service.js
+  public/js/services/dashboard.service.js
+  public/js/services/payment.service.js
+  public/js/services/report.service.js
+  public/js/services/user-directory.service.js
+  public/js/utils/admission-receipt-pdf.js
+  public/js/utils/admission-receipt.js
+  public/js/utils/archive-viewer-builder.js
+  public/js/utils/school-billing.js
+  public/js/utils/school-break-modals.js
+  public/js/utils/school-lifecycle.js
+  public/js/utils/school-receipt-pdf.js
+  public/js/utils/school-receipt.js
+  public/js/utils/session-rules.js
+  public/js/utils/student-media.js

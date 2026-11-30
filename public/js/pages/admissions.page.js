@@ -15,30 +15,32 @@ import {
   arrayUnion,
   addDoc
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.205';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.205';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.205';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.205';
-import { createSelect } from '../components/ui-select.js?v=1.8.205';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.205';
-import { openMenu } from '../components/ui-menu.js?v=1.8.205';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.205';
-import { openPopup } from '../components/modal.js?v=1.8.205';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.205';
-import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.205';
+import { showToast } from '../components/toast.js?v=1.8.206';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.206';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.206';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.206';
+import { createSelect } from '../components/ui-select.js?v=1.8.206';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.206';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.206';
+import { openMenu } from '../components/ui-menu.js?v=1.8.206';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.206';
+import { openPopup } from '../components/modal.js?v=1.8.206';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.206';
+import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.206';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.205';
-import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.205';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.205';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.205';
-import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.205';
-import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.205';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.205';
-import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.205';
+} from '../utils/dom-scroll.js?v=1.8.206';
+import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.206';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.206';
+import { formatCourseOption, formatCourseCell, formatBranchOption, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.206';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.206';
+import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.206';
+import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.206';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.206';
+import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.206';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -49,11 +51,11 @@ import {
   scheduleDelayedSkeleton,
   loadStudentPhotos,
   getCachedStudentPhoto
-} from '../services/report.service.js?v=1.8.205';
-import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.205';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.205';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.205';
-import { APP_CACHE } from '../core/app.js?v=1.8.205';
+} from '../services/report.service.js?v=1.8.206';
+import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.206';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.206';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.206';
+import { APP_CACHE } from '../core/app.js?v=1.8.206';
 
 const COL = 'students';
 
@@ -124,8 +126,7 @@ export async function mount({ container, profile, ctx }) {
   let page = 1, filteredList = [];
   let admDateFilter = 'all';   // 'all'|'today'|'last7'|'thismonth'|'lastmonth'|'last3months'|'thisyear'|'custom'
   let admDateFrom = '', admDateTo = '';
-  let dateErrEl = null;
-  let dateSel = null, dateCustomWrap = null, fromInp = null, toInp = null;
+  let dateCtrl = null;
 
   if (!youth) {
     showToast('Admissions is only available in the Youth Centre.', 'error');
@@ -230,17 +231,13 @@ export async function mount({ container, profile, ctx }) {
     });
     tb.addFilterEl(bbHost);
 
-    // Admission date filter dropdown + custom range row (inside row 3 container).
-    const dateWrap = document.createElement('div');
-    dateWrap.className = 'lp-filter';
-    const dateLabel = document.createElement('span');
-    dateLabel.className = 'lp-filter-label';
-    dateLabel.textContent = 'Admission date';
-    const dateSelHost = document.createElement('div');
-    dateSelHost.className = 'lp-filter-select';
-    dateWrap.appendChild(dateLabel);
-    dateWrap.appendChild(dateSelHost);
-    dateSel = createSelect(dateSelHost, {
+    // Admission date filter dropdown with anchored Custom From/To popover.
+    const dateHost = document.createElement('div');
+    dateHost.className = 'lp-filter-host';
+    dateCtrl = createDateRangeFilter(dateHost, {
+      idPrefix: 'adm',
+      label: 'Admission date',
+      ariaLabel: 'Admission date filter',
       options: [
         { value: 'all', label: 'All dates', icon: 'calendar-clock' },
         { value: 'today', label: 'Today', icon: 'calendar' },
@@ -251,47 +248,24 @@ export async function mount({ container, profile, ctx }) {
         { value: 'thisyear', label: 'This year', icon: 'calendar' },
         { value: 'custom', label: 'Custom range', icon: 'calendar' }
       ],
-      value: admDateFilter, ariaLabel: 'Admission date filter',
-      onChange: (v) => {
-        admDateFilter = v;
-        admDateFrom = ''; admDateTo = '';
-        dateCustomWrap.hidden = v !== 'custom';
-        page = 1; render();
+      value: admDateFilter,
+      dateFrom: admDateFrom,
+      dateTo: admDateTo,
+      onPresetChange: (v) => {
+        admDateFilter = v || 'all';
+        if (admDateFilter !== 'custom') { admDateFrom = ''; admDateTo = ''; }
+        page = 1;
+        render();
+      },
+      onCustomChange: ({ dateFrom, dateTo }) => {
+        admDateFrom = dateFrom || '';
+        admDateTo = dateTo || '';
+        page = 1;
+        render();
       }
     });
-    tb.addFilterEl(dateWrap);
-
-    dateCustomWrap = document.createElement('div');
-    dateCustomWrap.className = 'lp-date-custom';
-    dateCustomWrap.hidden = admDateFilter !== 'custom';
-    fromInp = document.createElement('input');
-    fromInp.type = 'date';
-    fromInp.className = 'lp-date-input';
-    toInp = document.createElement('input');
-    toInp.type = 'date';
-    toInp.className = 'lp-date-input';
-    const fromLbl = document.createElement('span');
-    fromLbl.className = 'lp-date-label';
-    fromLbl.textContent = 'From';
-    const toLbl = document.createElement('span');
-    toLbl.className = 'lp-date-label';
-    toLbl.textContent = 'To';
-    dateErrEl = document.createElement('span');
-    dateErrEl.className = 'lp-date-err';
-    dateErrEl.hidden = true;
-    dateCustomWrap.appendChild(fromLbl);
-    dateCustomWrap.appendChild(fromInp);
-    dateCustomWrap.appendChild(toLbl);
-    dateCustomWrap.appendChild(toInp);
-    dateCustomWrap.appendChild(dateErrEl);
-    tb.rowCustom.appendChild(dateCustomWrap);
-
-    fromInp.addEventListener('change', () => {
-      admDateFrom = fromInp.value; page = 1; render();
-    });
-    toInp.addEventListener('change', () => {
-      admDateTo = toInp.value; page = 1; render();
-    });
+    window.__admDateCtrlCleanup = () => { dateCtrl?.destroy?.(); };
+    tb.addFilterEl(dateHost);
   }
 
   // ---------- stats ----------
@@ -310,8 +284,7 @@ export async function mount({ container, profile, ctx }) {
     monthCard.addEventListener('click', () => {
       admDateFilter = 'thismonth';
       admDateFrom = ''; admDateTo = '';
-      dateSel.value = 'thismonth';
-      dateCustomWrap.hidden = true;
+      if (dateCtrl) dateCtrl.setValue('thismonth', '', '');
       page = 1; render();
     });
   }
@@ -460,7 +433,7 @@ export async function mount({ container, profile, ctx }) {
     branches = (meta?.branchesList || []).filter(b => (!b.ctx || b.ctx === 'youth') && (b.status || 'active') === 'active');
     sessions = (sessList || []).slice();
 
-    tb.setFilterOptions('course', [{ value: 'all', label: 'All courses', icon: 'book-open' }].concat(courses.map(c => ({ value: c.id, label: (c.courseCode || c.code || c.id), icon: 'book-open' }))));
+    tb.setFilterOptions('course', [{ value: 'all', label: 'All courses', icon: 'book-open' }].concat(courses.map(c => ({ value: c.id, label: formatCourseOption(c, c.name || c.id), icon: 'book-open' }))));
     const activeSess = getSelectedSession('youth') || sessions.find(s => s.id === getSelectedSessionId('youth')) || sessions.find(s => s.status === 'running') || sessions[0] || null;
     if (bbFilter) {
       bbFilter.updateData({
@@ -474,10 +447,10 @@ export async function mount({ container, profile, ctx }) {
 
     if (branchSel) {
       if (isSuper) {
-        branchSel.setOptions([{ value: '', label: 'Select a branch', icon: 'git-branch' }].concat(branches.map(b => ({ value: b.id, label: b.name || 'Unknown branch', icon: 'git-branch' }))));
+        branchSel.setOptions([{ value: '', label: 'Select a branch', icon: 'git-branch' }].concat(branches.map(b => ({ value: b.id, label: formatBranchOption(b, b.name || 'Unknown branch'), icon: 'git-branch' }))));
       } else {
         const myBr = branches.find(b => b.id === fixedBranch);
-        const brLabel = (myBr && myBr.name) ? myBr.name : 'Unknown branch';
+        const brLabel = myBr ? formatBranchOption(myBr, myBr.name || 'Unknown branch') : 'Unknown branch';
         if (!myBr || !myBr.name) {
           console.warn('[admissions] Could not resolve branch name for fixedBranch:', fixedBranch);
         }
@@ -488,7 +461,7 @@ export async function mount({ container, profile, ctx }) {
     }
     updateLookupPlaceholder();
 
-    courseSel.setOptions([{ value: '', label: 'Select a course', icon: 'book-open' }].concat(courses.filter(isCourseActive).map(c => ({ value: c.id, label: (c.courseCode || c.code || c.id) + ' - ' + (c.name || ''), icon: 'book-open' }))));
+    courseSel.setOptions([{ value: '', label: 'Select a course', icon: 'book-open' }].concat(courses.filter(isCourseActive).map(c => ({ value: c.id, label: formatCourseOption(c, c.name || c.id), icon: 'book-open' }))));
 
     const today = todayISO();
     const sessOpts = [];
@@ -662,8 +635,8 @@ export async function mount({ container, profile, ctx }) {
       const cap = Number(b.capacity || 0);
       const filled = students.filter(s => s.batchId === b.id && s.status === 'active').length;
       const full = cap > 0 && filled >= cap;
-      const label = (b.name || b.id) + ' (' + filled + '/' + cap + ' seats)' + (full ? ' (Full)' : '');
-      const hint = b.allCourses ? ' (all courses)' : (b.courseIds && b.courseIds.length > 1 ? ' (shared: ' + batchCourseLabel(b, courses) + ')' : '');
+      const label = formatBatchOption(b, b.name || b.id) + ' · ' + filled + '/' + cap + ' seats' + (full ? ' (Full)' : '');
+      const hint = b.allCourses ? ' · All courses' : (b.courseIds && b.courseIds.length > 1 ? ' · ' + batchCourseLabel(b, courses) : '');
       opts.push({ value: b.id, label: label + hint, icon: 'layers', disabled: full });
     });
     return { opts, matchCount };
@@ -1554,7 +1527,7 @@ export async function mount({ container, profile, ctx }) {
       rowsHost.innerHTML = '';
       const f = tb.state || {};
       const dr = admDateRange();
-      if (dateErrEl) { dateErrEl.textContent = dr.err || ''; dateErrEl.hidden = !dr.err; }
+      if (dateCtrl) dateCtrl.setError(dr.err || '');
       const q = (f.q || '').toLowerCase();
       const selSession = getSelectedSessionId('youth');
       const activeSessObj = getSelectedSession('youth') || sessions.find(s => s.id === selSession) || sessions.find(s => s.status === 'running') || sessions[0] || null;
@@ -1655,10 +1628,7 @@ export async function mount({ container, profile, ctx }) {
               admDateFilter = 'all';
               admDateFrom = '';
               admDateTo = '';
-              if (dateSel) dateSel.value = 'all';
-              if (dateCustomWrap) dateCustomWrap.hidden = true;
-              if (fromInp) fromInp.value = '';
-              if (toInp) toInp.value = '';
+              if (dateCtrl) dateCtrl.setValue('all', '', '');
               page = 1;
               render();
             }
@@ -1708,12 +1678,22 @@ export async function mount({ container, profile, ctx }) {
             tr.appendChild(mk('td', 'hide-sm', s.phone || ' - '));
 
             const tdCb = mk('td');
-            const code = c.courseCode || c.code || '';
-            const courseName = c.name || '';
-            const line1 = code && courseName ? (code + '  -  ' + courseName) : (code || courseName || '-');
-            tdCb.appendChild(mk('span', '', line1));
+            const crCell = formatCourseCell({ courseCode: c.courseCode || c.code || '', name: c.name || '' }, '-');
+            if (crCell.hasCode) {
+              const stEl = mk('strong', '', crCell.primaryText);
+              if (crCell.tooltip) stEl.title = crCell.tooltip;
+              tdCb.appendChild(stEl);
+            } else {
+              const spEl = mk('span', '', crCell.primaryText);
+              if (crCell.tooltip) spEl.title = crCell.tooltip;
+              tdCb.appendChild(spEl);
+            }
+            const bCell = formatBatchCell(b, '-');
+            tdCb.title = [crCell.tooltip, bCell.tooltip].filter(Boolean).join('\n') || '-';
             tdCb.appendChild(mk('br'));
-            tdCb.appendChild(mk('span', 'adm-sub', b.name || '-'));
+            const bSub = mk('span', 'adm-sub', bCell.name);
+            if (bCell.tooltip) bSub.title = bCell.tooltip;
+            tdCb.appendChild(bSub);
             tr.appendChild(tdCb);
 
             tr.appendChild(mk('td', 'hide-sm', formatDateIN(s.admissionDate)));
@@ -2832,7 +2812,7 @@ export async function mount({ container, profile, ctx }) {
     const batchOpts = [{ value: '', label: 'Select destination batch' }].concat(
       eligibleBatches.map((b) => {
         const timing = formatTiming(b);
-        const name = b.name || b.id;
+        const name = formatBatchOption(b, b.name || b.id);
         return {
           value: b.id,
           label: timing ? `${name} (${timing})` : name,
@@ -3384,6 +3364,10 @@ export function unmount() {
   if (window.__admSessionCleanup) {
     window.__admSessionCleanup();
     window.__admSessionCleanup = null;
+  }
+  if (window.__admDateCtrlCleanup) {
+    window.__admDateCtrlCleanup();
+    window.__admDateCtrlCleanup = null;
   }
   const host = $('adm-fee-grid');
   if (host && host.parentNode) {

@@ -7,10 +7,17 @@
     </section>
     <div class="lp-head-actions">
       <span id="payh-scope-badge" class="fr-chip" hidden></span>
-      <button type="button" class="ui-btn ghost" id="payh-export-csv">
+      <div class="ui-input-wrap lp-head-search-wrap fr-head-search">
+        <i data-lucide="search"></i>
+        <input type="search" id="payh-search" class="ui-input" placeholder="Search name, ID, phone, receipt" autocomplete="off" aria-label="Search payments" />
+      </div>
+      <button type="button" class="ui-btn ghost lp-refresh" id="payh-refresh" aria-label="Refresh payments" title="Refresh">
+        <i data-lucide="refresh-cw"></i>
+      </button>
+      <button type="button" class="ui-btn ghost fr-compact-btn" id="payh-export-csv" title="Export CSV">
         <i data-lucide="download"></i><span>Export CSV</span>
       </button>
-      <button type="button" class="ui-btn ghost" id="payh-print">
+      <button type="button" class="ui-btn ghost fr-compact-btn" id="payh-print" title="Daily Cash Report">
         <i data-lucide="printer"></i><span>Daily Cash Report</span>
       </button>
     </div>
@@ -86,49 +93,11 @@
     </div>
   </div>
 
-  <!-- Unified Single-Row Filter Toolbar -->
+  <!-- Unified Single-Row Filter Toolbar (all filters always visible on equal grid columns) -->
   <div class="lp-toolbar fr-toolbar" id="payh-toolbar">
-    <div class="lp-toolbar-row-filters">
-      <div class="lp-toolbar-row-search">
-        <div class="lp-search">
-          <i data-lucide="search"></i>
-          <input type="search" id="payh-search" placeholder="Search name, ID, phone, receipt" autocomplete="off" />
-        </div>
-      </div>
-
-      <button type="button" class="ui-btn ghost lp-mobile-filter-btn" id="payh-mobile-filters-btn" aria-expanded="false">
-        <i data-lucide="sliders-horizontal"></i>
-        <span>Filters</span>
-        <span class="lp-count" id="payh-mobile-filters-count" hidden>0</span>
-      </button>
-
-      <div class="lp-toolbar-drawer" id="payh-filters-drawer">
-        <div id="payh-bb-host"></div>
-        <div class="lp-filter fr-filter-compact">
-          <div id="payh-date-preset-host" class="lp-filter-select"></div>
-        </div>
-        <button type="button" class="ui-btn ghost fr-more-btn" id="payh-more-btn" aria-expanded="false" title="Type, Mode, Course &amp; Collector filters">
-          <i data-lucide="sliders-horizontal"></i><span>More</span>
-        </button>
-      </div>
-
-      <button type="button" class="lp-refresh" id="payh-refresh" aria-label="Refresh" title="Refresh">
-        <i data-lucide="refresh-cw"></i>
-      </button>
-    </div>
-
-    <!-- Custom date inputs (shared .lp-date-custom) -->
-    <div class="lp-toolbar-row-custom">
-      <div class="lp-date-custom" id="payh-custom-dates" hidden>
-        <span class="lp-date-label">From</span>
-        <input type="date" id="payh-date-from" class="lp-date-input" />
-        <span class="lp-date-label">To</span>
-        <input type="date" id="payh-date-to" class="lp-date-input" />
-      </div>
-    </div>
-
-    <!-- Secondary filters (Type, Mode, Course/Level, Collector) + Reset -->
-    <div class="lp-toolbar-extra" id="payh-extra-filters" hidden>
+    <div class="fr-filter-grid" id="payh-filter-grid">
+      <div id="payh-bb-host" class="lp-bb-host"></div>
+      <div id="payh-date-range-host"></div>
       <div class="lp-filter">
         <span class="lp-filter-label">Type</span>
         <div id="payh-type-host" class="lp-filter-select"></div>
@@ -145,8 +114,8 @@
         <span class="lp-filter-label">Collected by</span>
         <div id="payh-collector-host" class="lp-filter-select"></div>
       </div>
-      <button type="button" class="ui-btn ghost sm" id="payh-clear-filters" hidden>
-        <i data-lucide="rotate-ccw"></i><span>Clear filters</span>
+      <button type="button" class="ui-btn ghost fr-clear-btn" id="payh-clear-filters" title="Clear all filters" hidden>
+        <i data-lucide="rotate-ccw"></i><span>Clear</span>
       </button>
     </div>
   </div>

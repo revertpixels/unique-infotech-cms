@@ -1,17 +1,19 @@
 // reports.page.js — Read-only Youth Centre Reports page (#/reports)
 // Keeps v1.8.179 joined KPI stat strips, header, filter bar & compact card radius with restored v1.8.178 multi-colour charts.
 
-import { createSelect } from '../components/ui-select.js?v=1.8.205';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.205';
-import { renderDonutChart, renderBarChart, renderStackedBarChart, renderLineChart } from '../components/charts.js?v=1.8.205';
-import { showToast } from '../components/toast.js?v=1.8.205';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.205';
+import { createSelect } from '../components/ui-select.js?v=1.8.206';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.206';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.206';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.206';
+import { renderDonutChart, renderBarChart, renderStackedBarChart, renderLineChart } from '../components/charts.js?v=1.8.206';
+import { showToast } from '../components/toast.js?v=1.8.206';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.206';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.205';
+} from '../core/sessions.js?v=1.8.206';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -34,8 +36,8 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.205';
-import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.205';
+} from '../services/report.service.js?v=1.8.206';
+import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.206';
 
 const FILTER_STORAGE_PREFIX = 'uicms.rep.v1.';
 
@@ -252,29 +254,36 @@ function initControls() {
     }
   });
 
-  state.selects.datePreset = createSelect($('rep-date-host'), {
+  state.dateControl = createDateRangeFilter($('rep-date-host'), {
+    idPrefix: 'rep',
+    label: 'Date range',
+    ariaLabel: 'Date range',
     options: getReportDatePresetOptions(),
     value: state.filters.datePreset,
-    ariaLabel: 'Date range',
-    onChange: (val) => {
+    dateFrom: state.filters.dateFrom,
+    dateTo: state.filters.dateTo,
+    onPresetChange: (val) => {
       state.filters.datePreset = val || 'session';
-      updateCustomDateVisibility();
+      if (state.filters.datePreset === 'custom') {
+        const df = state.filters.dateFrom || todayISO();
+        const dt = state.filters.dateTo || todayISO();
+        state.filters.dateFrom = df;
+        state.filters.dateTo = dt;
+        state.dateControl?.setValue('custom', df, dt);
+      }
+      saveFilters();
+      computeAndRenderAnalytics();
+    },
+    onCustomChange: ({ dateFrom, dateTo }) => {
+      if (!state) return;
+      state.filters.dateFrom = dateFrom || '';
+      state.filters.dateTo = dateTo || '';
       saveFilters();
       computeAndRenderAnalytics();
     }
   });
 
-  updateCustomDateVisibility();
   syncSegmentButtons();
-}
-
-function updateCustomDateVisibility() {
-  const isCustom = state?.filters?.datePreset === 'custom';
-  $('rep-date-custom').hidden = !isCustom;
-  if (isCustom) {
-    if (!$('rep-date-from').value) $('rep-date-from').value = state.filters.dateFrom || todayISO();
-    if (!$('rep-date-to').value) $('rep-date-to').value = state.filters.dateTo || todayISO();
-  }
 }
 
 function syncSegmentButtons() {
@@ -287,16 +296,6 @@ function syncSegmentButtons() {
 }
 
 function bindEvents() {
-  const onCustomDateInput = () => {
-    if (!state || state.filters.datePreset !== 'custom') return;
-    state.filters.dateFrom = $('rep-date-from').value || '';
-    state.filters.dateTo = $('rep-date-to').value || '';
-    saveFilters();
-    computeAndRenderAnalytics();
-  };
-  $('rep-date-from')?.addEventListener('change', onCustomDateInput);
-  $('rep-date-to')?.addEventListener('change', onCustomDateInput);
-
   $('rep-reset-filters')?.addEventListener('click', () => resetFilters());
   $('rep-retry')?.addEventListener('click', () => bootstrapData({ forceRefresh: true }));
   $('rep-refresh')?.addEventListener('click', async () => {
@@ -378,8 +377,7 @@ function resetFilters() {
     dateTo: today
   };
   state.selects.course.setValue('all');
-  state.selects.datePreset.setValue('session');
-  updateCustomDateVisibility();
+  state.dateControl?.setValue('session', today, today);
   saveFilters();
   computeAndRenderAnalytics();
 }
@@ -389,12 +387,12 @@ function populateCourseOptions() {
   const opts = [{ value: 'all', label: 'All courses', icon: 'book-open' }].concat(
     coursesList
       .slice()
-      .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
       .map((c) => ({
         value: c.id,
-        label: [c.courseCode || c.code, c.name || c.id].filter(Boolean).join(' - '),
+        label: formatCourseOption(c, c.id),
         icon: 'book-open'
       }))
+      .sort((a, b) => a.label.localeCompare(b.label))
   );
   state.selects.course.setOptions(opts);
   if (state.filters.courseId !== 'all' && !opts.some((o) => o.value === state.filters.courseId)) {
@@ -1189,6 +1187,7 @@ export function unmount() {
     window.removeEventListener('uic:users-updated', usersUpdatedListener);
     usersUpdatedListener = null;
   }
+  if (state?.dateControl?.destroy) state.dateControl.destroy();
   if (state) {
     state.destroyed = true;
     state = null;

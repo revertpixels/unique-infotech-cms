@@ -9,8 +9,9 @@ import {
   getDatePresetRange,
   toTitleCaseIfCaps,
   todayISO
-} from './report.service.js?v=1.8.205';
-import { isStudentEligibleForDues } from './payment.service.js?v=1.8.205';
+} from './report.service.js?v=1.8.206';
+import { isStudentEligibleForDues } from './payment.service.js?v=1.8.206';
+import { formatBranchOption, formatBranchCell } from '../utils/entity-labels.js?v=1.8.206';
 
 function toIsoDate(ts) {
   if (!ts) return '';
@@ -221,12 +222,12 @@ export function buildYouthDashboardData({
   // Students by Branch (using exact same non-dropped student population as Students by Course)
   const branchStuMap = new Map();
   youthBranches.forEach((b) => {
-    const code = String(b.code || b.branchCode || b.shortCode || '').trim();
-    const cleanName = toTitleCaseIfCaps(b.name || b.branchName || code || b.id) || code || b.id;
+    const brLbl = formatBranchOption(b, b.id);
+    const brCell = formatBranchCell(b, b.id);
     branchStuMap.set(b.id, {
       branchId: b.id,
-      label: cleanName,
-      shortLabel: code || cleanName,
+      label: brLbl,
+      shortLabel: brCell.primaryText,
       count: 0
     });
   });
@@ -234,12 +235,13 @@ export function buildYouthDashboardData({
     const bId = s.branchId || 'UNASSIGNED';
     if (!branchStuMap.has(bId)) {
       const br = branchesById[bId] || {};
-      const code = String(br.code || br.branchCode || s.branchCode || '').trim();
-      const cleanName = toTitleCaseIfCaps(br.name || s.branchName || code || bId) || 'Unassigned';
+      const brObj = { ...br, branchCode: br.code || br.branchCode || s.branchCode, branchName: br.name || s.branchName, id: bId };
+      const brLbl = formatBranchOption(brObj, 'Unassigned');
+      const brCell = formatBranchCell(brObj, 'Unassigned');
       branchStuMap.set(bId, {
         branchId: bId,
-        label: cleanName,
-        shortLabel: code || cleanName,
+        label: brLbl,
+        shortLabel: brCell.primaryText,
         count: 0
       });
     }

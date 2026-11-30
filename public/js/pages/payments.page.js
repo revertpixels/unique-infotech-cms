@@ -1,18 +1,27 @@
 // payments.page.js — Payment History page for Youth Centre (#/payments) & Unique Kids (#/school-payments).
 // Follows Rule 1 (global toolbar session only, plain-text subtitle) & Rule 2 (shared [ Branch -> Batch ] box).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.205';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.205';
-import { openPopup } from '../components/modal.js?v=1.8.205';
-import { showToast } from '../components/toast.js?v=1.8.205';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.205';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.205';
+import { createSelect } from '../components/ui-select.js?v=1.8.206';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.206';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.206';
+import { openPopup } from '../components/modal.js?v=1.8.206';
+import { showToast } from '../components/toast.js?v=1.8.206';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.206';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.206';
+import {
+  formatCourseOption,
+  formatCourseCell,
+  formatBranchOption,
+  formatBranchCell,
+  formatBatchOption,
+  formatCollectorLabel
+} from '../utils/entity-labels.js?v=1.8.206';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.205';
+} from '../core/sessions.js?v=1.8.206';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -44,9 +53,9 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.205';
-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.205';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.205';
+} from '../services/report.service.js?v=1.8.206';
+import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.206';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.206';
 
 let state = null;
 let sessionListener = null;
@@ -170,7 +179,7 @@ export async function mount({ container, profile, ctx }) {
   if (scopeBadge) {
     if (isBranchHead) {
       scopeBadge.hidden = false;
-      scopeBadge.textContent = `Branch: ${profile.branchName || profile.branchId || '-'}`;
+      scopeBadge.textContent = `Branch: ${formatBranchOption({ id: profile.branchId, name: profile.branchName, code: profile.branchCode }, profile.branchName || profile.branchId || '-')}`;
     } else if (isSchoolHead) {
       scopeBadge.hidden = false;
       scopeBadge.textContent = 'Scope: Unique Kids';
@@ -195,12 +204,8 @@ function updateHeaderText() {
   if (courseLbl) courseLbl.textContent = isSchool ? 'Level' : 'Course';
   const cbTh = $('payh-th-cb');
   if (cbTh) cbTh.textContent = isSchool ? 'Level, Branch & Batch' : 'Course, Branch & Batch';
-  const moreBtn = $('payh-more-btn');
-  if (moreBtn) {
-    moreBtn.title = isSchool
-      ? 'Type, Mode, Level & Collector filters'
-      : 'Type, Mode, Course & Collector filters';
-  }
+  const grid = $('payh-filter-grid');
+  if (grid) grid.style.setProperty('--fr-cols', isSchool ? '6' : '7');
 
   const sub = $('payh-subtitle');
   if (!sub) return;
@@ -223,7 +228,6 @@ function initControls() {
     sessionId: '',
     branches: [],
     batches: [],
-    compact: true,
     hideSchoolBranch: true,
     onChange: () => {
       state.page = 1;
@@ -231,14 +235,16 @@ function initControls() {
     }
   });
 
-  state.selects.datePreset = createSelect($('payh-date-preset-host'), {
+  state.selects.datePreset = createDateRangeFilter($('payh-date-range-host'), {
+    idPrefix: 'payh',
+    label: 'Date range',
+    ariaLabel: 'Date range',
     options: getPaymentDatePresetOptions(state.ctx),
     value: 'all',
-    ariaLabel: 'Date range',
-    tooltip: 'Date range',
-    onChange: async (val) => {
+    dateFrom: state.filters.dateFrom,
+    dateTo: state.filters.dateTo,
+    onPresetChange: async (val) => {
       state.filters.datePreset = val || 'all';
-      $('payh-custom-dates').hidden = val !== 'custom';
       if (val !== 'custom') {
         const range = getDatePresetRange(val, todayISO(), state.ctx === 'youth' ? state.activeSession : null);
         state.filters.dateFrom = range.dateFrom;
@@ -251,8 +257,17 @@ function initControls() {
         state.page = 1;
         if (state.filters.dateFrom || state.filters.dateTo) {
           await loadHistory({ forceRefresh: false });
+        } else {
+          updateFilterIndicators();
         }
       }
+    },
+    onCustomChange: async ({ dateFrom, dateTo }) => {
+      if (!state || state.filters.datePreset !== 'custom') return;
+      state.filters.dateFrom = dateFrom || '';
+      state.filters.dateTo = dateTo || '';
+      state.page = 1;
+      await loadHistory({ forceRefresh: false });
     }
   });
 
@@ -310,37 +325,6 @@ function bindEvents() {
       applyFiltersAndRender();
     });
   }
-
-  $('payh-mobile-filters-btn')?.addEventListener('click', () => {
-    const tb = $('payh-toolbar');
-    const btn = $('payh-mobile-filters-btn');
-    const open = tb.classList.toggle('is-filters-open');
-    btn?.setAttribute('aria-expanded', String(open));
-    if (!open) {
-      const extra = $('payh-extra-filters');
-      const moreBtn = $('payh-more-btn');
-      if (extra) extra.hidden = true;
-      if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false');
-    }
-  });
-
-  $('payh-more-btn')?.addEventListener('click', () => {
-    const extra = $('payh-extra-filters');
-    const btn = $('payh-more-btn');
-    if (!extra || !btn) return;
-    extra.hidden = !extra.hidden;
-    btn.setAttribute('aria-expanded', String(!extra.hidden));
-  });
-
-  const onCustomDateChange = async () => {
-    if (!state || state.filters.datePreset !== 'custom') return;
-    state.filters.dateFrom = $('payh-date-from')?.value || '';
-    state.filters.dateTo = $('payh-date-to')?.value || '';
-    state.page = 1;
-    await loadHistory({ forceRefresh: false });
-  };
-  $('payh-date-from')?.addEventListener('change', onCustomDateChange);
-  $('payh-date-to')?.addEventListener('change', onCustomDateChange);
 
   $('payh-clear-filters')?.addEventListener('click', () => resetAllFilters());
 
@@ -427,8 +411,7 @@ async function resetAllFilters({ reloadAlways = false } = {}) {
   state.filters.datePreset = 'all';
   state.filters.dateFrom = '';
   state.filters.dateTo = '';
-  state.selects.datePreset.setValue('all');
-  $('payh-custom-dates').hidden = true;
+  state.selects.datePreset.setValue('all', '', '');
   state.page = 1;
   if (needDateReload) await loadHistory({ forceRefresh: false });
   else applyFiltersAndRender();
@@ -577,8 +560,8 @@ function populateCourseOptions() {
     .concat(
       scoped.coursesList
         .slice()
-        .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
-        .map((c) => ({ value: c.id, label: c.name || c.code || c.id, icon: 'book-open' }))
+        .sort((a, b) => formatCourseOption(a).localeCompare(formatCourseOption(b)))
+        .map((c) => ({ value: c.id, label: formatCourseOption(c, c.name || c.code || c.id), icon: 'book-open' }))
     );
   state.selects.course.setOptions(opts);
 }
@@ -727,8 +710,9 @@ function rebuildMergedAndCollectorOptions() {
     const email = String(e.recordedBy || '').trim().toLowerCase();
     if (email) {
       const disp = resolveUserDisplay(email, e.recordedByName, e.recordedByDesignation);
-      const label = disp.name && disp.name !== '-' ? disp.name : (formatCollectorName(e.recordedByName, email, e.recordedByDesignation) || email);
-      collectors.set(email, disp.designation ? `${label} (${disp.designation})` : label);
+      const rawName = disp.name && disp.name !== '-' ? disp.name : (formatCollectorName(e.recordedByName, email, e.recordedByDesignation) || email);
+      const colInfo = formatCollectorLabel({ name: rawName, email, designation: disp.designation || '' });
+      collectors.set(email, colInfo.fullLabel);
     }
   });
   const colOpts = [{ value: 'all', label: 'All collectors', icon: 'users' }]
@@ -782,33 +766,20 @@ function updateFilterIndicators() {
   const f = state.filters;
   const bb = state.bbFilter ? state.bbFilter.getValue() : { branchId: 'all', batchId: 'all' };
 
-  let secondaryCount = 0;
-  if (f.type !== 'all') secondaryCount++;
-  if (f.mode !== 'all') secondaryCount++;
-  if (f.courseId !== 'all') secondaryCount++;
-  if (f.collector !== 'all') secondaryCount++;
-
-  const mobileCount = secondaryCount +
+  const activeFilters =
+    (f.type !== 'all' ? 1 : 0) +
+    (f.mode !== 'all' ? 1 : 0) +
+    (f.courseId !== 'all' ? 1 : 0) +
+    (f.collector !== 'all' ? 1 : 0) +
     (state.ctx !== 'school' && state.profile?.role !== 'branch_head' && bb.branchId !== 'all' ? 1 : 0) +
     (bb.batchId !== 'all' ? 1 : 0) +
     (f.datePreset !== 'all' ? 1 : 0);
 
-  const mobileBadge = $('payh-mobile-filters-count');
-  if (mobileBadge) {
-    mobileBadge.textContent = String(mobileCount);
-    mobileBadge.hidden = mobileCount === 0;
-  }
-
-  const moreBtn = $('payh-more-btn');
-  if (moreBtn) {
-    moreBtn.classList.toggle('has-active', secondaryCount > 0);
-    const label = moreBtn.querySelector('span');
-    if (label) label.textContent = secondaryCount > 0 ? `More (${secondaryCount})` : 'More';
-  }
-
-  const hasCustomFilter = Boolean(f.search || mobileCount > 0);
+  const hasCustomFilter = Boolean(f.search || activeFilters > 0);
   const resetBtn = $('payh-clear-filters');
   if (resetBtn) resetBtn.hidden = !hasCustomFilter;
+  const grid = $('payh-filter-grid');
+  if (grid) grid.classList.toggle('has-clear', hasCustomFilter);
 }
 
 function applyFiltersAndRender() {
@@ -996,10 +967,15 @@ function buildPaymentRow(entry) {
   const dtWrap = document.createElement('div');
   dtWrap.appendChild(mk('span', 'fr-date-main', entry.date ? fmtDate(entry.date) : '-'));
   const colDisp = resolveUserDisplay(entry.recordedBy, entry.recordedByName, entry.recordedByDesignation);
-  const collectorDisplay = (colDisp.name && colDisp.name !== '-' ? colDisp.name : formatCollectorName(entry.recordedByName, entry.recordedBy, entry.recordedByDesignation));
-  if (collectorDisplay) {
-    const byLine = mk('span', 'lp-sub fr-col-by', `by ${collectorDisplay}`);
-    byLine.title = colDisp.designation ? `${collectorDisplay} · ${colDisp.designation}` : collectorDisplay;
+  const collectorRaw = (colDisp.name && colDisp.name !== '-' ? colDisp.name : formatCollectorName(entry.recordedByName, entry.recordedBy, entry.recordedByDesignation));
+  const collectorMeta = formatCollectorLabel({
+    name: collectorRaw,
+    email: entry.recordedBy || '',
+    designation: colDisp.designation || entry.recordedByDesignation || ''
+  });
+  if (collectorMeta.tableText) {
+    const byLine = mk('span', 'lp-sub fr-col-by fr-collector-line', `by ${collectorMeta.tableText}`);
+    byLine.title = `Collected by ${collectorMeta.tooltip}`;
     dtWrap.appendChild(byLine);
   }
   tdDate.appendChild(dtWrap);
@@ -1034,19 +1010,36 @@ function buildPaymentRow(entry) {
   const tdCourse = mk('td', 'fr-col-cb');
   tdCourse.dataset.label = state.ctx === 'school' ? 'Level, Branch & Batch' : 'Course, Branch & Batch';
   const cb = formatCourseBranchDisplay(entry);
-  tdCourse.title = [cb.tooltip, entry.batchName].filter(Boolean).join('\n') || '-';
+  const crModel = formatCourseCell({
+    courseCode: cb.hasCourseCode ? cb.courseLabel : (entry.courseCode || ''),
+    name: cb.courseFullName || entry.courseName || entry.courseLevelName || cb.courseLabel
+  });
+  const brModel = formatBranchCell({
+    branchCode: cb.hasBranchCode ? cb.branchLabel : (entry.branchCode || ''),
+    name: cb.branchFullName || entry.branchName || cb.branchLabel
+  });
+  const batchTip = entry.batchName ? formatBatchOption({ name: entry.batchName, code: entry.batchCode }) : '';
+  tdCourse.title = [crModel.tooltip, brModel.tooltip, batchTip].filter(Boolean).join('\n') || '-';
   const cbWrap = document.createElement('div');
   const cbLine1 = mk('div', 'fr-cb-inline');
-  cbLine1.title = cb.tooltip;
-  if (cb.courseLabel) cbLine1.appendChild(mk('strong', 'fr-cb-course', cb.courseLabel));
-  if (cb.courseLabel && cb.branchLabel) cbLine1.appendChild(mk('span', 'fr-cb-sep', ' - '));
-  if (cb.branchLabel) {
-    cbLine1.appendChild(mk('span', cb.hasBranchCode ? 'pill neutral fr-cb-branch' : 'fr-cb-course', cb.branchLabel));
+  cbLine1.title = [crModel.tooltip, brModel.tooltip].filter(Boolean).join(' · ');
+  if (crModel.primaryText && crModel.primaryText !== '—') {
+    const courseEl = mk('strong', 'fr-cb-course fr-cb-name', crModel.primaryText);
+    if (crModel.tooltip) courseEl.title = crModel.tooltip;
+    cbLine1.appendChild(courseEl);
+  }
+  if (crModel.primaryText && crModel.primaryText !== '—' && brModel.primaryText && brModel.primaryText !== '—') {
+    cbLine1.appendChild(mk('span', 'fr-cb-sep', '-'));
+  }
+  if (brModel.primaryText && brModel.primaryText !== '—') {
+    const brEl = mk('span', brModel.hasCode ? 'pill neutral fr-cb-branch fr-badge-br' : 'fr-cb-course fr-cb-name', brModel.primaryText);
+    if (brModel.tooltip) brEl.title = brModel.tooltip;
+    cbLine1.appendChild(brEl);
   }
   if (cbLine1.childNodes.length) cbWrap.appendChild(cbLine1);
   if (entry.batchName) {
     const batchLine = mk('span', 'lp-sub fr-sub-ellipsis', entry.batchName);
-    batchLine.title = entry.batchName;
+    batchLine.title = batchTip;
     cbWrap.appendChild(batchLine);
   }
   if (!cbWrap.childNodes.length) cbWrap.textContent = '-';
@@ -1416,7 +1409,10 @@ function handlePrintCashReport() {
 }
 
 export function unmount() {
-  if (state) state.destroyed = true;
+  if (state) {
+    state.destroyed = true;
+    state.selects?.datePreset?.destroy?.();
+  }
   if (sessionListener) {
     window.removeEventListener('uic:session-selected', sessionListener);
     sessionListener = null;

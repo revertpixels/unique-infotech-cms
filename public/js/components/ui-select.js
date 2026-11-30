@@ -28,6 +28,7 @@ export function createSelect(host, opts) {
   let customTooltip = (opts && opts.tooltip !== undefined) ? opts.tooltip : undefined;
   let disabledTooltip = (opts && opts.disabledTooltip !== undefined) ? opts.disabledTooltip : undefined;
   let isDisabled = Boolean(opts && opts.disabled);
+  let customDisplay = null; // Optional { label, tooltip } override (e.g. Custom date range summary)
 
   const list = mk('ul', 'ui-select-list');
   list.setAttribute('role', 'listbox');
@@ -53,6 +54,8 @@ export function createSelect(host, opts) {
     const o = selectedOpt || options.find((x) => x.value === current) || options[0];
     if (isDisabled && disabledTooltip !== undefined) {
       btn.title = disabledTooltip;
+    } else if (customDisplay && customDisplay.tooltip) {
+      btn.title = customDisplay.tooltip;
     } else if (customTooltip !== undefined) {
       btn.title = customTooltip;
     } else {
@@ -62,9 +65,12 @@ export function createSelect(host, opts) {
 
   function paint() {
     const o = options.find((x) => x.value === current) || options[0];
+    const displayTxt = (customDisplay && customDisplay.label)
+      ? customDisplay.label
+      : (o ? (o.label || '') : '');
     btn.textContent = '';
     btn.appendChild(icon(o ? (o.icon || 'circle') : 'circle'));
-    btn.appendChild(mk('span', 'ui-select-label', o ? (o.shortLabel || o.label || '') : ''));
+    btn.appendChild(mk('span', 'ui-select-label', displayTxt));
     btn.appendChild(icon('chevron-down', 'ui-select-chev'));
     syncTitle(o);
     list.querySelectorAll('.ui-select-opt').forEach((li) => {
@@ -173,8 +179,10 @@ export function createSelect(host, opts) {
   function choose(v) {
     const changed = v !== current;
     current = v;
+    if (changed) customDisplay = null;
     paint();
     close(true);
+    if (opts && opts.onSelect) opts.onSelect(v, { changed });
     if (changed) {
       host.dispatchEvent(new Event('input', { bubbles: true }));
       host.dispatchEvent(new Event('change', { bubbles: true }));
@@ -246,7 +254,11 @@ export function createSelect(host, opts) {
     set value(v) { current = v; paint(); },
     get disabled() { return isDisabled; },
     set disabled(v) { isDisabled = Boolean(v); applyDisabled(); },
-    setValue(v) { current = v; paint(); },
+    setValue(v) { current = v; if (v !== 'custom') customDisplay = null; paint(); },
+    setCustomDisplay(label, tooltip) {
+      customDisplay = (label || tooltip) ? { label: label || '', tooltip: tooltip || label || '' } : null;
+      paint();
+    },
     setDisabled(v) { isDisabled = Boolean(v); applyDisabled(); },
     setTooltip(v) { customTooltip = v; syncTitle(); },
     setDisabledTooltip(v) { disabledTooltip = v; syncTitle(); },

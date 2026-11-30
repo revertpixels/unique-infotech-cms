@@ -1,10 +1,10 @@
 import { db } from '../config/firebase-config.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.205';
-import { showToast } from '../components/toast.js?v=1.8.205';
-import { createManageDataController } from '../core/data-transfer.js?v=1.8.205';
-import { mount as mountBranchHeads } from './branch-heads.page.js?v=1.8.205';
-import { mountAuthorisedUsers } from './authorised-users.js?v=1.8.205';
-import { syncPublicBranding } from '../services/user-directory.service.js?v=1.8.205';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.206';
+import { showToast } from '../components/toast.js?v=1.8.206';
+import { createManageDataController } from '../core/data-transfer.js?v=1.8.206';
+import { mount as mountBranchHeads } from './branch-heads.page.js?v=1.8.206';
+import { mountAuthorisedUsers } from './authorised-users.js?v=1.8.206';
+import { syncPublicBranding } from '../services/user-directory.service.js?v=1.8.206';
 import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
 const KEYS = ['name', 'tagline', 'phones', 'receiptCode', 'email', 'website', 'address', 'kidsLateFinePerDay', 'kidsDueDay'];
@@ -169,7 +169,7 @@ export async function mount({ profile }) {
     if (!isSuper || usersMounted || usersLoading || !usersHost) return;
     usersLoading = true;
     try {
-      const res = await fetch('pages/branch-heads.html?v=1.8.205');
+      const res = await fetch('pages/branch-heads.html?v=1.8.206');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       usersHost.innerHTML = await res.text();
       const ctrl = await mountBranchHeads({ profile });

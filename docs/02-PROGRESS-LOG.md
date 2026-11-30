@@ -39,6 +39,39 @@
 
 ---
 
+### [2026-11-30 12:20] Version 1.8.206 — App-Wide UI Uniformity, Single-Row Filter Bars, Equal 12px Spacing, Naming & Kids Table Scroll Fix
+
+**What was built:**
+- **Restored Filter Labels, Header Search & Equal Single-Row Filter Grid (`public/pages/payments.html`, `public/pages/pending.html`, `public/pages/reports.html`, `public/js/pages/payments.page.js`, `public/js/pages/pending.page.js`, `public/js/pages/reports.page.js`, `public/css/pages/financial-reports.css`, `public/js/components/date-range-control.js`)**:
+  - Restored small uppercase `.lp-filter-label` labels above every filter (`BRANCH`, `BATCH`, `DATE RANGE` / `DAYS LATE`, `TYPE`, `MODE`, `COURSE` / `LEVEL`, `COLLECTED BY`, `SORT BY`) with uniform `42px` control height, `8px` radius, `13.5px` text, and `11px` uppercase labels.
+  - Moved Search & Refresh into `.lp-head-actions` alongside Export CSV & Daily Cash Report / Print Report (compact icon-only at `<=1320px`), removed the `"More"` button and sub-row custom date bars, and replaced them with `createDateRangeFilter` (anchored From/To popover) + `--fr-cols` equal CSS Grid (`repeat(N, minmax(0, 1fr))`) at `1280px+` (4x2 at `1024-1279px`, 2-col at `<=1023px`, 1-col at `<640px`).
+- **App-Wide `12px` Spacing Token & Mobile Header Fix (`public/css/base/variables.css`, `public/css/components/list-page.css`, `public/css/pages/admissions.css`, `public/css/pages/school-break.css`, `public/js/pages/admissions.page.js`, `public/js/pages/school-admissions.page.js`)**:
+  - Standardized spacing (`--ctrl-gap: 12px`, `--ctrl-h: 42px`) across filter rows and header action bars on all pages (`Students`, `Batches`, `Branches`, `Courses/Levels`, `Sessions`, `Break Management`, `Reports`, `Archives`, `Organisation / Branch Heads`, `Pay Fees`, `Collect Fees`), upgraded Students date range filters to the anchored popover, and fixed mobile `.lp-head-row .pg-head` vertical `flex-basis` whitespace at `<= 900px`.
+- **Uniform Course / Level, Branch, Batch & Collector Naming (`public/js/utils/entity-labels.js`, `public/js/components/ui-select.js`, `public/js/components/branch-batch-filter.js`, `public/js/components/multi-select.js`, `public/js/utils/session-rules.js`, `public/js/services/report.service.js`, `public/js/services/dashboard.service.js`, all relevant pages & modals)**:
+  - Standardized coded Course & Branch labels to `Full name (CODE)` in dropdowns, closed boxes, cards, and tooltips, bold `CODE` with `Full name (CODE)` tooltips in tables, full Title Case names for uncoded Unique Kids levels, `Name (CODE)` for batches when coded, and clean Title Case collector names. Printed receipts were kept unchanged and Youth vs Kids receipt differences are documented for user review.
+- **Kids Payment History & Pending Table Sideways Scroll Fix (`public/css/pages/financial-reports.css`)**:
+  - Targeted `#payh-table.adm-table` and `#pend-table.adm-table` (`table-layout: fixed; width: 100%; min-width: 0`) with explicit `%` column widths, multi-line header wrapping, and single-line cell ellipsis + hover tooltips (`scrollWidth === clientWidth`, `scrollLeft === 0` at `1280px`, `1366px`, `1440px`, `1920px`).
+- **Reports, Screens & Version Bump (`v1.8.206`, NOT deployed yet)**:
+  - Bumped version to `1.8.206` (`391` replacements across `58` files), captured `62` BEFORE/AFTER screenshots under `docs/reports/v1.8.206-screens/`, generated `docs/reports/v1.8.206-report.md` and `docs/reports/v1.8.206-changes.txt`, verified `check-imports.js`, `run-tests.mjs`, and all 5 Firebase Emulator E2E suites cleanly (`0` console errors).
+
+**Why:**
+- Fix inconsistent filter row labels/gaps from `v1.8.205`, eliminate `"More"` second-row filters on desktop, eliminate uneven course/level/branch/collector naming across pages, and eliminate the `545px` horizontal overflow cutting `DATE` and `ACTION` on Kids Payment History (`#/school-payments`).
+
+**Files touched:**
+- CREATED: `public/js/utils/entity-labels.js`, `public/js/components/date-range-control.js`, `docs/reports/v1.8.206-report.md`, `docs/reports/v1.8.206-changes.txt`, `docs/reports/v1.8.206-screens/*.png` (62 files)
+- MODIFIED: `public/css/base/variables.css`, `public/css/components/list-page.css`, `public/css/pages/admissions.css`, `public/css/pages/financial-reports.css`, `public/css/pages/school-break.css`, `public/pages/payments.html`, `public/pages/pending.html`, `public/pages/reports.html`, `public/js/components/*`, `public/js/pages/*`, `public/js/services/*`, `public/js/utils/*` (`67` modified files incl. `?v=1.8.206` version bump), `docs/02-PROGRESS-LOG.md`
+
+**Firestore changes:**
+- None (UI layout, CSS, and display-label formatting only).
+
+**Tested on:**
+- Chrome Desktop (`1280px`, `1366px`, `1440px`, `1920px`) & Tablet (`768px`) & Mobile (`360px`) against Firebase Emulators: ✅ `0` console errors across `check-imports.js`, `run-tests.mjs` (incl. UTF-8 no-BOM check), and all 5 suites in `run-emu-suite.mjs`.
+
+**Next task:**
+- Await user review of `docs/reports/v1.8.206-report.md` (and decision on Youth vs Kids receipt formatting) and explicit approval before deploying.
+
+---
+
 ### [2026-11-29 21:05] Version 1.8.205 — Strict Exam Fee Gate, Fee-Type Transaction Hardening & Single-Row Filter Bar
 
 **What was built:**

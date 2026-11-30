@@ -11,14 +11,15 @@ import {
   runTransaction,
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.205';
-import { openPopup } from '../components/modal.js?v=1.8.205';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.205';
-import { showToast } from '../components/toast.js?v=1.8.205';
-import { getSelectedSessionId, getCachedSessions, loadSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.205';
-import { todayISO, fmtDate, examWindowOf, installmentSchedule } from '../utils/session-rules.js?v=1.8.205';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.205';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.205';
+import { createSelect } from '../components/ui-select.js?v=1.8.206';
+import { openPopup } from '../components/modal.js?v=1.8.206';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.206';
+import { showToast } from '../components/toast.js?v=1.8.206';
+import { getSelectedSessionId, getCachedSessions, loadSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.206';
+import { todayISO, fmtDate, examWindowOf, installmentSchedule } from '../utils/session-rules.js?v=1.8.206';
+import { formatCourseOption, formatBranchOption } from '../utils/entity-labels.js?v=1.8.206';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.206';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.206';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -27,7 +28,7 @@ import {
   getCachedYouthStudents,
   patchYouthStudentInWarmCaches,
   isCacheStale
-} from '../services/report.service.js?v=1.8.205';
+} from '../services/report.service.js?v=1.8.206';
 import {
   calculateLateFee,
   fetchStudentPayments,
@@ -39,7 +40,7 @@ import {
   courseBalanceWithoutExam,
   calculateStudentFinancials,
   repairStudentAdmissionPayment
-} from '../services/payment.service.js?v=1.8.205';
+} from '../services/payment.service.js?v=1.8.206';
 
 let currentUserProfile = null;
 let currentCtx = 'youth';
@@ -443,7 +444,7 @@ function renderSearchDropdown(matches) {
     top.append(name, id);
 
     const sub = mk('div', 'pf-suggest-sub');
-    const crs = mk('span', '', st.courseName || st.courseCode || '—');
+    const crs = mk('span', '', formatCourseOption({ courseCode: st.courseCode, courseName: st.courseName }, '—'));
     const dot = mk('span', 'pf-suggest-dot', '•');
     const bch = mk('span', '', st.batchName || 'Standard');
     sub.append(crs, dot, bch);
@@ -794,7 +795,7 @@ function renderMultiStudentList(students) {
     const nameEl = mk('div', 'pf-choice-name', st.name || 'Unnamed Student');
     const metaEl = mk('div', 'pf-choice-meta');
     metaEl.innerHTML = `<span><strong>ID:</strong> ${st.studentId || '—'} &nbsp;|&nbsp; <strong>Phone:</strong> ${st.phone || '—'}</span>` +
-      `<span>${st.courseName || st.courseCode || 'Course'} &bull; ${st.batchName || 'Batch'}</span>`;
+      `<span>${formatCourseOption({ courseCode: st.courseCode, courseName: st.courseName }, 'Course')} &bull; ${st.batchName || 'Batch'}</span>`;
 
     body.append(nameEl, metaEl);
 
@@ -833,10 +834,10 @@ async function openStudentPanel(student) {
   // Fill Header Data
   $('pf-student-name').textContent = student.name || 'Unnamed';
   $('pf-student-id').textContent = student.studentId || '—';
-  $('pf-course-name').textContent = student.courseName || student.courseCode || '—';
+  $('pf-course-name').textContent = formatCourseOption({ courseCode: student.courseCode, courseName: student.courseName }, '—');
   $('pf-batch-name').textContent = student.batchName || '—';
   $('pf-session-name').textContent = student.sessionName || (activeSession ? activeSession.name : '—');
-  $('pf-branch-name').textContent = student.branchName || student.branchCode || '—';
+  $('pf-branch-name').textContent = formatBranchOption({ branchCode: student.branchCode, branchName: student.branchName }, '—');
 
   const statusEl = $('pf-student-status');
   const stStatus = student.status || 'active';

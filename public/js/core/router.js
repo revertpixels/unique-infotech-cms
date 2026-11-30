@@ -1,7 +1,7 @@
-import { APP_VERSION } from './app.js?v=1.8.205';
-import { confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.205';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.205';
-import { consumeRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.205';
+import { APP_VERSION } from './app.js?v=1.8.206';
+import { confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.206';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.206';
+import { consumeRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.206';
 
 const htmlCache = new Map();
 const htmlInflight = new Map();

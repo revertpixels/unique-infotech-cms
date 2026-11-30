@@ -6,15 +6,16 @@
 
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.205';
-import { openPopup } from '../components/modal.js?v=1.8.205';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.205';
-import { createSelect } from '../components/ui-select.js?v=1.8.205';
-import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.205';
-import { formatINR } from '../utils/formatter.js?v=1.8.205';
-import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.205';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.205';
-import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.205';
+import { showToast } from '../components/toast.js?v=1.8.206';
+import { openPopup } from '../components/modal.js?v=1.8.206';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.206';
+import { createSelect } from '../components/ui-select.js?v=1.8.206';
+import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.206';
+import { formatINR } from '../utils/formatter.js?v=1.8.206';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.206';
+import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.206';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.206';
+import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.206';
 import {
   addMonthsYM,
   ymRange,
@@ -29,7 +30,7 @@ import {
   extendKidsBreak,
   upgradeKidsPackage,
   isBreakOverdueReturn
-} from './school-billing.js?v=1.8.205';
+} from './school-billing.js?v=1.8.206';
 
 function mk(tag, cls, text) {
   const e = document.createElement(tag);
@@ -309,9 +310,10 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
         filtered.forEach((st) => {
           const row = mk('button', 'skb-modal-suggest-item');
           row.type = 'button';
+          const stLvl = formatCourseOption({ name: st.courseLevelName || st.courseName }, '');
           row.innerHTML =
             `<strong>${st.name || 'Student'}</strong>` +
-            `<span class="skb-modal-suggest-meta">${st.studentId || st.id}${st.courseLevelName || st.courseName ? ' · ' + (st.courseLevelName || st.courseName) : ''}${st.phone ? ' · ' + st.phone : ''}</span>`;
+            `<span class="skb-modal-suggest-meta">${st.studentId || st.id}${stLvl ? ' · ' + stLvl : ''}${st.phone ? ' · ' + st.phone : ''}</span>`;
           row.addEventListener('click', () => {
             selectedStudent = st;
             ddBox.hidden = true;
@@ -765,7 +767,7 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
   const lvlOpts = [{ value: '', label: 'Select new level / package', icon: 'book-open' }].concat(
     useLevels.map((l) => ({
       value: l.id,
-      label: `${l.name || l.id} (${formatINR(Number(l.monthlyFee || 0))}/mo)`,
+      label: `${formatCourseOption(l, l.id)} (${formatINR(Number(l.monthlyFee || 0))}/mo)`,
       icon: 'book-open'
     }))
   );

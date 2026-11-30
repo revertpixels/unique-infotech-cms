@@ -1,19 +1,26 @@
 // pending.page.js — Shared Overdue Payments view for Youth Centre (#/pending) & Unique Kids (#/school-pending).
 // Matches payments.page.js layout (no inner scroll, shared 10-row pagination bar, short codes, icon actions, details popup).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.205';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.205';
-import { openPopup } from '../components/modal.js?v=1.8.205';
-import { showToast } from '../components/toast.js?v=1.8.205';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.205';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.205';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.205';
+import { createSelect } from '../components/ui-select.js?v=1.8.206';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.206';
+import { openPopup } from '../components/modal.js?v=1.8.206';
+import { showToast } from '../components/toast.js?v=1.8.206';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.206';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.206';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.206';
+import {
+  formatCourseOption,
+  formatCourseCell,
+  formatBranchOption,
+  formatBranchCell,
+  formatBatchOption
+} from '../utils/entity-labels.js?v=1.8.206';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.205';
+} from '../core/sessions.js?v=1.8.206';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -44,9 +51,9 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.205';
-import { initials } from '../utils/formatter.js?v=1.8.205';
-import { formatKidsLateFineRuleText } from '../utils/school-billing.js?v=1.8.205';
+} from '../services/report.service.js?v=1.8.206';
+import { initials } from '../utils/formatter.js?v=1.8.206';
+import { formatKidsLateFineRuleText } from '../utils/school-billing.js?v=1.8.206';
 
 let state = null;
 let sessionListener = null;
@@ -216,10 +223,8 @@ export async function mount({ container, profile, ctx }) {
   if (cbTh) cbTh.textContent = isSchool ? 'Level, Branch & Batch' : 'Course, Branch & Batch';
   const itemTh = $('pend-th-item');
   if (itemTh) itemTh.textContent = isSchool ? 'Bill' : 'Installment';
-  const moreBtn = $('pend-more-btn');
-  if (moreBtn) {
-    moreBtn.title = isSchool ? 'Level & Sort filters' : 'Course & Sort filters';
-  }
+  const grid = $('pend-filter-grid');
+  if (grid) grid.style.setProperty('--fr-cols', isSchool ? '4' : '5');
   const searchEl = $('pend-search');
   if (searchEl) {
     searchEl.placeholder = isSchool ? 'Search name, ID, phone, level' : 'Search name, ID, phone, course';
@@ -228,7 +233,7 @@ export async function mount({ container, profile, ctx }) {
   const brBadge = $('pend-branch-badge');
   if (isBranchHead && brBadge) {
     brBadge.hidden = false;
-    brBadge.textContent = `Branch: ${profile.branchName || profile.branchId || '-'}`;
+    brBadge.textContent = `Branch: ${formatBranchOption({ id: profile.branchId, name: profile.branchName, code: profile.branchCode }, profile.branchName || profile.branchId || '-')}`;
   } else if (isSchoolHead && brBadge) {
     brBadge.hidden = false;
     brBadge.textContent = 'Scope: Unique Kids';
@@ -252,7 +257,6 @@ function initControls() {
     sessionId: '',
     branches: [],
     batches: [],
-    compact: true,
     hideSchoolBranch: true,
     onChange: () => {
       state.page = 1;
@@ -337,27 +341,6 @@ function bindEvents() {
       applyFiltersAndRender();
     });
   }
-
-  $('pend-mobile-filters-btn')?.addEventListener('click', () => {
-    const tb = $('pend-toolbar');
-    const btn = $('pend-mobile-filters-btn');
-    const open = tb.classList.toggle('is-filters-open');
-    btn?.setAttribute('aria-expanded', String(open));
-    if (!open) {
-      const extra = $('pend-extra-filters');
-      const moreBtn = $('pend-more-btn');
-      if (extra) extra.hidden = true;
-      if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false');
-    }
-  });
-
-  $('pend-more-btn')?.addEventListener('click', () => {
-    const extra = $('pend-extra-filters');
-    const btn = $('pend-more-btn');
-    if (!extra || !btn) return;
-    extra.hidden = !extra.hidden;
-    btn.setAttribute('aria-expanded', String(!extra.hidden));
-  });
 
   $('pend-sort-due')?.addEventListener('click', () => {
     if (!state) return;
@@ -603,8 +586,8 @@ function populateCourseOptions() {
     .concat(
       scoped.coursesList
         .slice()
-        .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
-        .map((c) => ({ value: c.id, label: c.name || c.code || c.id, icon: 'book-open' }))
+        .sort((a, b) => formatCourseOption(a).localeCompare(formatCourseOption(b)))
+        .map((c) => ({ value: c.id, label: formatCourseOption(c, c.name || c.code || c.id), icon: 'book-open' }))
     );
   state.selects.course.setOptions(courseOpts);
 }
@@ -751,31 +734,18 @@ function updateFilterIndicators() {
   const f = state.filters;
   const bb = state.bbFilter ? state.bbFilter.getValue() : { branchId: 'all', batchId: 'all' };
 
-  let secondaryCount = 0;
-  if (f.courseId !== 'all') secondaryCount++;
-  if (f.sort && f.sort !== 'daysLate_desc') secondaryCount++;
-
-  let activeCount = secondaryCount;
+  let activeCount = 0;
+  if (f.courseId !== 'all') activeCount++;
+  if (f.sort && f.sort !== 'daysLate_desc') activeCount++;
   if (state.ctx === 'youth' && state.profile?.role !== 'branch_head' && bb.branchId !== 'all') activeCount++;
   if (bb.batchId !== 'all') activeCount++;
   if (f.daysLate !== 'all') activeCount++;
 
-  const mobileBadge = $('pend-mobile-filters-count');
-  if (mobileBadge) {
-    mobileBadge.textContent = String(activeCount);
-    mobileBadge.hidden = activeCount === 0;
-  }
-
-  const moreBtn = $('pend-more-btn');
-  if (moreBtn) {
-    moreBtn.classList.toggle('has-active', secondaryCount > 0);
-    const label = moreBtn.querySelector('span');
-    if (label) label.textContent = secondaryCount > 0 ? `More (${secondaryCount})` : 'More';
-  }
-
   const hasCustomFilter = Boolean(f.search || activeCount > 0);
   const resetBtn = $('pend-clear-filters');
   if (resetBtn) resetBtn.hidden = !hasCustomFilter;
+  const grid = $('pend-filter-grid');
+  if (grid) grid.classList.toggle('has-clear', hasCustomFilter);
 
   syncSortHeaders();
 }
@@ -947,23 +917,40 @@ function buildPendingRow(item) {
   cell.appendChild(meta);
   tdStudent.appendChild(cell);
 
-  // 2. Course, Branch & Batch (Line 1: CODE - [BRANCHCODE] chip; Line 2: full batch name)
-  const tdCourse = mk('td', 'fr-col-cb');
+  // 2. Course/Level, Branch & Batch (Line 1: coded bold CODE or full uncoded level + [BRANCHCODE] chip; Line 2: batch name)
+  const tdCourse = mk('td', 'fr-col-cb fr-col-p-cb');
   tdCourse.dataset.label = isSchool ? 'Level, Branch & Batch' : 'Course, Branch & Batch';
   const cb = formatCourseBranchDisplay(item);
-  tdCourse.title = [cb.tooltip, item.batchName].filter(Boolean).join('\n') || '-';
+  const crModel = formatCourseCell({
+    courseCode: cb.hasCourseCode ? cb.courseLabel : (item.courseCode || ''),
+    name: cb.courseFullName || item.courseName || item.courseLevelName || cb.courseLabel
+  });
+  const brModel = formatBranchCell({
+    branchCode: cb.hasBranchCode ? cb.branchLabel : (item.branchCode || ''),
+    name: cb.branchFullName || item.branchName || cb.branchLabel
+  });
+  const batchTip = item.batchName ? formatBatchOption({ name: item.batchName, code: item.batchCode }) : '';
+  tdCourse.title = [crModel.tooltip, brModel.tooltip, batchTip].filter(Boolean).join('\n') || '-';
   const cbWrap = document.createElement('div');
   const line1 = mk('div', 'fr-cb-inline');
-  line1.title = cb.tooltip;
-  if (cb.courseLabel) line1.appendChild(mk('strong', 'fr-cb-course', cb.courseLabel));
-  if (cb.courseLabel && cb.branchLabel) line1.appendChild(mk('span', 'fr-cb-sep', ' - '));
-  if (cb.branchLabel) {
-    line1.appendChild(mk('span', cb.hasBranchCode ? 'pill neutral fr-cb-branch' : 'fr-cb-course', cb.branchLabel));
+  line1.title = [crModel.tooltip, brModel.tooltip].filter(Boolean).join(' · ');
+  if (crModel.primaryText && crModel.primaryText !== '—') {
+    const courseEl = mk('strong', 'fr-cb-course fr-cb-name', crModel.primaryText);
+    if (crModel.tooltip) courseEl.title = crModel.tooltip;
+    line1.appendChild(courseEl);
+  }
+  if (crModel.primaryText && crModel.primaryText !== '—' && brModel.primaryText && brModel.primaryText !== '—') {
+    line1.appendChild(mk('span', 'fr-cb-sep', '-'));
+  }
+  if (brModel.primaryText && brModel.primaryText !== '—') {
+    const brEl = mk('span', brModel.hasCode ? 'pill neutral fr-cb-branch fr-badge-br' : 'fr-cb-course fr-cb-name', brModel.primaryText);
+    if (brModel.tooltip) brEl.title = brModel.tooltip;
+    line1.appendChild(brEl);
   }
   if (line1.childNodes.length) cbWrap.appendChild(line1);
   if (item.batchName) {
     const batchLine = mk('span', 'lp-sub fr-sub-ellipsis', item.batchName);
-    batchLine.title = item.batchName;
+    batchLine.title = batchTip;
     cbWrap.appendChild(batchLine);
   }
   if (!cbWrap.childNodes.length) cbWrap.textContent = '-';

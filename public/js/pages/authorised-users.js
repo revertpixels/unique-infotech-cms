@@ -1,20 +1,21 @@
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { openPopup } from '../components/modal.js?v=1.8.205';
-import { showToast } from '../components/toast.js?v=1.8.205';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.205';
-import { openMenu } from '../components/ui-menu.js?v=1.8.205';
-import { PAGE_SIZE, renderPager } from '../components/list-page.js?v=1.8.205';
-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.205';
-import { sendResetEmailForUser, mapAuthError } from '../core/auth.js?v=1.8.205';
-import { openPhotoCropModal, openChangePasswordModal } from '../components/profile-modal.js?v=1.8.205';
+import { openPopup } from '../components/modal.js?v=1.8.206';
+import { showToast } from '../components/toast.js?v=1.8.206';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.206';
+import { openMenu } from '../components/ui-menu.js?v=1.8.206';
+import { PAGE_SIZE, renderPager } from '../components/list-page.js?v=1.8.206';
+import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.206';
+import { formatEntityTitle } from '../utils/entity-labels.js?v=1.8.206';
+import { sendResetEmailForUser, mapAuthError } from '../core/auth.js?v=1.8.206';
+import { openPhotoCropModal, openChangePasswordModal } from '../components/profile-modal.js?v=1.8.206';
 import {
   getRoleTitle,
   getRolePluralTitle,
   loadUsersDirectory,
   resolveUserDisplay,
   saveUserFields
-} from '../services/user-directory.service.js?v=1.8.205';
+} from '../services/user-directory.service.js?v=1.8.206';
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);
@@ -398,9 +399,11 @@ export async function mountAuthorisedUsers({ container, profile, onSwitchToUsers
     const branches = (window.APP_CACHE && Array.isArray(window.APP_CACHE.branches)) ? window.APP_CACHE.branches : [];
     const hit = branches.find((b) => b.id === branchId || (b.code && b.code === branchId));
     if (!hit) return { code: '', name: 'Branch unavailable', missing: true };
+    const cleanCode = String(hit.code || hit.shortCode || hit.branchCode || '').trim();
+    const cleanName = formatEntityTitle(hit.name || '') || cleanCode || branchId;
     return {
-      code: String(hit.code || hit.shortCode || hit.branchCode || '').trim(),
-      name: hit.name || hit.code || branchId,
+      code: cleanCode,
+      name: cleanName,
       missing: false
     };
   }

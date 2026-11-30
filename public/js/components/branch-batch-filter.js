@@ -3,7 +3,8 @@
 // locks branch for Branch Heads (and single-branch Kids mode), and locks Batch until a branch
 // is chosen for Super Admin.
 
-import { createSelect } from './ui-select.js?v=1.8.205';
+import { createSelect } from './ui-select.js?v=1.8.206';
+import { formatBranchOption, formatBatchOption } from '../utils/entity-labels.js?v=1.8.206';
 
 const STORAGE_PREFIX = 'uicms.bb.';
 
@@ -76,7 +77,7 @@ export function createBranchBatchFilter(host, opts = {}) {
     : (isBranchHead ? profile.branchId : (saved?.branchId || 'all'));
   let batchId = saved?.batchId || 'all';
 
-  // DOM structure inside one bordered group box
+  // DOM structure: pure .lp-filter fields so parent CSS Grid / Flex spacing applies equally
   const wrap = el('div', compact ? 'lp-bb-group is-compact' : 'lp-bb-group');
   wrap.setAttribute('role', 'group');
   wrap.setAttribute('aria-label', 'Branch and batch filter');
@@ -87,22 +88,13 @@ export function createBranchBatchFilter(host, opts = {}) {
   if (brLabel) brWrap.append(brLabel, brHost);
   else brWrap.append(brHost);
 
-  const arrow = compact ? null : el('span', 'lp-bb-arrow');
-  if (arrow) {
-    arrow.setAttribute('aria-hidden', 'true');
-    arrow.innerHTML = '<i data-lucide="arrow-right"></i>';
-  }
-
   const btWrap = el('div', 'lp-filter');
   const btLabelRow = compact ? null : el('span', 'lp-filter-label', 'Batch');
-  const btHint = compact ? null : el('span', 'lp-filter-hint', '');
-  if (btLabelRow && btHint) btLabelRow.appendChild(btHint);
   const btHost = el('div', 'lp-filter-select');
   if (btLabelRow) btWrap.append(btLabelRow, btHost);
   else btWrap.append(btHost);
 
-  if (arrow) wrap.append(brWrap, arrow, btWrap);
-  else wrap.append(brWrap, btWrap);
+  wrap.append(brWrap, btWrap);
   if (host) {
     host.textContent = '';
     host.appendChild(wrap);
@@ -115,7 +107,6 @@ export function createBranchBatchFilter(host, opts = {}) {
     options: [{ value: 'all', label: 'All branches', icon: 'git-branch' }],
     value: branchId,
     ariaLabel: 'Branch',
-    ...(compact ? { tooltip: 'Branch' } : {}),
     disabled: isBranchHead || ctx === 'school',
     onChange: (val) => {
       branchId = val || 'all';
@@ -129,7 +120,7 @@ export function createBranchBatchFilter(host, opts = {}) {
     options: [{ value: 'all', label: 'All batches', icon: 'layers' }],
     value: batchId,
     ariaLabel: 'Batch',
-    ...(compact ? { tooltip: 'Batch', disabledTooltip: 'Batch (select branch first)' } : {}),
+    disabledTooltip: 'Batch — select a branch first',
     disabled: false,
     onChange: (val) => {
       batchId = val || 'all';
@@ -151,10 +142,12 @@ export function createBranchBatchFilter(host, opts = {}) {
   }
 
   function resolveBranchLabel(id) {
-    if (id === 'HO') return 'Head Office';
+    if (id === 'HO') return formatBranchOption({ id: 'HO', code: 'HO', name: 'Head Office' }, 'Head Office (HO)');
     const found = branches.find((b) => b.id === id);
-    if (found && found.name) return found.name;
-    if (isBranchHead && profile.branchName) return profile.branchName;
+    if (found) return formatBranchOption(found, found.name || id);
+    if (isBranchHead) {
+      return formatBranchOption({ id, name: profile.branchName, code: profile.branchCode }, profile.branchName || id || 'Branch');
+    }
     return id || 'Branch';
   }
 
@@ -163,7 +156,7 @@ export function createBranchBatchFilter(host, opts = {}) {
       branchId = 'HO';
       brWrap.hidden = hideSchoolBranch;
       wrap.classList.toggle('is-school-single-branch', hideSchoolBranch);
-      branchSel.setOptions([{ value: 'HO', label: 'Head Office', icon: 'git-branch' }]);
+      branchSel.setOptions([{ value: 'HO', label: 'Head Office (HO)', icon: 'git-branch' }]);
       branchSel.setValue('HO');
       branchSel.setDisabled(true);
       return;
@@ -183,12 +176,12 @@ export function createBranchBatchFilter(host, opts = {}) {
     const sorted = branches
       .filter((b) => (!b.ctx || b.ctx === 'youth') && (b.status || 'active') === 'active')
       .slice()
-      .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      .sort((a, b) => formatBranchOption(a).localeCompare(formatBranchOption(b)));
 
     const opts = [{ value: 'all', label: 'All branches', icon: 'git-branch' }]
       .concat(sorted.map((b) => ({
         value: b.id,
-        label: b.name || b.code || b.id,
+        label: formatBranchOption(b, b.name || b.code || b.id),
         icon: 'git-branch'
       })));
 
@@ -208,13 +201,12 @@ export function createBranchBatchFilter(host, opts = {}) {
       batchId = 'all';
       batchSel.setOptions([{ value: 'all', label: 'All batches', icon: 'lock' }]);
       batchSel.setValue('all');
+      batchSel.setDisabledTooltip('Batch — select a branch first');
       batchSel.setDisabled(true);
-      if (btHint) btHint.textContent = '· Select branch first';
-      btWrap.title = 'Batch (select branch first)';
+      btWrap.title = 'Batch — select a branch first';
       return;
     }
 
-    if (btHint) btHint.textContent = '';
     btWrap.title = '';
     batchSel.setDisabled(false);
 
@@ -228,18 +220,14 @@ export function createBranchBatchFilter(host, opts = {}) {
         if (branchId && branchId !== 'all' && b.branchId !== branchId) return false;
       }
       return true;
-    }).slice().sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    }).slice().sort((a, b) => formatBatchOption(a).localeCompare(formatBatchOption(b)));
 
     const opts = [{ value: 'all', label: 'All batches', icon: 'layers' }]
-      .concat(matching.map((b) => {
-        const cr = b.courseId ? coursesById[b.courseId] : null;
-        const suffix = cr && (cr.courseCode || cr.code) ? ` (${cr.courseCode || cr.code})` : '';
-        return {
-          value: b.id,
-          label: (b.name || b.id) + suffix,
-          icon: 'layers'
-        };
-      }));
+      .concat(matching.map((b) => ({
+        value: b.id,
+        label: formatBatchOption(b, b.name || b.id),
+        icon: 'layers'
+      })));
 
     if (batchId !== 'all' && !matching.some((b) => b.id === batchId)) {
       batchId = 'all';

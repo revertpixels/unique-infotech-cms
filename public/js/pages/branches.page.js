@@ -4,10 +4,10 @@ import { createSelect } from '../components/ui-select.js';
 import { openMenu } from '../components/ui-menu.js';
 import { confirmDialog } from '../components/ui-confirm.js';
 import { showToast } from '../components/toast.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.205';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.205';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.205';
-import { getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.205';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.206';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.206';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.206';
+import { getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.206';
 
 let unbindBranchesBranding = null;
 

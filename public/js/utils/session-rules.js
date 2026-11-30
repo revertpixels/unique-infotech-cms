@@ -145,22 +145,20 @@ export function getBatchCourseIds(batch) {
   return batch.courseIds && batch.courseIds.length ? batch.courseIds.slice() : (batch.courseId ? [batch.courseId] : []);
 }
 
+import { formatBatchesCourseSummary, formatCourseOption } from './entity-labels.js?v=1.8.206';
+
 export function batchCourseLabel(batch, courses) {
-  if (!batch) return ' - ';
-  if (batch.allCourses) return 'All courses';
-  const ids = batch.courseIds && batch.courseIds.length ? batch.courseIds : (batch.courseId ? [batch.courseId] : []);
-  if (ids.length === 0) return ' - ';
-  const labels = ids.map((id) => { const c = courses.find((x) => x.id === id); return c ? (c.name || c.courseCode || c.code || id) : id; });
-  if (labels.length === 1) return labels[0];
-  if (labels.length <= 3) return labels.join(', ');
-  return labels.slice(0, 3).join(', ') + ' +' + (labels.length - 3);
+  return formatBatchesCourseSummary(batch, courses).text.replace('—', ' - ');
 }
 
 export function batchCourseTooltip(batch, courses) {
   if (!batch || batch.allCourses) return null;
   const ids = batch.courseIds && batch.courseIds.length ? batch.courseIds : (batch.courseId ? [batch.courseId] : []);
-  if (ids.length <= 3) return null;
-  return ids.map((id) => { const c = courses.find((x) => x.id === id); return c ? (c.courseCode || c.code || c.id) + ' - ' + (c.name || c.id) : id; }).join('\n');
+  if (!ids.length) return null;
+  return ids.map((id) => {
+    const c = (courses || []).find((x) => x.id === id);
+    return c ? formatCourseOption(c, id) : id;
+  }).join('\n');
 }
 
 // Same outputs as 1.8.28 but firstInstallmentOf now returns the computed due date.

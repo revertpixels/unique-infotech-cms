@@ -27,25 +27,26 @@ import {
   fetchStudentPayments,
   calculateStudentFinancials,
   isStudentEligibleForDues
-} from './payment.service.js?v=1.8.205';
+} from './payment.service.js?v=1.8.206';
 import {
   evaluateKidsPendingBills,
   buildKidsPaymentLedger,
   syncOpenKidsBills,
   isKidsStudentEligible,
   buildApprovedBreakMonthsMap
-} from '../utils/school-billing.js?v=1.8.205';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.205';
+} from '../utils/school-billing.js?v=1.8.206';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.206';
 import {
   todayISO,
   fmtDate,
   getOrgTimezone
-} from '../utils/session-rules.js?v=1.8.205';
-import { formatINR } from '../utils/formatter.js?v=1.8.205';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.205';
-import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.205';
-import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.205';
-import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.205';
+} from '../utils/session-rules.js?v=1.8.206';
+import { formatINR } from '../utils/formatter.js?v=1.8.206';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.206';
+import { formatNameWithCode } from '../utils/entity-labels.js?v=1.8.206';
+import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.206';
+import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.206';
+import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.206';
 
 const CACHE_KEY = 'financialReports';
 export const CACHE_STALE_MS = 30000;
@@ -3073,10 +3074,10 @@ export function buildPaymentDetailsModel(entry = {}, { sessionsById = {}, bill =
   const collector = formatCollectorWithDesignation(entry) || formatCollectorName(entry.recordedByName, entry.recordedBy, entry.recordedByDesignation);
   const courseCode = String(entry.courseCode || '').trim();
   const courseFullName = String(entry.courseName || '').trim();
-  const courseDisplay = [courseCode, courseFullName].filter(Boolean).join(' - ');
+  const courseDisplay = formatNameWithCode(courseFullName, courseCode);
   const branchCode = String(entry.branchCode || '').trim();
   const branchFullName = toTitleCaseIfCaps(entry.branchName || '');
-  const branchDisplay = [branchCode, branchFullName].filter(Boolean).join(' - ');
+  const branchDisplay = formatNameWithCode(branchFullName, branchCode);
   const sessionName = String(entry.sessionName || (entry.sessionId && sessionsById[entry.sessionId]?.name) || '').trim();
 
   const totalRecv = Number(entry.totalReceived || 0);
@@ -3214,10 +3215,10 @@ export function buildOverdueDetailsModel(item = {}, studentItems = [], { session
   const studentDisplay = toTitleCaseIfCaps(item.studentName || '-') || '-';
   const courseCode = String(item.courseCode || '').trim();
   const courseFullName = String(item.courseName || '').trim();
-  const courseDisplay = [courseCode, courseFullName].filter(Boolean).join(' - ');
+  const courseDisplay = formatNameWithCode(courseFullName, courseCode);
   const branchCode = String(item.branchCode || '').trim();
   const branchFullName = toTitleCaseIfCaps(item.branchName || '');
-  const branchDisplay = [branchCode, branchFullName].filter(Boolean).join(' - ');
+  const branchDisplay = formatNameWithCode(branchFullName, branchCode);
   const sessionName = isSchool
     ? ''
     : String(item.sessionName || (item.sessionId && sessionsById[item.sessionId]?.name) || '').trim();
@@ -3403,7 +3404,7 @@ function enrichLedgerEntry(entry, meta, student = {}) {
   const collectedAtShort = isHoCollection ? 'HO' : (collectedAtBranchCode || collectedAtBranchName);
   const collectedAtLabel = isHoCollection
     ? 'Head Office (HO)'
-    : [collectedAtBranchCode, collectedAtBranchName].filter(Boolean).join(' - ');
+    : formatNameWithCode(collectedAtBranchName, collectedAtBranchCode);
   const isCrossBranch = Boolean(homeBranchId && collectedAtBranchId && !isHoCollection && homeBranchId !== collectedAtBranchId);
 
   return {
@@ -4737,9 +4738,9 @@ export function buildYouthReportsData({
     const stuOv = overdueByStu.get(s.id) || { principal: 0, lateFee: 0, count: 0 };
     if (outAmt > 0 || stuOv.principal > 0) studentsWithBalanceCount += 1;
 
-    bumpDuesBucket(duesByBranch, s.branchId, brCode ? `${brCode} - ${brName}` : brName, brCode || brName, outAmt, stuOv.principal);
+    bumpDuesBucket(duesByBranch, s.branchId, formatNameWithCode(brName, brCode, 'Branch'), brCode || brName, outAmt, stuOv.principal);
     bumpDuesBucket(duesByBatch, s.batchId || 'UNASSIGNED', `${btName}${brCode ? ' (' + brCode + ')' : ''}`, btName, outAmt, stuOv.principal);
-    bumpDuesBucket(duesByCourse, s.courseId, crCode ? `${crCode} - ${crName}` : crName, crCode || crName, outAmt, stuOv.principal);
+    bumpDuesBucket(duesByCourse, s.courseId, formatNameWithCode(crName, crCode, 'Course'), crCode || crName, outAmt, stuOv.principal);
   }
 
   // Total course fee across non-dropped filtered students for Collection Rate
@@ -5036,7 +5037,7 @@ export function buildYouthReportsData({
     }
 
     const cr = coursesById[s.courseId] || {};
-    const crLabel = [cr.courseCode || cr.code || s.courseCode, cr.name || s.courseName].filter(Boolean).join(' - ') || 'Other';
+    const crLabel = formatNameWithCode(cr.name || s.courseName || '', cr.courseCode || cr.code || s.courseCode || '', 'Other');
     const cKey = s.courseId || crLabel;
     if (!courseStuMap.has(cKey)) courseStuMap.set(cKey, { label: crLabel, value: 0 });
     courseStuMap.get(cKey).value += 1;
@@ -5109,7 +5110,7 @@ export function buildYouthReportsData({
         branchId: b.id,
         branchCode: code,
         branchName: name,
-        label: code ? `${code} - ${name}` : name,
+        label: formatNameWithCode(name, code, b.id),
         shortLabel: code || name,
         students: 0,
         collected: 0,
@@ -5128,7 +5129,7 @@ export function buildYouthReportsData({
         const bCode = s.branchCode || '';
         const bName = toTitleCaseIfCaps(s.branchName || bId);
         branchStatsMap.set(bId, {
-          branchId: bId, branchCode: bCode, branchName: bName, label: bCode ? `${bCode} - ${bName}` : bName,
+          branchId: bId, branchCode: bCode, branchName: bName, label: formatNameWithCode(bName, bCode, bId),
           shortLabel: bCode || bName, students: 0, collected: 0, courseTotal: 0, outstanding: 0, overdue: 0, collectionPct: 0
         });
       }

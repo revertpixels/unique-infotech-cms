@@ -4,14 +4,15 @@
 
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.205';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.205';
-import { formatINR, formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.205';
-import { localToday, monthSeq } from '../utils/school-lifecycle.js?v=1.8.205';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.205';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.205';
-import { markRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.205';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.205';
+import { showToast } from '../components/toast.js?v=1.8.206';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.206';
+import { formatINR, formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.206';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.206';
+import { localToday, monthSeq } from '../utils/school-lifecycle.js?v=1.8.206';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.206';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.206';
+import { markRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.206';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.206';
 import {
   addMonthsYM,
   ymRange,
@@ -27,7 +28,7 @@ import {
   isBreakOverdueReturn,
   resolveEffectiveBreakMonthRange,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.205';
+} from '../utils/school-billing.js?v=1.8.206';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -39,7 +40,7 @@ import {
   patchKidsStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.205';
+} from '../services/report.service.js?v=1.8.206';
 
 let cleanupPage = null;
 export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }
@@ -295,7 +296,7 @@ export async function mount({ container, profile, ctx }) {
       top.append(name, id);
 
       const sub = mk('div', 'pf-suggest-sub');
-      const lvlName = (coursesById[st.courseId]?.name) || st.courseLevelName || st.courseName || '—';
+      const lvlName = formatCourseOption(coursesById[st.courseId] || { name: st.courseLevelName || st.courseName }, '—');
       const crs = mk('span', '', lvlName);
       const dot = mk('span', 'pf-suggest-dot', '•');
       const bch = mk('span', '', st.batchName || 'Standard');
@@ -410,7 +411,7 @@ export async function mount({ container, profile, ctx }) {
       });
 
       const body = mk('div', 'pf-choice-body');
-      const lvlName = (coursesById[st.courseId]?.name) || st.courseLevelName || st.courseName || 'Level';
+      const lvlName = formatCourseOption(coursesById[st.courseId] || { name: st.courseLevelName || st.courseName }, 'Level');
       body.appendChild(mk('div', 'pf-choice-name', formatPersonName(st.name || 'Unnamed')));
       const meta = mk('div', 'pf-choice-meta');
       const statusTxt = (st.status || '').toLowerCase() === 'break'
@@ -597,7 +598,7 @@ export async function mount({ container, profile, ctx }) {
     const s = currentStudent;
     if (!s) return;
 
-    const lvlName = (coursesById[s.courseId]?.name) || s.courseLevelName || s.courseName || '—';
+    const lvlName = formatCourseOption(coursesById[s.courseId] || { name: s.courseLevelName || s.courseName }, '—');
     $('sf-student-name').textContent = formatPersonName(s.name || 'Unnamed');
     $('sf-student-id').textContent = s.studentId || s.id || '—';
     $('sf-level-name').textContent = lvlName;

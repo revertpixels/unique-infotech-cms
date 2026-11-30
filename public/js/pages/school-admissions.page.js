@@ -9,28 +9,30 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, deleteField, writeBatch, deleteDoc, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.205';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.205';
-import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.205';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.205';
-import { createSelect } from '../components/ui-select.js?v=1.8.205';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.205';
-import { openMenu } from '../components/ui-menu.js?v=1.8.205';
-import { openPopup } from '../components/modal.js?v=1.8.205';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.205';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.205';
+import { showToast } from '../components/toast.js?v=1.8.206';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.206';
+import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.206';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.206';
+import { createSelect } from '../components/ui-select.js?v=1.8.206';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.206';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.206';
+import { openMenu } from '../components/ui-menu.js?v=1.8.206';
+import { openPopup } from '../components/modal.js?v=1.8.206';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.206';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.206';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.205';
-import { formatINR, formatDateIN, initials } from '../utils/formatter.js?v=1.8.205';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.205';
-import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.205';
-import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.205';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.205';
-import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.205';
+} from '../utils/dom-scroll.js?v=1.8.206';
+import { formatINR, formatDateIN, initials } from '../utils/formatter.js?v=1.8.206';
+import { formatCourseOption, formatCourseCell, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.206';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.206';
+import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.206';
+import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.206';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.206';
+import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.206';
 import {
   formatBreakStatusText,
   isBreakOverdueReturn,
@@ -38,16 +40,16 @@ import {
   getKidsLateFineConfig,
   formatDayOrdinal,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.205';
+} from '../utils/school-billing.js?v=1.8.206';
 import {
   createBillingStartSelector,
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.205';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.205';
-import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.205';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.205';
+} from '../utils/school-break-modals.js?v=1.8.206';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.206';
+import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.206';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.206';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -57,7 +59,7 @@ import {
   syncKidsDatasetDelta,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.205';
+} from '../services/report.service.js?v=1.8.206';
 
 const COL = 'students';
 const GENDERS = [
@@ -131,8 +133,7 @@ export async function mount({ container, profile, ctx }) {
   let page = 1;
   let admDateFilter = 'all';   // 'all'|'today'|'last7'|'thismonth'|'lastmonth'|'last3months'|'thisyear'|'custom'
   let admDateFrom = '', admDateTo = '';
-  let dateErrEl = null;
-  let dateSel = null, dateCustomWrap = null, fromInp = null, toInp = null;
+  let dateCtrl = null;
 
   // ---------- form selects ----------
   const genderSel = createSelect($('adm-gender-host'), {
@@ -239,17 +240,13 @@ export async function mount({ container, profile, ctx }) {
     });
     tb.addFilterEl(bbHost);
 
-    // Admission date filter dropdown + custom range row (inside row 3 container).
-    const dateWrap = document.createElement('div');
-    dateWrap.className = 'lp-filter';
-    const dateLabel = document.createElement('span');
-    dateLabel.className = 'lp-filter-label';
-    dateLabel.textContent = 'Admission date';
-    const dateSelHost = document.createElement('div');
-    dateSelHost.className = 'lp-filter-select';
-    dateWrap.appendChild(dateLabel);
-    dateWrap.appendChild(dateSelHost);
-    dateSel = createSelect(dateSelHost, {
+    // Admission date filter dropdown with anchored Custom From/To popover.
+    const dateHost = document.createElement('div');
+    dateHost.className = 'lp-filter-host';
+    dateCtrl = createDateRangeFilter(dateHost, {
+      idPrefix: 'adm',
+      label: 'Admission date',
+      ariaLabel: 'Admission date filter',
       options: [
         { value: 'all', label: 'All dates', icon: 'calendar-clock' },
         { value: 'today', label: 'Today', icon: 'calendar' },
@@ -260,47 +257,23 @@ export async function mount({ container, profile, ctx }) {
         { value: 'thisyear', label: 'This year', icon: 'calendar' },
         { value: 'custom', label: 'Custom range', icon: 'calendar' }
       ],
-      value: admDateFilter, ariaLabel: 'Admission date filter',
-      onChange: (v) => {
-        admDateFilter = v;
-        admDateFrom = ''; admDateTo = '';
-        dateCustomWrap.hidden = v !== 'custom';
-        page = 1; render();
+      value: admDateFilter,
+      dateFrom: admDateFrom,
+      dateTo: admDateTo,
+      onPresetChange: (v) => {
+        admDateFilter = v || 'all';
+        if (admDateFilter !== 'custom') { admDateFrom = ''; admDateTo = ''; }
+        page = 1;
+        render();
+      },
+      onCustomChange: ({ dateFrom, dateTo }) => {
+        admDateFrom = dateFrom || '';
+        admDateTo = dateTo || '';
+        page = 1;
+        render();
       }
     });
-    tb.addFilterEl(dateWrap);
-
-    dateCustomWrap = document.createElement('div');
-    dateCustomWrap.className = 'lp-date-custom';
-    dateCustomWrap.hidden = admDateFilter !== 'custom';
-    fromInp = document.createElement('input');
-    fromInp.type = 'date';
-    fromInp.className = 'lp-date-input';
-    toInp = document.createElement('input');
-    toInp.type = 'date';
-    toInp.className = 'lp-date-input';
-    const fromLbl = document.createElement('span');
-    fromLbl.className = 'lp-date-label';
-    fromLbl.textContent = 'From';
-    const toLbl = document.createElement('span');
-    toLbl.className = 'lp-date-label';
-    toLbl.textContent = 'To';
-    dateErrEl = document.createElement('span');
-    dateErrEl.className = 'lp-date-err';
-    dateErrEl.hidden = true;
-    dateCustomWrap.appendChild(fromLbl);
-    dateCustomWrap.appendChild(fromInp);
-    dateCustomWrap.appendChild(toLbl);
-    dateCustomWrap.appendChild(toInp);
-    dateCustomWrap.appendChild(dateErrEl);
-    tb.rowCustom.appendChild(dateCustomWrap);
-
-    fromInp.addEventListener('change', () => {
-      admDateFrom = fromInp.value; page = 1; render();
-    });
-    toInp.addEventListener('change', () => {
-      admDateTo = toInp.value; page = 1; render();
-    });
+    tb.addFilterEl(dateHost);
   }
 
   // ---------- stats (no duplicate) ----------
@@ -320,8 +293,7 @@ export async function mount({ container, profile, ctx }) {
       cards[3].addEventListener('click', () => {
         admDateFilter = 'thismonth';
         admDateFrom = ''; admDateTo = '';
-        dateSel.value = 'thismonth';
-        dateCustomWrap.hidden = true;
+        if (dateCtrl) dateCtrl.setValue('thismonth', '', '');
         page = 1; render();
       });
     }
@@ -372,8 +344,8 @@ export async function mount({ container, profile, ctx }) {
     coursesById = {};
     levels.forEach((c) => { coursesById[c.id] = c; });
     batches = (scoped.batchesList || []).filter((b) => (b.status || 'active') === 'active');
-    tb.setFilterOptions('level', [{ value: 'all', label: 'All levels' }].concat(levels.map((c) => ({ value: c.id, label: c.name || c.id, icon: 'book-open' }))));
-    levelSel.setOptions([{ value: '', label: 'Select a level', icon: 'book-open' }].concat(levels.map((c) => ({ value: c.id, label: c.name || c.id, icon: 'book-open' }))));
+    tb.setFilterOptions('level', [{ value: 'all', label: 'All levels', icon: 'book-open' }].concat(levels.map((c) => ({ value: c.id, label: formatCourseOption(c, c.name || c.id), icon: 'book-open' }))));
+    levelSel.setOptions([{ value: '', label: 'Select a level', icon: 'book-open' }].concat(levels.map((c) => ({ value: c.id, label: formatCourseOption(c, c.name || c.id), icon: 'book-open' }))));
     if (bbFilter) bbFilter.updateData({ ctx: 'school', batches, courses: levels });
     render();
   }
@@ -444,6 +416,7 @@ export async function mount({ container, profile, ctx }) {
   window.addEventListener('uic:org-updated', onOrgUpdated);
   cleanupPage = () => {
     closeReasonMenu();
+    if (dateCtrl?.destroy) dateCtrl.destroy();
     alive = false;
     window.removeEventListener('uic:data-mutated', onMutated);
     window.removeEventListener('uic:meta-mutated', onMutated);
@@ -562,7 +535,7 @@ export async function mount({ container, profile, ctx }) {
 
       const f = tb.state;
       const dr = admDateRange();
-      if (dateErrEl) { dateErrEl.textContent = dr.err || ''; dateErrEl.hidden = !dr.err; }
+      if (dateCtrl) dateCtrl.setError(dr.err || '');
       const bbVal = bbFilter ? bbFilter.getValue() : { branchId: 'HO', batchId: 'all' };
       const list = students.filter((s) => {
         const curSt = s.status || 'active';
@@ -616,7 +589,7 @@ export async function mount({ container, profile, ctx }) {
         if (typeof lucide !== 'undefined') lucide.createIcons();
         const clearBtn = $('adm-no-match-clear');
         if (clearBtn) {
-          clearBtn.onclick = (ev) => { ev.preventDefault(); tb.state.q = ''; tb.state.status = 'all'; tb.state.level = 'all'; if (bbFilter) bbFilter.reset(); admDateFilter = 'all'; admDateFrom = ''; admDateTo = ''; dateSel.value = 'all'; dateCustomWrap.hidden = true; fromInp.value = ''; toInp.value = ''; page = 1; render(); };
+          clearBtn.onclick = (ev) => { ev.preventDefault(); tb.state.q = ''; tb.state.status = 'all'; tb.state.level = 'all'; if (bbFilter) bbFilter.reset(); admDateFilter = 'all'; admDateFrom = ''; admDateTo = ''; if (dateCtrl) dateCtrl.setValue('all', '', ''); page = 1; render(); };
         }
         return;
       }
@@ -639,6 +612,11 @@ export async function mount({ container, profile, ctx }) {
             ? '<span class="adm-sub adm-fee-sub has-due">Due ' + formatINR(duesInfo.totalDue) + '</span>'
             : '<span class="adm-sub adm-fee-sub is-clear">No dues</span>')
           : '';
+        const crCell = formatCourseCell(c || { name: s.courseLevelName || s.courseName || '-' }, '-');
+        const bObj = batches.find((x) => x.id === s.batchId) || { name: s.batchName || '-' };
+        const bCell = formatBatchCell(bObj, '-');
+        const courseTip = crCell.tooltip ? crCell.tooltip.replace(/"/g, '&quot;') : '';
+        const batchTip = bCell.tooltip ? bCell.tooltip.replace(/"/g, '&quot;') : '';
         const tr = document.createElement('tr');
         tr.innerHTML =
           '<td>' + (s.studentId || '-') + '</td>' +
@@ -648,8 +626,10 @@ export async function mount({ container, profile, ctx }) {
           '</td>' +
           '<td class="hide-sm">' + (s.phone || '-') + '</td>' +
           '<td>' +
-          '<span>' + (c ? (c.name || '-') : '-') + '</span><br>' +
-          '<span class="adm-sub">' + (s.batchName || '-') + '</span>' +
+          (crCell.hasCode
+            ? '<strong title="' + courseTip + '">' + crCell.primaryText + '</strong>'
+            : '<span title="' + courseTip + '">' + crCell.primaryText + '</span>') + '<br>' +
+          '<span class="adm-sub" title="' + batchTip + '">' + (bCell.name || '-') + '</span>' +
           '</td>' +
           '<td class="hide-sm">' + formatDateIN(s.admissionDate) + '</td>' +
           '<td class="hide-md">' + statusPill(s.status || 'active', s) + feeSubHtml + '</td>';
@@ -1109,7 +1089,7 @@ export async function mount({ container, profile, ctx }) {
     const batchOpts = [{ value: '', label: 'Select destination batch' }].concat(
       destOptions.map((b) => {
         const timing = b.timing || b.time || '';
-        const name = b.name || b.id;
+        const name = formatBatchOption(b, b.name || b.id);
         return {
           value: b.id,
           label: timing ? `${name} (${timing})` : name,
@@ -1714,7 +1694,7 @@ export async function mount({ container, profile, ctx }) {
     const opts = [{ value: '', label: 'Select a batch', icon: 'layers' }];
     if (course) {
       batches.filter((b) => batchAllowsCourse(b, course.id, levels)).forEach((b) => {
-        opts.push({ value: b.id, label: b.name || b.id, icon: 'layers' });
+        opts.push({ value: b.id, label: formatBatchOption(b, b.name || b.id), icon: 'layers' });
       });
     }
     batchSel.setOptions(opts);
@@ -2078,7 +2058,7 @@ export async function mount({ container, profile, ctx }) {
     tb.state.status = 'all';
     tb.state.level = 'all';
     admDateFilter = 'all'; admDateFrom = ''; admDateTo = '';
-    dateSel.value = 'all'; dateCustomWrap.hidden = true; fromInp.value = ''; toInp.value = '';
+    if (dateCtrl) dateCtrl.setValue('all', '', '');
     render();
   });
 

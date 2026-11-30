@@ -7,10 +7,17 @@
     </section>
     <div class="lp-head-actions">
       <span id="pend-branch-badge" class="fr-chip" hidden></span>
-      <button type="button" class="ui-btn ghost" id="pend-export-csv">
+      <div class="ui-input-wrap lp-head-search-wrap fr-head-search">
+        <i data-lucide="search"></i>
+        <input type="search" id="pend-search" class="ui-input" placeholder="Search name, ID, phone, course" autocomplete="off" aria-label="Search overdue students" />
+      </div>
+      <button type="button" class="ui-btn ghost lp-refresh" id="pend-refresh" aria-label="Refresh pending report" title="Refresh">
+        <i data-lucide="refresh-cw"></i>
+      </button>
+      <button type="button" class="ui-btn ghost fr-compact-btn" id="pend-export-csv" title="Export CSV">
         <i data-lucide="download"></i><span>Export CSV</span>
       </button>
-      <button type="button" class="ui-btn ghost" id="pend-print">
+      <button type="button" class="ui-btn ghost fr-compact-btn" id="pend-print" title="Print Report">
         <i data-lucide="printer"></i><span>Print Report</span>
       </button>
     </div>
@@ -72,38 +79,14 @@
     </div>
   </div>
 
-  <!-- Unified Single-Row Filter Toolbar -->
+  <!-- Unified Single-Row Filter Toolbar (all filters always visible on equal grid columns) -->
   <div class="lp-toolbar fr-toolbar" id="pend-toolbar">
-    <div class="lp-toolbar-row-filters">
-      <div class="lp-toolbar-row-search">
-        <div class="lp-search">
-          <i data-lucide="search"></i>
-          <input type="search" id="pend-search" placeholder="Search name, ID, phone, course" autocomplete="off" />
-        </div>
+    <div class="fr-filter-grid" id="pend-filter-grid">
+      <div id="pend-bb-host" class="lp-bb-host"></div>
+      <div class="lp-filter">
+        <span class="lp-filter-label">Days late</span>
+        <div id="pend-days-host" class="lp-filter-select"></div>
       </div>
-
-      <button type="button" class="ui-btn ghost lp-mobile-filter-btn" id="pend-mobile-filters-btn" aria-expanded="false">
-        <i data-lucide="sliders-horizontal"></i>
-        <span>Filters</span>
-        <span class="lp-count" id="pend-mobile-filters-count" hidden>0</span>
-      </button>
-
-      <div class="lp-toolbar-drawer" id="pend-filters-drawer">
-        <div id="pend-bb-host"></div>
-        <div class="lp-filter fr-filter-compact">
-          <div id="pend-days-host" class="lp-filter-select"></div>
-        </div>
-        <button type="button" class="ui-btn ghost fr-more-btn" id="pend-more-btn" aria-expanded="false" title="Course &amp; Sort filters">
-          <i data-lucide="sliders-horizontal"></i><span>More</span>
-        </button>
-      </div>
-
-      <button type="button" class="lp-refresh" id="pend-refresh" aria-label="Refresh" title="Refresh">
-        <i data-lucide="refresh-cw"></i>
-      </button>
-    </div>
-
-    <div class="lp-toolbar-extra" id="pend-extra-filters" hidden>
       <div class="lp-filter">
         <span class="lp-filter-label" id="pend-course-label">Course</span>
         <div id="pend-course-host" class="lp-filter-select"></div>
@@ -112,8 +95,8 @@
         <span class="lp-filter-label">Sort by</span>
         <div id="pend-sort-host" class="lp-filter-select"></div>
       </div>
-      <button type="button" class="ui-btn ghost sm" id="pend-clear-filters" hidden>
-        <i data-lucide="rotate-ccw"></i><span>Clear filters</span>
+      <button type="button" class="ui-btn ghost fr-clear-btn" id="pend-clear-filters" title="Clear all filters" hidden>
+        <i data-lucide="rotate-ccw"></i><span>Clear</span>
       </button>
     </div>
   </div>

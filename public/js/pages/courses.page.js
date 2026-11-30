@@ -1,20 +1,20 @@
 import { db } from '../config/firebase-config.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.205';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.206';
 import { collection, getDocs, query, where, doc, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { createSelect } from '../components/ui-select.js';
 import { openMenu } from '../components/ui-menu.js';
 import { confirmDialog } from '../components/ui-confirm.js';
 import { showToast } from '../components/toast.js';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.205';
-import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.205';
-import { isCourseActive } from '../utils/session-rules.js?v=1.8.205';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.206';
+import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.206';
+import { isCourseActive } from '../utils/session-rules.js?v=1.8.206';
 import {
   ensureReferenceData,
   getCachedReferenceData,
   scopeReferenceDataByCtx,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.205';
+} from '../services/report.service.js?v=1.8.206';
 
 const ENDED = ['ended', 'closed', 'completed', 'archived', 'cancelled'];
 const LOCK_FIELDS = { admission: 'Admission fee', installment: 'Installment amount', material: 'Material fee' };
@@ -177,7 +177,7 @@ export async function mount({ ctx, profile }) {
       } else {
         const need = lv - 1;
         const opts = all.filter((c) => lvlOf(c) === need && c.id !== editId && isCourseActive(c) || (lvlOf(c) === need && c.id === prereqId && isCourseActive(c)))
-          .map((c) => ({ value: c.id, label: c.code + ' - ' + (c.name || ''), icon: need === 1 ? 'layers' : 'git-merge' }));
+          .map((c) => ({ value: c.id, label: c.name ? `${c.name} (${c.code || c.courseCode || c.id})` : (c.code || c.id), icon: need === 1 ? 'layers' : 'git-merge' }));
         $('cs-prereq-label').innerHTML = 'Eligibility - must have completed a Semester ' + need + ' course <em>*</em>';
         const host = $('cs-prereq');
         const empty = $('cs-prereq-empty');

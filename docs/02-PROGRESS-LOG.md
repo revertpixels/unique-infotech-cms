@@ -39,6 +39,39 @@
 
 ---
 
+### [2026-12-04 03:18] Version 1.8.207 — Kids Table Cleanup & Course/Level Rank for Upgrade-Only
+
+**What was built:**
+- **Kids Payment History (`#/school-payments`) & Student Profile Cleanup (`public/js/utils/school-billing.js`, `public/js/services/report.service.js`, `public/js/pages/payments.page.js`, `public/js/pages/student-profile.page.js`, `public/css/pages/financial-reports.css`)**:
+  - Renamed `"LEVEL, BRANCH & BATCH"` to `"LEVEL & BATCH"` and removed `"HO"` branch badges on Kids Payment History (plus CSV export and Daily Cash Report); level name on line 1, batch name on line 2 with `"..."` truncation and hover tooltips.
+  - Replaced multi-line remarks in `"PAYMENT FOR"` with strictly ONE coloured pill (`"Admission fee"`, `"Monthly fee - Dec 2026"`, `"Monthly fee - Oct-Dec 2026"`, `"Monthly fee - 3 months"` with full list tooltip, `"Level upgrade"`, `"Late fee waiver"`); kept printed receipts untouched and Youth `#/payments` unchanged.
+- **Kids Pending & Overdue (`#/school-pending`) Cleanup (`public/js/pages/pending.page.js`, `public/css/pages/financial-reports.css`)**:
+  - Renamed `"LEVEL, BRANCH & BATCH"` to `"LEVEL & BATCH"` (removed `HO`), simplified `"BILL"` to strictly ONE green pill (`"Monthly fee - Nov 2026"`, removing the extra `"Partial Paid"` pill while preserving partial status in tooltip and exact ₹ due columns), updated Kids Pending CSV & Print Report, and set fixed column widths with `0px` sideways scroll at `1280/1366/1440/1920px`.
+- **Course / Level Rank (`levelNumber`) & Upgrade-Only Rule (`public/js/utils/course-rank.js`, `public/pages/courses.html`, `public/js/pages/courses.page.js`, `public/js/utils/school-break-modals.js`, `public/js/utils/school-billing.js`, `public/js/pages/admissions.page.js`)**:
+  - Added required positive whole-number `levelNumber` field (`1, 2, 3 ...`, shared numbers allowed), `"Level number"` table column, and `"Set a level number for X course(s) to enable upgrades."` warning banner on Courses & Packages / School Levels without auto-filling existing docs and without altering student/payment docs when ranks are edited.
+  - Enforced strictly upward upgrades (`levelNumber > current.levelNumber`) in Kids `Upgrade Level` dropdown (`getUpgradeTargetCourses`) and inside `upgradeKidsPackage` live `runTransaction` (`validateCourseUpgrade`); Youth Centre keeps existing Returning Admission and `Change batch` untouched while sharing the rank validator (`admissions.page.js` also blocks `courseId` rewrites on normal edit).
+- **Reports, Screens & Version Bump (`v1.8.207`, NOT deployed yet)**:
+  - Bumped to `1.8.207`, captured 18 before/after `1366px` screenshots (`docs/reports/v1.8.207-screens/`), wrote `docs/reports/v1.8.207-report.md` and `docs/reports/v1.8.207-changes.txt`, and verified unit tests, `check-imports.js`, all 6 emulator E2E suites, `verify-router-regression.mjs`, and `verify-reports.mjs`.
+
+**Why:**
+- Declutter Unique Kids Payment History and Pending tables (removing redundant `HO` badges and second-line pill subtext), eliminate table cell clipping with zero horizontal scroll, and enforce upgrade-only progression using explicit course/level ranks.
+
+**Files touched:**
+- CREATED: `public/js/utils/course-rank.js`, `docs/reports/v1.8.207-report.md`, `docs/reports/v1.8.207-changes.txt`, `docs/reports/v1.8.207-screens/*`
+- MODIFIED: `public/js/utils/school-billing.js`, `public/js/services/report.service.js`, `public/js/pages/payments.page.js`, `public/js/pages/pending.page.js`, `public/js/pages/student-profile.page.js`, `public/css/pages/financial-reports.css`, `public/pages/courses.html`, `public/js/pages/courses.page.js`, `public/js/utils/school-break-modals.js`, `public/js/pages/admissions.page.js`, and version bump (`?v=1.8.207`) across `59` app files.
+
+**Firestore changes:**
+- `courses/{courseId}`: optional positive integer field `levelNumber` written on Create/Edit (Super Admin only); no index or rule changes required.
+
+**Tested on:**
+- Chrome Desktop (`1280px` / `1366px` / `1440px` / `1920px`): ✅ (`0` console errors, `0px` horizontal overflow)
+- Emulator Unit & E2E Suites: ✅ `run-tests.mjs` (14 sections), `check-imports.js` (`120` files, `0` errors), `run-emu-suite.mjs` (all 6 suites), `verify-router-regression.mjs`, `verify-reports.mjs` (`verify-dashboard.mjs` hit only 1 pre-existing v1.8.206 dropdown tooltip assertion on line 934).
+
+**Next task:**
+- User review of `v1.8.207` locally; await deploy approval (`firebase deploy`) and manual entry of `levelNumber` on production courses/levels in `#/courses`.
+
+---
+
 ### [2026-11-30 12:20] Version 1.8.206 — App-Wide UI Uniformity, Single-Row Filter Bars, Equal 12px Spacing, Naming & Kids Table Scroll Fix
 
 **What was built:**

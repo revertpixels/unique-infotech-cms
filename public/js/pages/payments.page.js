@@ -1,13 +1,13 @@
 // payments.page.js — Payment History page for Youth Centre (#/payments) & Unique Kids (#/school-payments).
 // Follows Rule 1 (global toolbar session only, plain-text subtitle) & Rule 2 (shared [ Branch -> Batch ] box).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.206';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.206';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.206';
-import { openPopup } from '../components/modal.js?v=1.8.206';
-import { showToast } from '../components/toast.js?v=1.8.206';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.206';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.206';
+import { createSelect } from '../components/ui-select.js?v=1.8.207';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.207';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.207';
+import { openPopup } from '../components/modal.js?v=1.8.207';
+import { showToast } from '../components/toast.js?v=1.8.207';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.207';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.207';
 import {
   formatCourseOption,
   formatCourseCell,
@@ -15,13 +15,13 @@ import {
   formatBranchCell,
   formatBatchOption,
   formatCollectorLabel
-} from '../utils/entity-labels.js?v=1.8.206';
+} from '../utils/entity-labels.js?v=1.8.207';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.206';
+} from '../core/sessions.js?v=1.8.207';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -53,9 +53,10 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.206';
-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.206';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.206';
+} from '../services/report.service.js?v=1.8.207';
+import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.207';
+import { kidsPaymentPillClass } from '../utils/school-billing.js?v=1.8.207';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.207';
 
 let state = null;
 let sessionListener = null;
@@ -203,7 +204,9 @@ function updateHeaderText() {
   const courseLbl = $('payh-course-label');
   if (courseLbl) courseLbl.textContent = isSchool ? 'Level' : 'Course';
   const cbTh = $('payh-th-cb');
-  if (cbTh) cbTh.textContent = isSchool ? 'Level, Branch & Batch' : 'Course, Branch & Batch';
+  if (cbTh) cbTh.textContent = isSchool ? 'Level & Batch' : 'Course, Branch & Batch';
+  const tblEl = $('payh-table');
+  if (tblEl) tblEl.classList.toggle('fr-kids-table', isSchool);
   const grid = $('payh-filter-grid');
   if (grid) grid.style.setProperty('--fr-cols', isSchool ? '6' : '7');
 
@@ -1007,31 +1010,36 @@ function buildPaymentRow(entry) {
   cell.appendChild(meta);
   tdStudent.appendChild(cell);
 
+  const isSchool = state.ctx === 'school';
   const tdCourse = mk('td', 'fr-col-cb');
-  tdCourse.dataset.label = state.ctx === 'school' ? 'Level, Branch & Batch' : 'Course, Branch & Batch';
+  tdCourse.dataset.label = isSchool ? 'Level & Batch' : 'Course, Branch & Batch';
   const cb = formatCourseBranchDisplay(entry);
   const crModel = formatCourseCell({
-    courseCode: cb.hasCourseCode ? cb.courseLabel : (entry.courseCode || ''),
+    courseCode: isSchool ? '' : (cb.hasCourseCode ? cb.courseLabel : (entry.courseCode || '')),
     name: cb.courseFullName || entry.courseName || entry.courseLevelName || cb.courseLabel
   });
-  const brModel = formatBranchCell({
-    branchCode: cb.hasBranchCode ? cb.branchLabel : (entry.branchCode || ''),
-    name: cb.branchFullName || entry.branchName || cb.branchLabel
-  });
+  const brModel = isSchool
+    ? { primaryText: '', tooltip: '', hasCode: false }
+    : formatBranchCell({
+        branchCode: cb.hasBranchCode ? cb.branchLabel : (entry.branchCode || ''),
+        name: cb.branchFullName || entry.branchName || cb.branchLabel
+      });
   const batchTip = entry.batchName ? formatBatchOption({ name: entry.batchName, code: entry.batchCode }) : '';
-  tdCourse.title = [crModel.tooltip, brModel.tooltip, batchTip].filter(Boolean).join('\n') || '-';
+  tdCourse.title = (isSchool
+    ? [crModel.tooltip, batchTip]
+    : [crModel.tooltip, brModel.tooltip, batchTip]).filter(Boolean).join('\n') || '-';
   const cbWrap = document.createElement('div');
   const cbLine1 = mk('div', 'fr-cb-inline');
-  cbLine1.title = [crModel.tooltip, brModel.tooltip].filter(Boolean).join(' · ');
+  cbLine1.title = isSchool ? (crModel.tooltip || '') : ([crModel.tooltip, brModel.tooltip].filter(Boolean).join(' · '));
   if (crModel.primaryText && crModel.primaryText !== '—') {
     const courseEl = mk('strong', 'fr-cb-course fr-cb-name', crModel.primaryText);
     if (crModel.tooltip) courseEl.title = crModel.tooltip;
     cbLine1.appendChild(courseEl);
   }
-  if (crModel.primaryText && crModel.primaryText !== '—' && brModel.primaryText && brModel.primaryText !== '—') {
+  if (!isSchool && crModel.primaryText && crModel.primaryText !== '—' && brModel.primaryText && brModel.primaryText !== '—') {
     cbLine1.appendChild(mk('span', 'fr-cb-sep', '-'));
   }
-  if (brModel.primaryText && brModel.primaryText !== '—') {
+  if (!isSchool && brModel.primaryText && brModel.primaryText !== '—') {
     const brEl = mk('span', brModel.hasCode ? 'pill neutral fr-cb-branch fr-badge-br' : 'fr-cb-course fr-cb-name', brModel.primaryText);
     if (brModel.tooltip) brEl.title = brModel.tooltip;
     cbLine1.appendChild(brEl);
@@ -1048,12 +1056,16 @@ function buildPaymentRow(entry) {
   const tdFor = document.createElement('td');
   tdFor.dataset.label = 'Payment For';
   const forWrap = document.createElement('div');
-  const forPill = mk('span', `pill ${typePillClass(entry.type, entry.isAdmissionGroup)}`, entry.typeLabel || entry.type || '-');
-  if (Array.isArray(entry.breakdown) && entry.breakdown.length > 1) {
+  const pCls = isSchool ? kidsPaymentPillClass(entry.type) : typePillClass(entry.type, entry.isAdmissionGroup);
+  const forPill = mk('span', `pill ${pCls}`, entry.typeLabel || entry.type || '-');
+  if (isSchool) {
+    const tip = entry.typeTooltip || forPill.textContent;
+    if (tip) forPill.title = tip;
+  } else if (Array.isArray(entry.breakdown) && entry.breakdown.length > 1) {
     forPill.title = entry.breakdown.map((b) => `${b.label || b.type || 'Item'}: ${formatINR(b.amount || 0)}`).join(' + ');
   }
   forWrap.appendChild(forPill);
-  if (entry.remarks && entry.remarks !== entry.typeLabel) {
+  if (!isSchool && entry.remarks && entry.remarks !== entry.typeLabel) {
     const remEl = mk('span', 'lp-sub fr-sub-ellipsis', entry.remarks);
     remEl.title = entry.remarks;
     forWrap.appendChild(remEl);
@@ -1319,9 +1331,9 @@ function handleExportCsv() {
     'Student ID',
     'Student Name',
     'Phone',
-    isSchool ? 'Level, Branch & Batch' : 'Course, Branch & Batch',
+    isSchool ? 'Level & Batch' : 'Course, Branch & Batch',
     'Type',
-    'Payment For',
+    isSchool ? 'Payment for' : 'Payment For',
     'Base Fee (INR)',
     'Late Fee Paid (INR)',
     isSchool ? 'Waived (INR)' : 'Late Fee Waived (INR)',
@@ -1336,9 +1348,11 @@ function handleExportCsv() {
     e.studentId || '',
     e.studentName || '',
     e.phone || '',
-    [formatCourseAndBranch(e), e.batchName].filter(Boolean).join(' · '),
+    isSchool
+      ? [formatCourseOption({ courseCode: '', name: e.courseLevelName || e.courseName }, ''), e.batchName].filter(Boolean).join(' · ')
+      : [formatCourseAndBranch(e), e.batchName].filter(Boolean).join(' · '),
     e.type || '',
-    (e.typeLabel || '') + (e.remarks ? ` (${e.remarks})` : ''),
+    isSchool ? (e.typeLabel || e.type || '') : ((e.typeLabel || '') + (e.remarks ? ` (${e.remarks})` : '')),
     Number(e.amount || 0),
     Number(e.lateFeePaid || 0),
     Number(e.lateFeeWaived || 0),
@@ -1374,8 +1388,8 @@ function handlePrintCashReport() {
     columns: [
       { label: 'Date' },
       { label: 'Student' },
-      { label: isSchool ? 'Level, Branch & Batch' : 'Course, Branch & Batch' },
-      { label: 'Payment For' },
+      { label: isSchool ? 'Level & Batch' : 'Course, Branch & Batch' },
+      { label: isSchool ? 'Payment for' : 'Payment For' },
       { label: 'Mode' },
       { label: 'Transaction ID' },
       { label: 'Collected By' },
@@ -1387,7 +1401,9 @@ function handlePrintCashReport() {
     rows: list.map((e) => [
       e.date ? fmtDate(e.date) : '-',
       `${e.studentName} (${e.studentId || '-'})`,
-      [formatCourseAndBranch(e), e.batchName].filter(Boolean).join(' · ') || '-',
+      (isSchool
+        ? [formatCourseOption({ courseCode: '', name: e.courseLevelName || e.courseName }, ''), e.batchName].filter(Boolean).join(' · ')
+        : [formatCourseAndBranch(e), e.batchName].filter(Boolean).join(' · ')) || '-',
       e.typeLabel || e.type || '-',
       modeDisplayMeta(e).label,
       e.txnId || '-',

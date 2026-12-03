@@ -1,19 +1,19 @@
 // reports.page.js — Read-only Youth Centre Reports page (#/reports)
 // Keeps v1.8.179 joined KPI stat strips, header, filter bar & compact card radius with restored v1.8.178 multi-colour charts.
 
-import { createSelect } from '../components/ui-select.js?v=1.8.206';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.206';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.206';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.206';
-import { renderDonutChart, renderBarChart, renderStackedBarChart, renderLineChart } from '../components/charts.js?v=1.8.206';
-import { showToast } from '../components/toast.js?v=1.8.206';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.206';
+import { createSelect } from '../components/ui-select.js?v=1.8.207';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.207';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.207';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.207';
+import { renderDonutChart, renderBarChart, renderStackedBarChart, renderLineChart } from '../components/charts.js?v=1.8.207';
+import { showToast } from '../components/toast.js?v=1.8.207';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.207';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.206';
+} from '../core/sessions.js?v=1.8.207';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -36,8 +36,8 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.206';
-import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.206';
+} from '../services/report.service.js?v=1.8.207';
+import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.207';
 
 const FILTER_STORAGE_PREFIX = 'uicms.rep.v1.';
 

@@ -1,26 +1,26 @@
 // pending.page.js — Shared Overdue Payments view for Youth Centre (#/pending) & Unique Kids (#/school-pending).
 // Matches payments.page.js layout (no inner scroll, shared 10-row pagination bar, short codes, icon actions, details popup).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.206';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.206';
-import { openPopup } from '../components/modal.js?v=1.8.206';
-import { showToast } from '../components/toast.js?v=1.8.206';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.206';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.206';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.206';
+import { createSelect } from '../components/ui-select.js?v=1.8.207';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.207';
+import { openPopup } from '../components/modal.js?v=1.8.207';
+import { showToast } from '../components/toast.js?v=1.8.207';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.207';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.207';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.207';
 import {
   formatCourseOption,
   formatCourseCell,
   formatBranchOption,
   formatBranchCell,
   formatBatchOption
-} from '../utils/entity-labels.js?v=1.8.206';
+} from '../utils/entity-labels.js?v=1.8.207';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.206';
+} from '../core/sessions.js?v=1.8.207';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -51,9 +51,9 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.206';
-import { initials } from '../utils/formatter.js?v=1.8.206';
-import { formatKidsLateFineRuleText } from '../utils/school-billing.js?v=1.8.206';
+} from '../services/report.service.js?v=1.8.207';
+import { initials } from '../utils/formatter.js?v=1.8.207';
+import { formatKidsLateFineRuleText, formatKidsBillPillLabel } from '../utils/school-billing.js?v=1.8.207';
 
 let state = null;
 let sessionListener = null;
@@ -220,7 +220,9 @@ export async function mount({ container, profile, ctx }) {
       : 'Search student name, ID, phone or course';
   }
   const cbTh = $('pend-th-cb');
-  if (cbTh) cbTh.textContent = isSchool ? 'Level, Branch & Batch' : 'Course, Branch & Batch';
+  if (cbTh) cbTh.textContent = isSchool ? 'Level & Batch' : 'Course, Branch & Batch';
+  const tblEl = $('pend-table');
+  if (tblEl) tblEl.classList.toggle('fr-kids-table', isSchool);
   const itemTh = $('pend-th-item');
   if (itemTh) itemTh.textContent = isSchool ? 'Bill' : 'Installment';
   const grid = $('pend-filter-grid');
@@ -917,32 +919,36 @@ function buildPendingRow(item) {
   cell.appendChild(meta);
   tdStudent.appendChild(cell);
 
-  // 2. Course/Level, Branch & Batch (Line 1: coded bold CODE or full uncoded level + [BRANCHCODE] chip; Line 2: batch name)
+  // 2. Course/Level, Branch & Batch (Youth keeps CODE + [BRANCHCODE]; Kids shows Level & Batch without HO)
   const tdCourse = mk('td', 'fr-col-cb fr-col-p-cb');
-  tdCourse.dataset.label = isSchool ? 'Level, Branch & Batch' : 'Course, Branch & Batch';
+  tdCourse.dataset.label = isSchool ? 'Level & Batch' : 'Course, Branch & Batch';
   const cb = formatCourseBranchDisplay(item);
   const crModel = formatCourseCell({
-    courseCode: cb.hasCourseCode ? cb.courseLabel : (item.courseCode || ''),
+    courseCode: isSchool ? '' : (cb.hasCourseCode ? cb.courseLabel : (item.courseCode || '')),
     name: cb.courseFullName || item.courseName || item.courseLevelName || cb.courseLabel
   });
-  const brModel = formatBranchCell({
-    branchCode: cb.hasBranchCode ? cb.branchLabel : (item.branchCode || ''),
-    name: cb.branchFullName || item.branchName || cb.branchLabel
-  });
+  const brModel = isSchool
+    ? { primaryText: '', tooltip: '', hasCode: false }
+    : formatBranchCell({
+        branchCode: cb.hasBranchCode ? cb.branchLabel : (item.branchCode || ''),
+        name: cb.branchFullName || item.branchName || cb.branchLabel
+      });
   const batchTip = item.batchName ? formatBatchOption({ name: item.batchName, code: item.batchCode }) : '';
-  tdCourse.title = [crModel.tooltip, brModel.tooltip, batchTip].filter(Boolean).join('\n') || '-';
+  tdCourse.title = (isSchool
+    ? [crModel.tooltip, batchTip]
+    : [crModel.tooltip, brModel.tooltip, batchTip]).filter(Boolean).join('\n') || '-';
   const cbWrap = document.createElement('div');
   const line1 = mk('div', 'fr-cb-inline');
-  line1.title = [crModel.tooltip, brModel.tooltip].filter(Boolean).join(' · ');
+  line1.title = isSchool ? (crModel.tooltip || '') : ([crModel.tooltip, brModel.tooltip].filter(Boolean).join(' · '));
   if (crModel.primaryText && crModel.primaryText !== '—') {
     const courseEl = mk('strong', 'fr-cb-course fr-cb-name', crModel.primaryText);
     if (crModel.tooltip) courseEl.title = crModel.tooltip;
     line1.appendChild(courseEl);
   }
-  if (crModel.primaryText && crModel.primaryText !== '—' && brModel.primaryText && brModel.primaryText !== '—') {
+  if (!isSchool && crModel.primaryText && crModel.primaryText !== '—' && brModel.primaryText && brModel.primaryText !== '—') {
     line1.appendChild(mk('span', 'fr-cb-sep', '-'));
   }
-  if (brModel.primaryText && brModel.primaryText !== '—') {
+  if (!isSchool && brModel.primaryText && brModel.primaryText !== '—') {
     const brEl = mk('span', brModel.hasCode ? 'pill neutral fr-cb-branch fr-badge-br' : 'fr-cb-course fr-cb-name', brModel.primaryText);
     if (brModel.tooltip) brEl.title = brModel.tooltip;
     line1.appendChild(brEl);
@@ -956,18 +962,26 @@ function buildPendingRow(item) {
   if (!cbWrap.childNodes.length) cbWrap.textContent = '-';
   tdCourse.appendChild(cbWrap);
 
-  // 3. Installment / Bill ("Installment 3" + Session underneath, or "Nov 2026 bill" in Kids)
+  // 3. Installment / Bill (Youth: "Installment 3" + Session; Kids: single pill e.g. "Monthly fee - Nov 2026")
   const tdDueItem = document.createElement('td');
   tdDueItem.dataset.label = isSchool ? 'Bill' : 'Installment';
   const dueWrap = document.createElement('div');
-  if (item.month) dueWrap.title = `Billing month: ${item.month}`;
-  dueWrap.appendChild(mk('span', 'fr-due-title', formatDueHeading(item)));
-  if (item.isPartial || item.bill?.status === 'partial') {
-    dueWrap.appendChild(mk('span', 'pill partial', 'Partial Paid'));
-  } else if (!isSchool && item.sessionName) {
-    const sessEl = mk('span', 'lp-sub fr-sub-ellipsis', item.sessionName);
-    sessEl.title = item.sessionName;
-    dueWrap.appendChild(sessEl);
+  if (isSchool) {
+    const billLabel = formatKidsBillPillLabel(item);
+    const billPill = mk('span', 'pill paid', billLabel);
+    const isPart = Boolean(item.isPartial || item.bill?.status === 'partial');
+    billPill.title = isPart ? `${billLabel} (Partial paid)` : billLabel;
+    dueWrap.appendChild(billPill);
+  } else {
+    if (item.month) dueWrap.title = `Billing month: ${item.month}`;
+    dueWrap.appendChild(mk('span', 'fr-due-title', formatDueHeading(item)));
+    if (item.isPartial || item.bill?.status === 'partial') {
+      dueWrap.appendChild(mk('span', 'pill partial', 'Partial Paid'));
+    } else if (item.sessionName) {
+      const sessEl = mk('span', 'lp-sub fr-sub-ellipsis', item.sessionName);
+      sessEl.title = item.sessionName;
+      dueWrap.appendChild(sessEl);
+    }
   }
   tdDueItem.appendChild(dueWrap);
 
@@ -1339,26 +1353,57 @@ function handleExportCsv() {
     return;
   }
   const isSchool = state.ctx === 'school';
-  const headers = [
-    'Student ID',
-    'Student Name',
-    'Phone',
-    isSchool ? 'Level Code' : 'Course Code',
-    isSchool ? 'Level' : 'Course',
-    'Branch Code',
-    'Branch',
-    'Batch',
-    isSchool ? 'Bill' : 'Installment',
-    'Due Date',
-    'Days Late',
-    'Fee (INR)',
-    'Late Fee (INR)',
-    'Total Due (INR)'
-  ];
+  const headers = isSchool
+    ? [
+        'Student ID',
+        'Student Name',
+        'Phone',
+        'Level & Batch',
+        'Bill',
+        'Due Date',
+        'Days Late',
+        'Fee (INR)',
+        'Late Fee (INR)',
+        'Total Due (INR)'
+      ]
+    : [
+        'Student ID',
+        'Student Name',
+        'Phone',
+        'Course Code',
+        'Course',
+        'Branch Code',
+        'Branch',
+        'Batch',
+        'Installment',
+        'Due Date',
+        'Days Late',
+        'Fee (INR)',
+        'Late Fee (INR)',
+        'Total Due (INR)'
+      ];
   const rows = list.map((it) => {
     const name = toTitleCaseIfCaps(it.studentName || '') || '';
-    const dueLabel = formatDueHeading(it);
+    const dueLabel = isSchool ? formatKidsBillPillLabel(it) : formatDueHeading(it);
     const total = Number(it.totalPayable != null ? it.totalPayable : (Number(it.amount || 0) + Number(it.lateFee || 0)));
+    if (isSchool) {
+      const levelAndBatch = [
+        formatCourseOption({ courseCode: '', name: it.courseName || it.level }, ''),
+        it.batchName || ''
+      ].filter(Boolean).join(' · ');
+      return [
+        it.studentId || '',
+        name,
+        it.phone || '',
+        levelAndBatch,
+        dueLabel,
+        it.dueDate ? fmtDate(it.dueDate) : '',
+        it.daysLate || 0,
+        Number(it.amount || 0),
+        Number(it.lateFee || 0),
+        total
+      ];
+    }
     return [
       it.studentId || '',
       name,
@@ -1406,7 +1451,7 @@ function handlePrint() {
     columns: [
       { label: 'Student' },
       { label: 'Phone' },
-      { label: isSchool ? 'Level, Branch & Batch' : 'Course, Branch & Batch' },
+      { label: isSchool ? 'Level & Batch' : 'Course, Branch & Batch' },
       { label: isSchool ? 'Bill' : 'Installment' },
       { label: 'Due Date' },
       { label: 'Days Late', num: true },
@@ -1415,14 +1460,16 @@ function handlePrint() {
       { label: 'Total Due', num: true }
     ],
     rows: list.map((it) => {
-      const coursePart = formatCodeAndName(it.courseCode, it.courseName || it.level);
-      const branchPart = formatCodeAndName(it.branchCode, toTitleCaseIfCaps(it.branchName || ''));
-      const cbCombined = [[coursePart, branchPart].filter(Boolean).join(' - '), it.batchName].filter(Boolean).join(' · ');
+      const coursePart = formatCodeAndName(isSchool ? '' : it.courseCode, it.courseName || it.level);
+      const branchPart = isSchool ? '' : formatCodeAndName(it.branchCode, toTitleCaseIfCaps(it.branchName || ''));
+      const cbCombined = isSchool
+        ? [formatCourseOption({ courseCode: '', name: it.courseName || it.level }, ''), it.batchName].filter(Boolean).join(' · ')
+        : [[coursePart, branchPart].filter(Boolean).join(' - '), it.batchName].filter(Boolean).join(' · ');
       return [
         `${toTitleCaseIfCaps(it.studentName || '')} (${it.studentId || '-'})`,
         it.phone || '-',
         cbCombined || formatCourseAndBranch(it) || '-',
-        formatDueHeading(it),
+        isSchool ? formatKidsBillPillLabel(it) : formatDueHeading(it),
         it.dueDate ? fmtDate(it.dueDate) : '-',
         String(it.daysLate || 0),
         formatINR(it.amount || 0),

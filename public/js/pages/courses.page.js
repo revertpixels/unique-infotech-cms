@@ -1,20 +1,27 @@
 import { db } from '../config/firebase-config.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.206';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.207';
 import { collection, getDocs, query, where, doc, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { createSelect } from '../components/ui-select.js';
 import { openMenu } from '../components/ui-menu.js';
 import { confirmDialog } from '../components/ui-confirm.js';
 import { showToast } from '../components/toast.js';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.206';
-import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.206';
-import { isCourseActive } from '../utils/session-rules.js?v=1.8.206';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.207';
+import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.207';
+import { isCourseActive } from '../utils/session-rules.js?v=1.8.207';
+import {
+  parseLevelNumber,
+  hasValidLevelNumber,
+  validateLevelNumberInput,
+  coursesMissingLevelNumber,
+  formatMissingLevelNumberBanner
+} from '../utils/course-rank.js?v=1.8.207';
 import {
   ensureReferenceData,
   getCachedReferenceData,
   scopeReferenceDataByCtx,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.206';
+} from '../services/report.service.js?v=1.8.207';
 
 const ENDED = ['ended', 'closed', 'completed', 'archived', 'cancelled'];
 const LOCK_FIELDS = { admission: 'Admission fee', installment: 'Installment amount', material: 'Material fee' };
@@ -64,7 +71,7 @@ export async function mount({ ctx, profile }) {
 
     const form = $('cs-form'), saveBtn = $('cs-save'), cancelBtn = $('cs-cancel');
     const f = {
-      code: $('cs-code'), name: $('cs-name'), elig: $('cs-elig'),
+      code: $('cs-code'), name: $('cs-name'), levelNumber: $('cs-level-number'), elig: $('cs-elig'),
       admission: $('cs-f-admission'), installment: $('cs-f-installment'), exam: $('cs-f-exam'), material: $('cs-f-material'),
       fullPayment: $('cs-f-full'), discount: $('cs-f-discount'),
       kAdmission: $('cs-admission'), kMonthly: $('cs-monthly'), topicIn: $('cs-topic-input')
@@ -359,12 +366,19 @@ export async function mount({ ctx, profile }) {
     $('cs-toolbar').appendChild(tb.el);
 
     $('cs-head').innerHTML = Y
-      ? '<tr><th>Code</th><th>Name</th><th>Level</th><th>Duration</th><th>Prerequisite</th><th>This-sem fee</th><th class="num">Full package</th><th>Status</th><th class="br-actions">Actions</th></tr>'
-      : '<tr><th>Level</th><th class="num">Admission</th><th class="num">Monthly fee</th><th>Topics</th><th>Status</th><th class="br-actions">Actions</th></tr>';
+      ? '<tr><th>Code</th><th>Name</th><th>Level</th><th class="num">Level number</th><th>Duration</th><th>Prerequisite</th><th>This-sem fee</th><th class="num">Full package</th><th>Status</th><th class="br-actions">Actions</th></tr>'
+      : '<tr><th>Level</th><th class="num">Level number</th><th class="num">Admission</th><th class="num">Monthly fee</th><th>Topics</th><th>Status</th><th class="br-actions">Actions</th></tr>';
 
     // ---------- form read / fill ----------
     function readForm() {
-      const v = { name: f.name.value.trim(), status: stSel.value, ctx: mode };
+      const rawLn = f.levelNumber ? f.levelNumber.value.trim() : '';
+      const lnParsed = validateLevelNumberInput(rawLn);
+      const v = {
+        name: f.name.value.trim(),
+        levelNumber: lnParsed.ok ? lnParsed.value : (rawLn === '' ? null : rawLn),
+        status: stSel.value,
+        ctx: mode
+      };
       if (Y) {
         const lv = curLevel();
         const p = currentPrereq();
@@ -390,6 +404,7 @@ export async function mount({ ctx, profile }) {
     }
     function fillForm(v) {
       f.name.value = v.name || '';
+      if (f.levelNumber) f.levelNumber.value = hasValidLevelNumber(v) ? String(parseLevelNumber(v)) : '';
       stSel.value = v.status || 'active';
       if (Y) {
         f.code.value = v.code || '';
@@ -431,6 +446,8 @@ export async function mount({ ctx, profile }) {
     function validate(v) {
       const e = {};
       if (!v.name) e.name = Y ? 'Course full name is required.' : 'Level name is required.';
+      const lnRes = validateLevelNumberInput(f.levelNumber ? f.levelNumber.value : v.levelNumber);
+      if (!lnRes.ok) e.levelNumber = lnRes.error;
       if (Y) {
         if (!v.code) e.code = 'Course code is required.';
         else if (!/^[A-Z0-9]{2,10}$/.test(v.code)) e.code = '2-10 letters or digits, no spaces.';
@@ -456,11 +473,11 @@ export async function mount({ ctx, profile }) {
       return e;
     }
     function showErrors(e) {
-      ['code', 'name', 'prereq', 'fees', 'admission', 'monthly'].forEach((k) => { const b = $('cs-' + k + '-err'); if (b) b.textContent = e[k] || ''; });
+      ['code', 'name', 'levelNumber', 'prereq', 'fees', 'admission', 'monthly'].forEach((k) => { const b = $('cs-' + k + '-err'); if (b) b.textContent = e[k] || ''; });
     }
     function blank() {
-      return Y ? { name: '', code: '', level: 1, eligibility: '', prerequisiteId: null, fees: {}, curriculum: [], status: 'active' }
-        : { name: '', admissionFee: 0, monthlyFee: 0, status: 'active' };
+      return Y ? { name: '', code: '', level: 1, levelNumber: null, eligibility: '', prerequisiteId: null, fees: {}, curriculum: [], status: 'active' }
+        : { name: '', levelNumber: null, admissionFee: 0, monthlyFee: 0, status: 'active' };
     }
     function openForm(r, isCopy) {
       if (isHead) return;
@@ -565,10 +582,14 @@ export async function mount({ ctx, profile }) {
         dLvl.appendChild(mk('span', 'cv-k', 'Level'));
         dLvl.appendChild(mk('span', 'cv-v', LEVEL_NAME[lv] || ('Semester ' + lv)));
 
+        const dRank = mk('div', 'cv-kv');
+        dRank.appendChild(mk('span', 'cv-k', 'Level number'));
+        dRank.appendChild(mk('span', 'cv-v', hasValidLevelNumber(row) ? String(parseLevelNumber(row)) : 'Not set'));
+
         const dDur = mk('div', 'cv-kv');
         dDur.appendChild(mk('span', 'cv-k', 'Duration'));
         dDur.appendChild(mk('span', 'cv-v', dur + ' months'));
-        grid.append(dLvl, dDur);
+        grid.append(dLvl, dRank, dDur);
 
         const dReq = mk('div', 'cv-kv span-2');
         if (lv === 1) {
@@ -692,8 +713,12 @@ export async function mount({ ctx, profile }) {
         const tbTbody = mk('tbody');
 
         const trAdm = mk('tr');
-        trAdm.append(mk('td', 'cv-cell-label', 'Admission fee'), mk('td', 'cv-cell-val', rs(row.admissionFee)));
+        trAdm.append(mk('td', 'cv-cell-label', 'Level number'), mk('td', 'cv-cell-val', hasValidLevelNumber(row) ? String(parseLevelNumber(row)) : 'Not set'));
         tbTbody.appendChild(trAdm);
+
+        const trAdmFee = mk('tr');
+        trAdmFee.append(mk('td', 'cv-cell-label', 'Admission fee'), mk('td', 'cv-cell-val', rs(row.admissionFee)));
+        tbTbody.appendChild(trAdmFee);
 
         const trMo = mk('tr');
         trMo.append(mk('td', 'cv-cell-label', 'Monthly fee'), mk('td', 'cv-cell-val', rs(row.monthlyFee) + ' / month'));
@@ -761,6 +786,13 @@ export async function mount({ ctx, profile }) {
         stats.update(3, rs(avg('admissionFee')));
       }
       $('cs-count').textContent = listForStats.length + ' ' + (listForStats.length === 1 ? T.one : T.many);
+      const missingRank = coursesMissingLevelNumber(listForStats);
+      const warnBanner = $('cs-rank-warning');
+      const warnText = $('cs-rank-warning-text');
+      if (warnBanner && warnText) {
+        warnBanner.hidden = missingRank.length === 0;
+        warnText.textContent = formatMissingLevelNumberBanner(missingRank.length);
+      }
       const foot = $('cs-foot');
       if (foot) {
         foot.hidden = true;
@@ -769,7 +801,7 @@ export async function mount({ ctx, profile }) {
       if (!rows.length) {
         if (listForStats.length) {
           renderEmptyTableState(tbody, {
-            colSpan: Y ? 9 : 6,
+            colSpan: Y ? 10 : 7,
             title: 'No matching ' + T.many.toLowerCase(),
             desc: 'No ' + T.many.toLowerCase() + ' match your current search or filter criteria.',
             onClear: () => {
@@ -782,7 +814,7 @@ export async function mount({ ctx, profile }) {
         } else {
           const tr = mk('tr');
           const td = mk('td', 'lp-empty', isHead ? 'No active ' + T.many + ' available.' : 'No ' + T.many + ' yet. Click "' + T.add + '" to create one.');
-          td.colSpan = Y ? 9 : 6;
+          td.colSpan = Y ? 10 : 7;
           tr.appendChild(td);
           tbody.appendChild(tr);
         }
@@ -790,6 +822,12 @@ export async function mount({ ctx, profile }) {
       rows.forEach((r) => {
         const tr = mk('tr');
         const isOn = (r.status || 'active') === 'active';
+        const tdRank = mk('td', 'num');
+        if (hasValidLevelNumber(r)) {
+          tdRank.appendChild(mk('span', 'cs-rank-badge', String(parseLevelNumber(r))));
+        } else {
+          tdRank.appendChild(mk('span', 'cs-rank-missing', 'Not set'));
+        }
         if (Y) {
           const lv = lvlOf(r);
           const fe = r.fees || {};
@@ -817,9 +855,9 @@ export async function mount({ ctx, profile }) {
           const chain = chainOf(r);
           const tdTot = mk('td', 'num cs-total-cell', rs(packageTotal(r)));
           tdTot.appendChild(mk('small', '', chain.map((c) => c.code).join(' + ') + ' - ' + chain.length * INST_PER_SEM + ' inst.'));
-          tr.append(tdCode, tdName, tdLvl, tdDur, tdPre, tdFee, tdTot);
+          tr.append(tdCode, tdName, tdLvl, tdRank, tdDur, tdPre, tdFee, tdTot);
         } else {
-          tr.append(mk('td', 'cs-name', r.name || '-'), mk('td', 'num', rs(r.admissionFee)), mk('td', 'num', rs(r.monthlyFee) + ' / month'), mk('td', 'cs-meta', (r.curriculum || []).length + ' topics'));
+          tr.append(mk('td', 'cs-name', r.name || '-'), tdRank, mk('td', 'num', rs(r.admissionFee)), mk('td', 'num', rs(r.monthlyFee) + ' / month'), mk('td', 'cs-meta', (r.curriculum || []).length + ' topics'));
         }
         const tdS = mk('td');
         tdS.appendChild(mk('span', 'br-pill ' + (isOn ? 'on' : 'off'), isOn ? 'Active' : 'Inactive'));
@@ -942,12 +980,15 @@ export async function mount({ ctx, profile }) {
       const bad = Object.keys(err)[0];
       if (bad) {
         setState('Please fix the highlighted fields', 'error');
-        const focusMap = { code: 'cs-code', name: 'cs-name', fees: 'cs-f-installment', monthly: 'cs-monthly' };
+        const focusMap = { code: 'cs-code', name: 'cs-name', levelNumber: 'cs-level-number', fees: 'cs-f-installment', monthly: 'cs-monthly' };
         const el = $(focusMap[bad] || ''); if (el && el.focus) el.focus();
         return;
       }
       saving = true; saveBtn.disabled = true; cancelBtn.disabled = true; setState('Saving...', 'dirty');
-      const data = Object.assign({}, v, { updatedAt: serverTimestamp() });
+      const data = Object.assign({}, v, {
+        levelNumber: validateLevelNumberInput(v.levelNumber).value,
+        updatedAt: serverTimestamp()
+      });
       try {
         const wasEdit = !!editId;
         if (wasEdit) await updateDoc(doc(db, 'courses', editId), data);

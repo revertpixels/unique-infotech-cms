@@ -11,11 +11,12 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, writeBatch, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.206';
-import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.206';
-import { firstMonthlyMonth } from './school-receipt.js?v=1.8.206';
-import { fineFor } from './session-rules.js?v=1.8.206';
-import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.206';
+import { showToast } from '../components/toast.js?v=1.8.207';
+import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.207';
+import { firstMonthlyMonth } from './school-receipt.js?v=1.8.207';
+import { fineFor } from './session-rules.js?v=1.8.207';
+import { validateCourseUpgrade } from './course-rank.js?v=1.8.207';
+import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.207';
 
 const BILLS_COL = 'bills';
 const PAYMENTS_COL = 'payments';
@@ -23,6 +24,7 @@ const WAIVERS_COL = 'waivers';
 const BREAKS_COL = 'breaks';
 const ENROLMENTS_COL = 'enrolments';
 const STUDENTS_COL = 'students';
+const COURSES_COL = 'courses';
 export const DEFAULT_KIDS_LATE_FINE_PER_DAY = 1;
 export const DEFAULT_KIDS_DUE_DAY = 10;
 
@@ -109,6 +111,88 @@ export function formatBreakPeriod(fromYM, toYM) {
   const m2Short = new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', month: 'short' }).format(new Date(Date.UTC(y2, m2 - 1, 1)));
   if (y1 === y2) return `${m1Short}-${m2Short} ${y1}`;
   return `${m1Short} ${y1}-${m2Short} ${y2}`;
+}
+
+export function kidsPaymentPillClass(typeCode) {
+  const t = String(typeCode || '').toUpperCase().trim();
+  if (t === 'WA') return 'waived';
+  if (t === 'UPGRADE') return 'sky';
+  if (t === 'KIDS_MONTHLY') return 'paid';
+  if (t === 'AD') return 'neutral';
+  return 'sky';
+}
+
+export function formatKidsBillPillLabel(item = {}) {
+  const ym = String(item.month || '').slice(0, 7);
+  if (/^\d{4}-\d{2}$/.test(ym)) {
+    return `Monthly fee - ${formatShortMonthYear(ym)}`;
+  }
+  const ml = String(item.monthLabel || '').trim();
+  return ml ? `Monthly fee - ${ml}` : 'Monthly fee';
+}
+
+export function formatKidsPaymentForLabel({ type, month, months, allocations } = {}) {
+  const t = String(type || '').toUpperCase().trim();
+  const rawList = [];
+  if (Array.isArray(months)) rawList.push(...months);
+  if (Array.isArray(allocations)) {
+    for (const a of allocations) {
+      if (a && a.month) rawList.push(a.month);
+    }
+  }
+  if (month) rawList.push(month);
+  const validMonths = Array.from(new Set(
+    rawList.map((m) => String(m || '').slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m))
+  )).sort((a, b) => monthSeq(a) - monthSeq(b));
+
+  if (t === 'AD') {
+    return { label: 'Admission fee', tooltip: 'Admission fee', pillClass: 'neutral', monthsList: validMonths };
+  }
+  if (t === 'UPGRADE') {
+    return { label: 'Level upgrade', tooltip: 'Level upgrade', pillClass: 'sky', monthsList: validMonths };
+  }
+  if (t === 'WA') {
+    const fullList = validMonths.map(formatShortMonthYear).join(', ');
+    return {
+      label: 'Late fee waiver',
+      tooltip: fullList ? `Late fee waiver (${fullList})` : 'Late fee waiver',
+      pillClass: 'waived',
+      monthsList: validMonths
+    };
+  }
+  if (t === 'KIDS_MONTHLY') {
+    if (validMonths.length === 1) {
+      const mText = formatShortMonthYear(validMonths[0]);
+      return {
+        label: `Monthly fee - ${mText}`,
+        tooltip: `Monthly fee - ${mText}`,
+        pillClass: 'paid',
+        monthsList: validMonths
+      };
+    }
+    if (validMonths.length > 1) {
+      const fullList = validMonths.map(formatShortMonthYear).join(', ');
+      const isContinuous = validMonths.every((m, idx) => idx === 0 || monthSeq(m) === monthSeq(validMonths[idx - 1]) + 1);
+      if (isContinuous) {
+        const rangeText = formatBreakPeriod(validMonths[0], validMonths[validMonths.length - 1]);
+        return {
+          label: `Monthly fee - ${rangeText}`,
+          tooltip: fullList,
+          pillClass: 'paid',
+          monthsList: validMonths
+        };
+      }
+      return {
+        label: `Monthly fee - ${validMonths.length} months`,
+        tooltip: fullList,
+        pillClass: 'paid',
+        monthsList: validMonths
+      };
+    }
+    return { label: 'Monthly fee', tooltip: 'Monthly fee', pillClass: 'paid', monthsList: validMonths };
+  }
+  const fallback = t || 'Fee payment';
+  return { label: fallback, tooltip: fallback, pillClass: 'sky', monthsList: validMonths };
 }
 
 export function formatBreakStatusText(studentOrBreak, asOfDate) {
@@ -1499,6 +1583,7 @@ export async function extendKidsBreak({
 export async function upgradeKidsPackage({
   db: dbOverride,
   student,
+  currentCourse,
   newCourse,
   newBatch,
   billingStartMonth,
@@ -1523,11 +1608,36 @@ export async function upgradeKidsPackage({
   if (!newBatch || !newBatch.id) throw new Error('Select the destination batch.');
   if (!billingStartMonth || !/^\d{4}-\d{2}$/.test(billingStartMonth)) throw new Error('Select when the new monthly fee starts.');
 
+  // Save-time enforcement: read live student & courses documents so tampered/stale UI state cannot downgrade or skip rank.
+  const studentRef = doc(targetDb, STUDENTS_COL, student.id);
+  const targetCourseRef = doc(targetDb, COURSES_COL, newCourse.id);
+  const [liveStudentSnap, liveTargetCourseSnap] = await Promise.all([
+    getDoc(studentRef).catch(() => null),
+    getDoc(targetCourseRef).catch(() => null)
+  ]);
+  const liveStudent = (liveStudentSnap && liveStudentSnap.exists())
+    ? { id: liveStudentSnap.id, ...liveStudentSnap.data() }
+    : student;
+  const curCourseId = liveStudent.courseId || student.courseId || '';
+  const liveCurCourseSnap = curCourseId
+    ? await getDoc(doc(targetDb, COURSES_COL, curCourseId)).catch(() => null)
+    : null;
+  const authCurCourse = (liveCurCourseSnap && liveCurCourseSnap.exists())
+    ? { id: liveCurCourseSnap.id, ...liveCurCourseSnap.data() }
+    : (currentCourse || null);
+  const authNewCourse = (liveTargetCourseSnap && liveTargetCourseSnap.exists())
+    ? { id: liveTargetCourseSnap.id, ...liveTargetCourseSnap.data() }
+    : newCourse;
+
+  const preRankCheck = validateCourseUpgrade(authCurCourse, authNewCourse, { section: 'school' });
+  if (!preRankCheck.ok) throw new Error(preRankCheck.error);
+
+  const effNewCourse = authNewCourse;
   const today = asOfDate || paidDate || localToday();
   const currentMonth = today.slice(0, 7);
-  const newMonthly = rupees(newCourse.monthlyFee || 0);
-  const prevPaid = rupees(student.actualAmountReceived ?? student.admissionFee ?? 0);
-  const newConfiguredAdm = rupees(newCourse.admissionFee || 0);
+  const newMonthly = rupees(effNewCourse.monthlyFee || 0);
+  const prevPaid = rupees(liveStudent.actualAmountReceived ?? liveStudent.admissionFee ?? 0);
+  const newConfiguredAdm = rupees(effNewCourse.admissionFee || 0);
   const charge = rupees(diffCharge || 0);
   const cleanMode = charge > 0 ? (String(mode || 'cash').toLowerCase().trim() || 'cash') : '';
   const cleanTxn = (charge > 0 && cleanMode !== 'cash') ? String(txnId || '').trim() : '';
@@ -1716,7 +1826,18 @@ export async function upgradeKidsPackage({
   if (charge > 0) {
     await runTransaction(targetDb, async (tx) => {
       const centreCode = 'HO';
-      const rc = await readReceiptNo(tx, { org: 'school', type: 'UP', branchCode: centreCode, date: today });
+      const [txStuSnap, txTargetSnap, rc] = await Promise.all([
+        tx.get(studentRef),
+        tx.get(targetCourseRef),
+        readReceiptNo(tx, { org: 'school', type: 'UP', branchCode: centreCode, date: today })
+      ]);
+      const txStu = txStuSnap.exists() ? { id: txStuSnap.id, ...txStuSnap.data() } : liveStudent;
+      const txCurId = txStu.courseId || curCourseId;
+      const txCurSnap = txCurId ? await tx.get(doc(targetDb, COURSES_COL, txCurId)) : null;
+      const txCurCourse = (txCurSnap && txCurSnap.exists()) ? { id: txCurSnap.id, ...txCurSnap.data() } : authCurCourse;
+      const txTargetCourse = txTargetSnap.exists() ? { id: txTargetSnap.id, ...txTargetSnap.data() } : effNewCourse;
+      const txRankCheck = validateCourseUpgrade(txCurCourse, txTargetCourse, { section: 'school' });
+      if (!txRankCheck.ok) throw new Error(txRankCheck.error);
       const payRef = doc(collection(targetDb, PAYMENTS_COL));
       paymentId = payRef.id;
       receiptNo = rc.receiptNo;
@@ -1855,7 +1976,8 @@ export function buildKidsPaymentLedger({ students = [], admissionPayments = [], 
       courseId: s.courseId || '',
       courseName: s.courseLevelName || s.courseName || '',
       type: 'AD',
-      typeLabel: 'Kids admission',
+      typeLabel: formatKidsPaymentForLabel({ type: 'AD' }).label,
+      typeTooltip: 'Admission fee',
       mode: String(ap.mode || ap.paymentMethod || ((ap.paymentMode === 'full' || ap.paymentMode === 'difference') ? 'cash' : (ap.paymentMode || 'cash'))).toLowerCase(),
       txnId: ap.txnId || '',
       amount: amt,
@@ -1887,6 +2009,7 @@ export function buildKidsPaymentLedger({ students = [], admissionPayments = [], 
     const lfPaid = rupees(a.lateFeeCovered || 0);
     const feePart = a.feeCovered != null ? rupees(a.feeCovered) : Math.max(0, rupees(Number(a.amount || 0) - lfPaid));
     const totalAmt = a.amount != null ? rupees(a.amount) : rupees(feePart + lfPaid);
+    const singleMeta = formatKidsPaymentForLabel({ type: 'KIDS_MONTHLY', month: a.month || '' });
     entries.push({
       id: a.id,
       ctx: 'school',
@@ -1915,7 +2038,8 @@ export function buildKidsPaymentLedger({ students = [], admissionPayments = [], 
       courseId: s.courseId || '',
       courseName: s.courseLevelName || s.courseName || '',
       type: 'KIDS_MONTHLY',
-      typeLabel: `Kids monthly fee${a.month ? ' (' + a.month + ')' : ''}`,
+      typeLabel: singleMeta.label,
+      typeTooltip: singleMeta.tooltip,
       mode: (a.mode || 'cash').toLowerCase(),
       txnId: a.txnId || '',
       amount: feePart,
@@ -1953,6 +2077,11 @@ export function buildKidsPaymentLedger({ students = [], admissionPayments = [], 
     const batchPeriod = sortedMonths.length > 1
       ? `${fmtMonthLabel(sortedMonths[0])} – ${fmtMonthLabel(sortedMonths[sortedMonths.length - 1])} (${sortedMonths.length} mo)`
       : (sortedMonths.length === 1 ? fmtMonthLabel(sortedMonths[0]) : '');
+    const batchMeta = formatKidsPaymentForLabel({
+      type: isUpgrade ? 'UPGRADE' : 'KIDS_MONTHLY',
+      months: sortedMonths,
+      allocations: Array.isArray(p.allocations) ? p.allocations : []
+    });
     entries.push({
       id: p.id,
       ctx: 'school',
@@ -1981,7 +2110,8 @@ export function buildKidsPaymentLedger({ students = [], admissionPayments = [], 
       courseId: p.courseId || s.courseId || '',
       courseName: p.courseName || s.courseLevelName || s.courseName || '',
       type: isUpgrade ? 'UPGRADE' : 'KIDS_MONTHLY',
-      typeLabel: isUpgrade ? 'Upgrade difference' : (batchPeriod ? `Kids monthly fees (${batchPeriod})` : 'Kids monthly fee'),
+      typeLabel: batchMeta.label,
+      typeTooltip: batchMeta.tooltip,
       mode: String(p.mode || p.paymentMethod || 'cash').toLowerCase(),
       txnId: p.txnId || '',
       amount: feePart,
@@ -2035,7 +2165,8 @@ export function buildKidsPaymentLedger({ students = [], admissionPayments = [], 
       courseId: s.courseId || '',
       courseName: s.courseLevelName || s.courseName || '',
       type: 'WA',
-      typeLabel: 'Bill waiver',
+      typeLabel: formatKidsPaymentForLabel({ type: 'WA', month: w.month || '' }).label,
+      typeTooltip: formatKidsPaymentForLabel({ type: 'WA', month: w.month || '' }).tooltip,
       mode: 'waiver',
       txnId: '',
       amount: 0,

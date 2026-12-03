@@ -1598,6 +1598,30 @@ td.fr-action-td {
   #pend-table th.fr-act-th,
   #pend-table td.fr-action-td { width: 9%; text-align: right; }
 
+  /* Kids-only column widths (reclaims HO branch width so one-pill Payment For / Bill fit at 1280px+) */
+  #payh-table.fr-kids-table thead th:nth-child(1) { width: 11%; }
+  #payh-table.fr-kids-table thead th:nth-child(2) { width: 14%; }
+  #payh-table.fr-kids-table thead th:nth-child(3) { width: 14%; }
+  #payh-table.fr-kids-table thead th:nth-child(4) { width: 20%; }
+  #payh-table.fr-kids-table thead th:nth-child(5) { width: 8%; }
+  #payh-table.fr-kids-table thead th:nth-child(6) { width: 8%; }
+  #payh-table.fr-kids-table thead th:nth-child(7) { width: 9%; }
+  #payh-table.fr-kids-table thead th:nth-child(8) { width: 9%; }
+  #payh-table.fr-kids-table thead th:nth-child(9),
+  #payh-table.fr-kids-table th.fr-act-th,
+  #payh-table.fr-kids-table td.fr-action-td { width: 7%; text-align: right; }
+
+  #pend-table.fr-kids-table thead th:nth-child(1) { width: 19%; }
+  #pend-table.fr-kids-table thead th:nth-child(2) { width: 17%; }
+  #pend-table.fr-kids-table thead th:nth-child(3) { width: 18%; }
+  #pend-table.fr-kids-table thead th:nth-child(4) { width: 12%; }
+  #pend-table.fr-kids-table thead th:nth-child(5) { width: 8%; }
+  #pend-table.fr-kids-table thead th:nth-child(6) { width: 8%; }
+  #pend-table.fr-kids-table thead th:nth-child(7) { width: 9%; }
+  #pend-table.fr-kids-table thead th:nth-child(8),
+  #pend-table.fr-kids-table th.fr-act-th,
+  #pend-table.fr-kids-table td.fr-action-td { width: 9%; text-align: right; }
+
   #payh-table td.fr-col-cb,
   #pend-table td.fr-col-cb {
     white-space: normal;
@@ -1679,6 +1703,7 @@ td.fr-action-td {
     flex-shrink: 0;
   }
   #payh-table td:nth-child(4) .pill,
+  #pend-table.fr-kids-table td:nth-child(3) .pill,
   #payh-table td.fr-col-mode .la-mode {
     max-width: 100%;
     overflow: hidden;

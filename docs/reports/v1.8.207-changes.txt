@@ -1,0 +1,130 @@
+=== v1.8.207 Git Status ===
+M docs/02-PROGRESS-LOG.md
+ M public/css/pages/financial-reports.css
+ M public/index.html
+ M public/js/components/branch-batch-filter.js
+ M public/js/components/date-range-control.js
+ M public/js/components/pagination.js
+ M public/js/components/payment-details-modal.js
+ M public/js/components/payment-popup.js
+ M public/js/components/profile-modal.js
+ M public/js/components/sidebar.js
+ M public/js/components/topbar.js
+ M public/js/core/app.js
+ M public/js/core/data-transfer.js
+ M public/js/core/guard.js
+ M public/js/core/router.js
+ M public/js/core/sessions.js
+ M public/js/pages/admission-receipt.page.js
+ M public/js/pages/admissions.page.js
+ M public/js/pages/archives.page.js
+ M public/js/pages/authorised-users.js
+ M public/js/pages/batches.page.js
+ M public/js/pages/branch-heads.page.js
+ M public/js/pages/branches.page.js
+ M public/js/pages/courses.page.js
+ M public/js/pages/dashboard.page.js
+ M public/js/pages/login.page.js
+ M public/js/pages/org-details.page.js
+ M public/js/pages/pay-fees.page.js
+ M public/js/pages/payment-receipt.page.js
+ M public/js/pages/payments.page.js
+ M public/js/pages/pending.page.js
+ M public/js/pages/reports.page.js
+ M public/js/pages/school-admission-receipt.page.js
+ M public/js/pages/school-admissions.page.js
+ M public/js/pages/school-break.page.js
+ M public/js/pages/school-delete.page.js
+ M public/js/pages/school-end.page.js
+ M public/js/pages/school-fee-payment.page.js
+ M public/js/pages/school-fees.page.js
+ M public/js/pages/school-students.page.js
+ M public/js/pages/school-transfer.page.js
+ M public/js/pages/sessions.page.js
+ M public/js/pages/student-profile.page.js
+ M public/js/services/archive.service.js
+ M public/js/services/dashboard.service.js
+ M public/js/services/payment.service.js
+ M public/js/services/report.service.js
+ M public/js/services/user-directory.service.js
+ M public/js/utils/admission-receipt-pdf.js
+ M public/js/utils/admission-receipt.js
+ M public/js/utils/archive-viewer-builder.js
+ M public/js/utils/school-billing.js
+ M public/js/utils/school-break-modals.js
+ M public/js/utils/school-lifecycle.js
+ M public/js/utils/school-receipt-pdf.js
+ M public/js/utils/school-receipt.js
+ M public/js/utils/session-rules.js
+ M public/js/utils/student-media.js
+ M public/pages/batches.html
+ M public/pages/courses.html
+ M public/pages/login.html
+?? docs/reports/v1.8.207-changes.txt
+?? docs/reports/v1.8.207-report.md
+?? docs/reports/v1.8.207-screens/
+?? public/js/utils/course-rank.js
+
+=== v1.8.207 Diff Stat ===
+docs/02-PROGRESS-LOG.md                          |  33 +++++
+ public/css/pages/financial-reports.css           |  25 ++++
+ public/index.html                                |  36 +++---
+ public/js/components/branch-batch-filter.js      |   4 +-
+ public/js/components/date-range-control.js       |   2 +-
+ public/js/components/pagination.js               |   2 +-
+ public/js/components/payment-details-modal.js    |   8 +-
+ public/js/components/payment-popup.js            |  22 ++--
+ public/js/components/profile-modal.js            |  14 +-
+ public/js/components/sidebar.js                  |  10 +-
+ public/js/components/topbar.js                   |  12 +-
+ public/js/core/app.js                            |   2 +-
+ public/js/core/data-transfer.js                  |   6 +-
+ public/js/core/guard.js                          |  14 +-
+ public/js/core/router.js                         |   8 +-
+ public/js/core/sessions.js                       |   2 +-
+ public/js/pages/admission-receipt.page.js        |  10 +-
+ public/js/pages/admissions.page.js               |  55 ++++----
+ public/js/pages/archives.page.js                 |  16 +--
+ public/js/pages/authorised-users.js              |  20 +--
+ public/js/pages/batches.page.js                  |  26 ++--
+ public/js/pages/branch-heads.page.js             |  18 +--
+ public/js/pages/branches.page.js                 |   8 +-
+ public/js/pages/courses.page.js                  |  81 +++++++++---
+ public/js/pages/dashboard.page.js                |  30 ++---
+ public/js/pages/login.page.js                    |   6 +-
+ public/js/pages/org-details.page.js              |  14 +-
+ public/js/pages/pay-fees.page.js                 |  22 ++--
+ public/js/pages/payment-receipt.page.js          |  16 +--
+ public/js/pages/payments.page.js                 |  82 +++++++-----
+ public/js/pages/pending.page.js                  | 157 +++++++++++++++--------
+ public/js/pages/reports.page.js                  |  20 +--
+ public/js/pages/school-admission-receipt.page.js |  12 +-
+ public/js/pages/school-admissions.page.js        |  50 ++++----
+ public/js/pages/school-break.page.js             |  16 +--
+ public/js/pages/school-delete.page.js            |   6 +-
+ public/js/pages/school-end.page.js               |   8 +-
+ public/js/pages/school-fee-payment.page.js       |  10 +-
+ public/js/pages/school-fees.page.js              |  22 ++--
+ public/js/pages/school-students.page.js          |  24 ++--
+ public/js/pages/school-transfer.page.js          |  10 +-
+ public/js/pages/sessions.page.js                 |   8 +-
+ public/js/pages/student-profile.page.js          |  73 ++++++-----
+ public/js/services/archive.service.js            |  18 +--
+ public/js/services/dashboard.service.js          |   6 +-
+ public/js/services/payment.service.js            |  10 +-
+ public/js/services/report.service.js             |  21 +--
+ public/js/services/user-directory.service.js     |   2 +-
+ public/js/utils/admission-receipt-pdf.js         |   2 +-
+ public/js/utils/admission-receipt.js             |   6 +-
+ public/js/utils/archive-viewer-builder.js        |   4 +-
+ public/js/utils/school-billing.js                | 157 +++++++++++++++++++++--
+ public/js/utils/school-break-modals.js           |  96 +++++++++-----
+ public/js/utils/school-lifecycle.js              |   6 +-
+ public/js/utils/school-receipt-pdf.js            |   2 +-
+ public/js/utils/school-receipt.js                |   4 +-
+ public/js/utils/session-rules.js                 |   2 +-
+ public/js/utils/student-media.js                 |   2 +-
+ public/pages/batches.html                        |   2 +-
+ public/pages/courses.html                        |  17 +++
+ public/pages/login.html                          |   2 +-
+ 61 files changed, 870 insertions(+), 509 deletions(-)

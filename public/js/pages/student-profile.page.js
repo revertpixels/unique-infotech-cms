@@ -11,21 +11,21 @@ import {
   serverTimestamp,
   runTransaction
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.206';
-import { openPopup } from '../components/modal.js?v=1.8.206';
-import { createSelect } from '../components/ui-select.js?v=1.8.206';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.206';
-import { openMenu } from '../components/ui-menu.js?v=1.8.206';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.206';
-import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.206';
-import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.206';
-import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.206';
-import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.206';
-import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.206';
-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.206';
-import { todayISO } from '../utils/session-rules.js?v=1.8.206';
-import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.206';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.206';
+import { showToast } from '../components/toast.js?v=1.8.207';
+import { openPopup } from '../components/modal.js?v=1.8.207';
+import { createSelect } from '../components/ui-select.js?v=1.8.207';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.207';
+import { openMenu } from '../components/ui-menu.js?v=1.8.207';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.207';
+import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.207';
+import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.207';
+import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.207';
+import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.207';
+import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.207';
+import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.207';
+import { todayISO } from '../utils/session-rules.js?v=1.8.207';
+import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.207';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.207';
 import {
   fetchStudentPayments,
   recordPaymentTx,
@@ -39,8 +39,8 @@ import {
   getExamFeeEligibility,
   hasExamPaymentRecord,
   isExamFeePaid
-} from '../services/payment.service.js?v=1.8.206';
-import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.206';
+} from '../services/payment.service.js?v=1.8.207';
+import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.207';
 import {
   isBreakOverdueReturn,
   formatBreakStatusText,
@@ -50,14 +50,16 @@ import {
   computeLateFee,
   dueDateForMonth,
   formatKidsLateFineRuleText,
-  syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.206';
+  syncOpenKidsBills,
+  formatKidsPaymentForLabel,
+  kidsPaymentPillClass
+} from '../utils/school-billing.js?v=1.8.207';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.206';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.206';
+} from '../utils/school-break-modals.js?v=1.8.207';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.207';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -68,7 +70,7 @@ import {
   patchYouthStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.206';
+} from '../services/report.service.js?v=1.8.207';
 
 const COL = 'students';
 const QUALIFICATIONS = ['VIII Pass', 'Secondary (X) Pass', 'Higher Secondary (XII) Pass', 'ITI', 'Diploma', 'Undergraduate (Graduate)', 'Postgraduate', 'Other'];
@@ -159,6 +161,8 @@ function hydrateKidsCachesFromMemory(student) {
         studentId: e.studentId,
         billId: e.billId || '',
         month: e.month || '',
+        ...(Array.isArray(e.months) ? { months: e.months.slice() } : {}),
+        ...(Array.isArray(e.allocations) ? { allocations: e.allocations.slice() } : {}),
         receiptNo: e.receiptNo || '',
         date: e.date || '',
         receivedDate: e.date || '',
@@ -3618,12 +3622,14 @@ function renderKidsTransactionsLedger() {
 
   if ((admDoc && admAmt > 0) || (admAmt > 0 && s.receiptNo && s.paymentMode !== 'none')) {
     const modeRaw = (admDoc && (admDoc.mode || admDoc.paymentMethod)) || s.mode || s.paymentMethod || 'cash';
+    const adMeta = formatKidsPaymentForLabel({ type: 'AD' });
     txns.push({
       id: admDoc?.id || 'payment',
       date: (admDoc && (admDoc.date || admDoc.paymentDate || admDoc.admissionDate)) || s.paymentDate || s.admissionDate || '',
       receiptNo: (admDoc && admDoc.receiptNo) || s.receiptNo || '—',
       type: 'AD',
-      typeLabel: (s.paymentMode === 'difference') ? 'Upgrade difference' : 'Admission fee',
+      typeLabel: adMeta.label,
+      typeTooltip: adMeta.tooltip,
       amount: admAmt,
       lateFeeAmount: 0,
       mode: String(modeRaw || 'cash').toLowerCase(),
@@ -3653,12 +3659,14 @@ function renderKidsTransactionsLedger() {
     const lf = Number(a.lateFeeCovered || 0);
     const totalAmt = Number(a.amount ?? a.actualAmountReceived ?? a.receivedTotal ?? 0);
     const feePart = a.feeCovered != null ? Number(a.feeCovered) : Math.max(0, totalAmt - lf);
+    const mMeta = formatKidsPaymentForLabel({ type: 'KIDS_MONTHLY', month: a.month || '', months: a.months, allocations: a.allocations });
     txns.push({
       id: a.id,
       date: a.receivedDate || a.date || '',
       receiptNo: a.receiptNo || '—',
       type: 'KIDS_MONTHLY',
-      typeLabel: a.month ? `Monthly Fee (${formatShortMonthYear(a.month)})` : 'Monthly Fee',
+      typeLabel: mMeta.label,
+      typeTooltip: mMeta.tooltip,
       amount: feePart,
       lateFeeAmount: lf,
       mode: String(a.mode || a.paymentMode || 'cash').toLowerCase(),
@@ -3676,12 +3684,15 @@ function renderKidsTransactionsLedger() {
     if (pType !== 'UPGRADE' && allocKeys.has(`${p.studentId || ''}|${p.receivedDate || p.date || ''}`)) return;
     const amt = Number(p.totalAmount ?? p.amount ?? 0);
     if (amt <= 0) return;
+    const sType = pType === 'UPGRADE' ? 'UPGRADE' : 'KIDS_MONTHLY';
+    const sMeta = formatKidsPaymentForLabel({ type: sType, month: p.month, months: p.months, allocations: p.allocations });
     txns.push({
       id: p.id,
       date: p.receivedDate || p.date || '',
       receiptNo: p.receiptNo || '—',
-      type: pType === 'UPGRADE' ? 'UPGRADE' : 'KIDS_MONTHLY',
-      typeLabel: pType === 'UPGRADE' ? 'Level upgrade' : 'Monthly Fee',
+      type: sType,
+      typeLabel: sMeta.label,
+      typeTooltip: sMeta.tooltip,
       amount: amt,
       lateFeeAmount: 0,
       mode: String(p.mode || p.paymentMode || 'cash').toLowerCase(),
@@ -3695,12 +3706,14 @@ function renderKidsTransactionsLedger() {
   });
 
   (kidsWaiversCache || []).forEach((w) => {
+    const wMeta = formatKidsPaymentForLabel({ type: 'WA', month: w.month || '' });
     txns.push({
       id: w.id,
       date: w.waivedAt || '',
       receiptNo: w.receiptNo || 'WAIVER',
       type: 'WA',
-      typeLabel: w.month ? `Late Fine Waiver (${formatShortMonthYear(w.month)})` : 'Fee Waiver',
+      typeLabel: wMeta.label,
+      typeTooltip: wMeta.tooltip,
       amount: Number(w.amount || 0),
       lateFeeAmount: 0,
       mode: 'waiver',
@@ -3730,8 +3743,10 @@ function renderKidsTransactionsLedger() {
     const rcptTd = mk('td', 'font-semibold font-mono', t.receiptNo || '—');
 
     const typeTd = mk('td');
-    const pillCls = t.waived ? 'neutral' : (t.type === 'AD' || t.type === 'UPGRADE' ? 'sky' : 'up');
-    typeTd.appendChild(mk('span', 'pill ' + pillCls, t.waived ? `${t.typeLabel} [Waived]` : t.typeLabel));
+    const pillCls = kidsPaymentPillClass(t.type);
+    const tPill = mk('span', 'pill ' + pillCls, t.typeLabel);
+    if (t.typeTooltip) tPill.title = t.typeTooltip;
+    typeTd.appendChild(tPill);
 
     const amountText = t.waived
       ? `${formatINR(t.amount || 0)} [Waived]`

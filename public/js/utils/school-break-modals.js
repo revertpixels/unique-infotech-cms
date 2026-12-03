@@ -5,17 +5,18 @@
 // - Upgrade / Change Package modal (uses shared billing-start selector)
 
 import { db } from '../config/firebase-config.js';
-import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.206';
-import { openPopup } from '../components/modal.js?v=1.8.206';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.206';
-import { createSelect } from '../components/ui-select.js?v=1.8.206';
-import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.206';
-import { formatINR } from '../utils/formatter.js?v=1.8.206';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.206';
-import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.206';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.206';
-import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.206';
+import { collection, doc, getDoc, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import { showToast } from '../components/toast.js?v=1.8.207';
+import { openPopup } from '../components/modal.js?v=1.8.207';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.207';
+import { createSelect } from '../components/ui-select.js?v=1.8.207';
+import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.207';
+import { formatINR } from '../utils/formatter.js?v=1.8.207';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.207';
+import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.207';
+import { getUpgradeTargetCourses, validateCourseUpgrade } from './course-rank.js?v=1.8.207';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.207';
+import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.207';
 import {
   addMonthsYM,
   ymRange,
@@ -30,7 +31,7 @@ import {
   extendKidsBreak,
   upgradeKidsPackage,
   isBreakOverdueReturn
-} from './school-billing.js?v=1.8.206';
+} from './school-billing.js?v=1.8.207';
 
 function mk(tag, cls, text) {
   const e = document.createElement(tag);
@@ -744,16 +745,30 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
   const c = popup.container;
 
   // Load metadata if omitted
-  let useLevels = levels.filter((l) => (l.ctx === 'school') && isCourseActive(l));
+  let allSchoolLevels = levels.filter((l) => (l.ctx === 'school'));
   let useBatches = batches.filter((b) => (b.ctx === 'school') && (b.status || 'active') === 'active');
-  if (!useLevels.length || !useBatches.length) {
+  if (!allSchoolLevels.length || !useBatches.length) {
     const [cSnap, bSnap] = await Promise.all([
-      getDocs(query(collection(db, 'courses'), where('ctx', '==', 'school'))),
-      getDocs(query(collection(db, 'batches'), where('ctx', '==', 'school')))
+      !allSchoolLevels.length ? getDocs(query(collection(db, 'courses'), where('ctx', '==', 'school'))) : Promise.resolve(null),
+      !useBatches.length ? getDocs(query(collection(db, 'batches'), where('ctx', '==', 'school'))) : Promise.resolve(null)
     ]);
-    useLevels = cSnap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((l) => isCourseActive(l));
-    useBatches = bSnap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((b) => (b.status || 'active') === 'active');
+    if (cSnap) allSchoolLevels = cSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (bSnap) useBatches = bSnap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((b) => (b.status || 'active') === 'active');
   }
+  const useLevels = allSchoolLevels.filter((l) => isCourseActive(l));
+  let currentCourse = allSchoolLevels.find((l) => l.id === student.courseId) || null;
+  if (!currentCourse && student.courseId) {
+    try {
+      const curSnap = await getDoc(doc(db, 'courses', student.courseId));
+      if (curSnap.exists()) currentCourse = { id: curSnap.id, ...curSnap.data() };
+    } catch (_) { }
+  }
+
+  const upgradePlan = getUpgradeTargetCourses({
+    currentCourse,
+    courses: useLevels,
+    section: 'school'
+  });
 
   const prevPaid = Number(student.actualAmountReceived ?? student.admissionFee ?? 0);
   const curBadge = mk('div', 'pk-current-badge');
@@ -762,18 +777,28 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
   badgeRow.appendChild(curBadge);
   c.appendChild(badgeRow);
 
+  if (!upgradePlan.allowed) {
+    const warnEl = mk('div', 'pk-alert warning');
+    warnEl.innerHTML = '<i data-lucide="alert-triangle"></i><span></span>';
+    warnEl.querySelector('span').textContent = upgradePlan.reason;
+    c.appendChild(warnEl);
+  }
+
   const lvlHost = mk('div');
   const batHost = mk('div');
-  const lvlOpts = [{ value: '', label: 'Select new level / package', icon: 'book-open' }].concat(
-    useLevels.map((l) => ({
-      value: l.id,
-      label: `${formatCourseOption(l, l.id)} (${formatINR(Number(l.monthlyFee || 0))}/mo)`,
-      icon: 'book-open'
-    }))
-  );
+  const eligibleLevels = upgradePlan.allowed ? upgradePlan.options : [];
+  const lvlOpts = upgradePlan.allowed
+    ? [{ value: '', label: 'Select new level / package', icon: 'book-open' }].concat(
+        eligibleLevels.map((l) => ({
+          value: l.id,
+          label: `${formatCourseOption(l, l.id)} (${formatINR(Number(l.monthlyFee || 0))}/mo)`,
+          icon: 'book-open'
+        }))
+      )
+    : [{ value: '', label: upgradePlan.reason, icon: 'alert-circle' }];
 
-  let selectedLevelId = draft?.levelId || '';
-  let selectedBatchId = draft?.batchId || '';
+  let selectedLevelId = (draft?.levelId && eligibleLevels.some((l) => l.id === draft.levelId)) ? draft.levelId : '';
+  let selectedBatchId = selectedLevelId ? (draft?.batchId || '') : '';
   let paymentMode = draft?.paymentMode || 'difference';
 
   function buildBatchOptionsForLevel(levelId) {
@@ -796,6 +821,7 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
     options: initialBatchOpts,
     value: selectedBatchId,
     ariaLabel: 'New batch',
+    disabled: !upgradePlan.allowed,
     onChange: (v) => { selectedBatchId = v; check(); }
   });
 
@@ -803,9 +829,10 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
     options: lvlOpts,
     value: selectedLevelId,
     ariaLabel: 'New level',
+    disabled: !upgradePlan.allowed,
     onChange: (v) => {
       selectedLevelId = v;
-      const cr = useLevels.find((l) => l.id === v) || null;
+      const cr = eligibleLevels.find((l) => l.id === v) || null;
       const bOpts = buildBatchOptionsForLevel(v);
       batchSel.setOptions(bOpts);
       if (cr && student.batchId && bOpts.some((o) => o.value === student.batchId)) {
@@ -879,7 +906,7 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
 
   function check() {
     const st = billingSelector.getState();
-    okBtn.disabled = saving || !selectedLevelId || !selectedBatchId || !st.value;
+    okBtn.disabled = saving || !upgradePlan.allowed || !selectedLevelId || !selectedBatchId || !st.value;
   }
 
   syncBillingAndFee(draft?.billingStartMonth);
@@ -887,9 +914,14 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
   if (typeof lucide !== 'undefined') lucide.createIcons();
 
   okBtn.addEventListener('click', async () => {
-    const cr = useLevels.find((l) => l.id === selectedLevelId);
+    const cr = eligibleLevels.find((l) => l.id === selectedLevelId);
     const br = useBatches.find((b) => b.id === selectedBatchId);
     if (!cr || !br) return;
+    const rankCheck = validateCourseUpgrade(currentCourse, cr, { section: 'school' });
+    if (!rankCheck.ok) {
+      showToast({ type: 'error', message: rankCheck.error });
+      return;
+    }
     const st = billingSelector.getState();
     const chg = calcCharge();
     const who = (profile && profile.email) || 'admin';
@@ -942,7 +974,7 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
           if (onSuccess) await onSuccess();
         },
         onCancel: () => {
-          openKidsUpgradePackageModal({ student, levels: useLevels, batches: useBatches, profile, onSuccess, draft: savedDraft });
+          openKidsUpgradePackageModal({ student, levels: allSchoolLevels, batches: useBatches, profile, onSuccess, draft: savedDraft });
         }
       });
       return;

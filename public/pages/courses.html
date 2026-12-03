@@ -45,6 +45,13 @@
   .cs-topics li button svg.lucide { width:14px; height:14px; }
   .cs-topics-empty { font-size:13px; color:var(--text-mute); margin-top:10px; }
   .cs-lock-banner { grid-column:1 / -1; font-size:13px; font-weight:600; color:#92400E; background:#FFFBEB; border:1px solid #FDE68A; border-radius:10px; padding:10px 12px; }
+  .cs-warn-banner { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; color:#92400E; background:#FFFBEB; border:1px solid #FDE68A; border-radius:10px; padding:11px 14px; margin-bottom:14px; }
+  .cs-warn-banner[hidden] { display:none !important; }
+  .cs-warn-banner svg.lucide { width:18px; height:18px; flex-shrink:0; color:#D97706; }
+  .cs-rank-input-wrap { max-width:220px; }
+  .cs-help-text { font-size:12px; color:var(--text-mute); margin-top:4px; line-height:1.4; }
+  .cs-rank-badge { display:inline-flex; align-items:center; justify-content:center; min-width:28px; height:24px; padding:0 8px; border-radius:999px; font-size:12px; font-weight:700; color:#3730A3; background:#EEF0FB; font-variant-numeric:tabular-nums; }
+  .cs-rank-missing { display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:600; color:#92400E; background:#FFFBEB; border:1px solid #FDE68A; white-space:nowrap; }
   .ui-input-wrap.is-locked { background:#F8FAFC; }
   .ui-input-wrap.is-locked input { color:var(--text-mute); cursor:not-allowed; }
   .cs-sum { grid-column:1 / -1; display:flex; justify-content:space-between; align-items:center; border:1px solid #BBF7D0; border-radius:12px; padding:14px 16px; background:#F0FDF4; font-weight:800; font-size:16px; color:#166534; }
@@ -64,6 +71,10 @@
 
   <div id="cs-stats"></div>
   <div id="cs-toolbar"></div>
+  <div id="cs-rank-warning" class="cs-warn-banner" role="alert" hidden>
+    <i data-lucide="alert-triangle"></i>
+    <span id="cs-rank-warning-text"></span>
+  </div>
 
   <form id="cs-form" novalidate hidden>
     <div class="set-card">
@@ -93,6 +104,12 @@
           <div class="ui-label-row"><label for="cs-name" id="cs-name-label">Course full name <em>*</em></label></div>
           <div class="ui-input-wrap"><i data-lucide="book-open"></i><input id="cs-name" class="ui-input" type="text" maxlength="90" autocomplete="off" placeholder="e.g. Certificate in Information Technology Application"></div>
           <div class="ui-err" id="cs-name-err"></div>
+        </div>
+        <div class="ui-field span-2">
+          <div class="ui-label-row"><label for="cs-level-number">Level number <em>*</em></label></div>
+          <div class="ui-input-wrap cs-rank-input-wrap"><i data-lucide="arrow-up-down"></i><input id="cs-level-number" class="ui-input" type="number" min="1" step="1" inputmode="numeric" autocomplete="off" placeholder="e.g. 1"></div>
+          <div class="cs-help-text" id="cs-level-number-help">Higher number = higher course. Upgrades can only go to a higher number.</div>
+          <div class="ui-err" id="cs-levelNumber-err"></div>
         </div>
 
         <div class="ui-field span-2" data-only="youth" id="cs-elig-text-wrap">

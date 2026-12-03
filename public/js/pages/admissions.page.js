@@ -15,32 +15,32 @@ import {
   arrayUnion,
   addDoc
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.207';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.207';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.207';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.207';
-import { createSelect } from '../components/ui-select.js?v=1.8.207';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.207';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.207';
-import { openMenu } from '../components/ui-menu.js?v=1.8.207';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.207';
-import { openPopup } from '../components/modal.js?v=1.8.207';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.207';
-import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.207';
+import { showToast } from '../components/toast.js?v=1.8.208';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.208';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.208';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.208';
+import { createSelect } from '../components/ui-select.js?v=1.8.208';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.208';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.208';
+import { openMenu } from '../components/ui-menu.js?v=1.8.208';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.208';
+import { openPopup } from '../components/modal.js?v=1.8.208';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.208';
+import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.208';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.207';
-import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.207';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.207';
-import { formatCourseOption, formatCourseCell, formatBranchOption, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.207';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.207';
-import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.207';
-import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.207';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.207';
-import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.207';
+} from '../utils/dom-scroll.js?v=1.8.208';
+import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.208';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.208';
+import { formatCourseOption, formatCourseCell, formatBranchOption, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.208';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.208';
+import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.208';
+import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.208';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.208';
+import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.208';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -51,11 +51,11 @@ import {
   scheduleDelayedSkeleton,
   loadStudentPhotos,
   getCachedStudentPhoto
-} from '../services/report.service.js?v=1.8.207';
-import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.207';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.207';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.207';
-import { APP_CACHE } from '../core/app.js?v=1.8.207';
+} from '../services/report.service.js?v=1.8.208';
+import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.208';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.208';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.208';
+import { APP_CACHE } from '../core/app.js?v=1.8.208';
 
 const COL = 'students';
 
@@ -2254,9 +2254,6 @@ export async function mount({ container, profile, ctx }) {
 
     try {
       const saveResult = await runTransaction(db, async (tx) => {
-        if (editRow && editRow.courseId && v.courseId && editRow.courseId !== v.courseId) {
-          throw new Error('Existing course cannot be rewritten through student editing.');
-        }
         studentId = (editRow && editRow.studentId ? editRow.studentId : '');
         receiptNo = (editRow && editRow.receiptNo ? editRow.receiptNo : '');
         previousStudentIds = (editRow && editRow.previousStudentIds) || [];

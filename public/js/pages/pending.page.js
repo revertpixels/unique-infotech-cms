@@ -1,26 +1,26 @@
 // pending.page.js — Shared Overdue Payments view for Youth Centre (#/pending) & Unique Kids (#/school-pending).
 // Matches payments.page.js layout (no inner scroll, shared 10-row pagination bar, short codes, icon actions, details popup).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.207';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.207';
-import { openPopup } from '../components/modal.js?v=1.8.207';
-import { showToast } from '../components/toast.js?v=1.8.207';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.207';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.207';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.207';
+import { createSelect } from '../components/ui-select.js?v=1.8.208';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.208';
+import { openPopup } from '../components/modal.js?v=1.8.208';
+import { showToast } from '../components/toast.js?v=1.8.208';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.208';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.208';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.208';
 import {
   formatCourseOption,
   formatCourseCell,
   formatBranchOption,
   formatBranchCell,
   formatBatchOption
-} from '../utils/entity-labels.js?v=1.8.207';
+} from '../utils/entity-labels.js?v=1.8.208';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.207';
+} from '../core/sessions.js?v=1.8.208';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -51,9 +51,9 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.207';
-import { initials } from '../utils/formatter.js?v=1.8.207';
-import { formatKidsLateFineRuleText, formatKidsBillPillLabel } from '../utils/school-billing.js?v=1.8.207';
+} from '../services/report.service.js?v=1.8.208';
+import { initials } from '../utils/formatter.js?v=1.8.208';
+import { formatKidsLateFineRuleText, formatKidsBillPillLabel } from '../utils/school-billing.js?v=1.8.208';
 
 let state = null;
 let sessionListener = null;

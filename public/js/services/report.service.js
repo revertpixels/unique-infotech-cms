@@ -27,26 +27,26 @@ import {
   fetchStudentPayments,
   calculateStudentFinancials,
   isStudentEligibleForDues
-} from './payment.service.js?v=1.8.207';
+} from './payment.service.js?v=1.8.208';
 import {
   evaluateKidsPendingBills,
   buildKidsPaymentLedger,
   syncOpenKidsBills,
   isKidsStudentEligible,
   buildApprovedBreakMonthsMap
-} from '../utils/school-billing.js?v=1.8.207';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.207';
+} from '../utils/school-billing.js?v=1.8.208';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.208';
 import {
   todayISO,
   fmtDate,
   getOrgTimezone
-} from '../utils/session-rules.js?v=1.8.207';
-import { formatINR } from '../utils/formatter.js?v=1.8.207';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.207';
-import { formatNameWithCode } from '../utils/entity-labels.js?v=1.8.207';
-import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.207';
-import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.207';
-import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.207';
+} from '../utils/session-rules.js?v=1.8.208';
+import { formatINR } from '../utils/formatter.js?v=1.8.208';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.208';
+import { formatNameWithCode } from '../utils/entity-labels.js?v=1.8.208';
+import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.208';
+import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.208';
+import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.208';
 
 const CACHE_KEY = 'financialReports';
 export const CACHE_STALE_MS = 30000;
@@ -3446,7 +3446,7 @@ function enrichLedgerEntry(entry, meta, student = {}) {
       entry.phone,
       entry.txnId,
       entry.typeLabel,
-      entry.typeTooltip,
+      ctxVal === 'school' ? entry.typeTooltip : '',
       entry.remarks,
       entry.waiverReason,
       email,

@@ -6,17 +6,17 @@
 
 import { db } from '../config/firebase-config.js';
 import { collection, doc, getDoc, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.207';
-import { openPopup } from '../components/modal.js?v=1.8.207';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.207';
-import { createSelect } from '../components/ui-select.js?v=1.8.207';
-import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.207';
-import { formatINR } from '../utils/formatter.js?v=1.8.207';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.207';
-import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.207';
-import { getUpgradeTargetCourses, validateCourseUpgrade } from './course-rank.js?v=1.8.207';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.207';
-import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.207';
+import { showToast } from '../components/toast.js?v=1.8.208';
+import { openPopup } from '../components/modal.js?v=1.8.208';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.208';
+import { createSelect } from '../components/ui-select.js?v=1.8.208';
+import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.208';
+import { formatINR } from '../utils/formatter.js?v=1.8.208';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.208';
+import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.208';
+import { getUpgradeTargetCourses, validateCourseUpgrade } from './course-rank.js?v=1.8.208';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.208';
+import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.208';
 import {
   addMonthsYM,
   ymRange,
@@ -31,7 +31,7 @@ import {
   extendKidsBreak,
   upgradeKidsPackage,
   isBreakOverdueReturn
-} from './school-billing.js?v=1.8.207';
+} from './school-billing.js?v=1.8.208';
 
 function mk(tag, cls, text) {
   const e = document.createElement(tag);
@@ -766,8 +766,7 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
 
   const upgradePlan = getUpgradeTargetCourses({
     currentCourse,
-    courses: useLevels,
-    section: 'school'
+    courses: useLevels
   });
 
   const prevPaid = Number(student.actualAmountReceived ?? student.admissionFee ?? 0);
@@ -917,7 +916,7 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
     const cr = eligibleLevels.find((l) => l.id === selectedLevelId);
     const br = useBatches.find((b) => b.id === selectedBatchId);
     if (!cr || !br) return;
-    const rankCheck = validateCourseUpgrade(currentCourse, cr, { section: 'school' });
+    const rankCheck = validateCourseUpgrade(currentCourse, cr);
     if (!rankCheck.ok) {
       showToast({ type: 'error', message: rankCheck.error });
       return;

@@ -11,12 +11,12 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, writeBatch, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.207';
-import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.207';
-import { firstMonthlyMonth } from './school-receipt.js?v=1.8.207';
-import { fineFor } from './session-rules.js?v=1.8.207';
-import { validateCourseUpgrade } from './course-rank.js?v=1.8.207';
-import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.207';
+import { showToast } from '../components/toast.js?v=1.8.208';
+import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.208';
+import { firstMonthlyMonth } from './school-receipt.js?v=1.8.208';
+import { fineFor } from './session-rules.js?v=1.8.208';
+import { validateCourseUpgrade } from './course-rank.js?v=1.8.208';
+import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.208';
 
 const BILLS_COL = 'bills';
 const PAYMENTS_COL = 'payments';
@@ -1629,7 +1629,7 @@ export async function upgradeKidsPackage({
     ? { id: liveTargetCourseSnap.id, ...liveTargetCourseSnap.data() }
     : newCourse;
 
-  const preRankCheck = validateCourseUpgrade(authCurCourse, authNewCourse, { section: 'school' });
+  const preRankCheck = validateCourseUpgrade(authCurCourse, authNewCourse);
   if (!preRankCheck.ok) throw new Error(preRankCheck.error);
 
   const effNewCourse = authNewCourse;
@@ -1836,7 +1836,7 @@ export async function upgradeKidsPackage({
       const txCurSnap = txCurId ? await tx.get(doc(targetDb, COURSES_COL, txCurId)) : null;
       const txCurCourse = (txCurSnap && txCurSnap.exists()) ? { id: txCurSnap.id, ...txCurSnap.data() } : authCurCourse;
       const txTargetCourse = txTargetSnap.exists() ? { id: txTargetSnap.id, ...txTargetSnap.data() } : effNewCourse;
-      const txRankCheck = validateCourseUpgrade(txCurCourse, txTargetCourse, { section: 'school' });
+      const txRankCheck = validateCourseUpgrade(txCurCourse, txTargetCourse);
       if (!txRankCheck.ok) throw new Error(txRankCheck.error);
       const payRef = doc(collection(targetDb, PAYMENTS_COL));
       paymentId = payRef.id;

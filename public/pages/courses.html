@@ -71,7 +71,7 @@
 
   <div id="cs-stats"></div>
   <div id="cs-toolbar"></div>
-  <div id="cs-rank-warning" class="cs-warn-banner" role="alert" hidden>
+  <div id="cs-rank-warning" class="cs-warn-banner" data-only="school" role="alert" hidden>
     <i data-lucide="alert-triangle"></i>
     <span id="cs-rank-warning-text"></span>
   </div>
@@ -105,10 +105,10 @@
           <div class="ui-input-wrap"><i data-lucide="book-open"></i><input id="cs-name" class="ui-input" type="text" maxlength="90" autocomplete="off" placeholder="e.g. Certificate in Information Technology Application"></div>
           <div class="ui-err" id="cs-name-err"></div>
         </div>
-        <div class="ui-field span-2">
+        <div class="ui-field span-2" data-only="school">
           <div class="ui-label-row"><label for="cs-level-number">Level number <em>*</em></label></div>
           <div class="ui-input-wrap cs-rank-input-wrap"><i data-lucide="arrow-up-down"></i><input id="cs-level-number" class="ui-input" type="number" min="1" step="1" inputmode="numeric" autocomplete="off" placeholder="e.g. 1"></div>
-          <div class="cs-help-text" id="cs-level-number-help">Higher number = higher course. Upgrades can only go to a higher number.</div>
+          <div class="cs-help-text" id="cs-level-number-help">Each level must have a different number. Higher number = higher level. Upgrades can only go to a higher number.</div>
           <div class="ui-err" id="cs-levelNumber-err"></div>
         </div>
 

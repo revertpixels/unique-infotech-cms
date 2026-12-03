@@ -1,27 +1,29 @@
 import { db } from '../config/firebase-config.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.207';
-import { collection, getDocs, query, where, doc, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.208';
+import { collection, getDocs, query, where, doc, addDoc, updateDoc, deleteDoc, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { createSelect } from '../components/ui-select.js';
 import { openMenu } from '../components/ui-menu.js';
 import { confirmDialog } from '../components/ui-confirm.js';
 import { showToast } from '../components/toast.js';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.207';
-import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.207';
-import { isCourseActive } from '../utils/session-rules.js?v=1.8.207';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.208';
+import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.208';
+import { isCourseActive } from '../utils/session-rules.js?v=1.8.208';
 import {
   parseLevelNumber,
   hasValidLevelNumber,
-  validateLevelNumberInput,
+  validateKidsLevelNumberUnique,
   coursesMissingLevelNumber,
-  formatMissingLevelNumberBanner
-} from '../utils/course-rank.js?v=1.8.207';
+  formatMissingLevelNumberBanner,
+  saveKidsLevelTx,
+  deleteKidsLevelTx
+} from '../utils/course-rank.js?v=1.8.208';
 import {
   ensureReferenceData,
   getCachedReferenceData,
   scopeReferenceDataByCtx,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.207';
+} from '../services/report.service.js?v=1.8.208';
 
 const ENDED = ['ended', 'closed', 'completed', 'archived', 'cancelled'];
 const LOCK_FIELDS = { admission: 'Admission fee', installment: 'Installment amount', material: 'Material fee' };
@@ -63,6 +65,7 @@ export async function mount({ ctx, profile }) {
       if (addBtn) addBtn.hidden = true;
     }
     document.querySelectorAll('#cs-form [data-only]').forEach((n) => { n.hidden = n.dataset.only !== mode; });
+    if (Y && $('cs-rank-warning')) $('cs-rank-warning').hidden = true;
     if (!Y) {
       $('cs-name-label').innerHTML = 'Level name <em>*</em>';
       $('cs-name').placeholder = 'e.g. Level 1';
@@ -71,7 +74,7 @@ export async function mount({ ctx, profile }) {
 
     const form = $('cs-form'), saveBtn = $('cs-save'), cancelBtn = $('cs-cancel');
     const f = {
-      code: $('cs-code'), name: $('cs-name'), levelNumber: $('cs-level-number'), elig: $('cs-elig'),
+      code: $('cs-code'), name: $('cs-name'), levelNumber: Y ? null : $('cs-level-number'), elig: $('cs-elig'),
       admission: $('cs-f-admission'), installment: $('cs-f-installment'), exam: $('cs-f-exam'), material: $('cs-f-material'),
       fullPayment: $('cs-f-full'), discount: $('cs-f-discount'),
       kAdmission: $('cs-admission'), kMonthly: $('cs-monthly'), topicIn: $('cs-topic-input')
@@ -366,19 +369,12 @@ export async function mount({ ctx, profile }) {
     $('cs-toolbar').appendChild(tb.el);
 
     $('cs-head').innerHTML = Y
-      ? '<tr><th>Code</th><th>Name</th><th>Level</th><th class="num">Level number</th><th>Duration</th><th>Prerequisite</th><th>This-sem fee</th><th class="num">Full package</th><th>Status</th><th class="br-actions">Actions</th></tr>'
+      ? '<tr><th>Code</th><th>Name</th><th>Level</th><th>Duration</th><th>Prerequisite</th><th>This-sem fee</th><th class="num">Full package</th><th>Status</th><th class="br-actions">Actions</th></tr>'
       : '<tr><th>Level</th><th class="num">Level number</th><th class="num">Admission</th><th class="num">Monthly fee</th><th>Topics</th><th>Status</th><th class="br-actions">Actions</th></tr>';
 
     // ---------- form read / fill ----------
     function readForm() {
-      const rawLn = f.levelNumber ? f.levelNumber.value.trim() : '';
-      const lnParsed = validateLevelNumberInput(rawLn);
-      const v = {
-        name: f.name.value.trim(),
-        levelNumber: lnParsed.ok ? lnParsed.value : (rawLn === '' ? null : rawLn),
-        status: stSel.value,
-        ctx: mode
-      };
+      const v = { name: f.name.value.trim(), status: stSel.value, ctx: mode };
       if (Y) {
         const lv = curLevel();
         const p = currentPrereq();
@@ -396,6 +392,9 @@ export async function mount({ ctx, profile }) {
         v.fullPaymentDiscount = v.fees.fullPaymentDiscount || null;
         v.curriculum = topics.slice();
       } else {
+        const rawLn = f.levelNumber ? f.levelNumber.value.trim() : '';
+        const parsedLn = parseLevelNumber(rawLn);
+        v.levelNumber = parsedLn !== null ? parsedLn : (rawLn === '' ? null : rawLn);
         v.admissionFee = num(f.kAdmission.value);
         v.monthlyFee = num(f.kMonthly.value);
         v.curriculum = topics.slice();
@@ -404,7 +403,7 @@ export async function mount({ ctx, profile }) {
     }
     function fillForm(v) {
       f.name.value = v.name || '';
-      if (f.levelNumber) f.levelNumber.value = hasValidLevelNumber(v) ? String(parseLevelNumber(v)) : '';
+      if (!Y && f.levelNumber) f.levelNumber.value = hasValidLevelNumber(v) ? String(parseLevelNumber(v)) : '';
       stSel.value = v.status || 'active';
       if (Y) {
         f.code.value = v.code || '';
@@ -446,8 +445,6 @@ export async function mount({ ctx, profile }) {
     function validate(v) {
       const e = {};
       if (!v.name) e.name = Y ? 'Course full name is required.' : 'Level name is required.';
-      const lnRes = validateLevelNumberInput(f.levelNumber ? f.levelNumber.value : v.levelNumber);
-      if (!lnRes.ok) e.levelNumber = lnRes.error;
       if (Y) {
         if (!v.code) e.code = 'Course code is required.';
         else if (!/^[A-Z0-9]{2,10}$/.test(v.code)) e.code = '2-10 letters or digits, no spaces.';
@@ -467,6 +464,8 @@ export async function mount({ ctx, profile }) {
           if (old && dependents.length && lvlOf(old) !== v.level) e.code = e.code || ('Level cannot change: ' + dependents.map((d) => d.code).join(', ') + ' depend on this course.');
         }
       } else {
+        const lnRes = validateKidsLevelNumberUnique(f.levelNumber ? f.levelNumber.value : v.levelNumber, all, { excludeId: editId });
+        if (!lnRes.ok) e.levelNumber = lnRes.error;
         if (all.some((r) => r.id !== editId && (r.name || '').toLowerCase() === v.name.toLowerCase())) e.name = 'This level already exists.';
         if (!v.monthlyFee) e.monthly = 'Enter the monthly fee.';
       }
@@ -476,7 +475,7 @@ export async function mount({ ctx, profile }) {
       ['code', 'name', 'levelNumber', 'prereq', 'fees', 'admission', 'monthly'].forEach((k) => { const b = $('cs-' + k + '-err'); if (b) b.textContent = e[k] || ''; });
     }
     function blank() {
-      return Y ? { name: '', code: '', level: 1, levelNumber: null, eligibility: '', prerequisiteId: null, fees: {}, curriculum: [], status: 'active' }
+      return Y ? { name: '', code: '', level: 1, eligibility: '', prerequisiteId: null, fees: {}, curriculum: [], status: 'active' }
         : { name: '', levelNumber: null, admissionFee: 0, monthlyFee: 0, status: 'active' };
     }
     function openForm(r, isCopy) {
@@ -582,14 +581,10 @@ export async function mount({ ctx, profile }) {
         dLvl.appendChild(mk('span', 'cv-k', 'Level'));
         dLvl.appendChild(mk('span', 'cv-v', LEVEL_NAME[lv] || ('Semester ' + lv)));
 
-        const dRank = mk('div', 'cv-kv');
-        dRank.appendChild(mk('span', 'cv-k', 'Level number'));
-        dRank.appendChild(mk('span', 'cv-v', hasValidLevelNumber(row) ? String(parseLevelNumber(row)) : 'Not set'));
-
         const dDur = mk('div', 'cv-kv');
         dDur.appendChild(mk('span', 'cv-k', 'Duration'));
         dDur.appendChild(mk('span', 'cv-v', dur + ' months'));
-        grid.append(dLvl, dRank, dDur);
+        grid.append(dLvl, dDur);
 
         const dReq = mk('div', 'cv-kv span-2');
         if (lv === 1) {
@@ -628,8 +623,8 @@ export async function mount({ ctx, profile }) {
         addFeeRow('Installment', num(fe.installment) * 4, rs(num(fe.installment)) + ' x 4 installments');
         if (num(fe.exam) > 0) addFeeRow('Exam fee', num(fe.exam));
         if (num(fe.material) > 0) addFeeRow('Study material', num(fe.material));
-        const viewFullAmt = num(fe.fullPaymentAmount) || num(r.fullPaymentAmount);
-        const disc = discountOf(fe || r);
+        const viewFullAmt = num(fe.fullPaymentAmount) || num(row.fullPaymentAmount);
+        const disc = discountOf(fe || row);
         if (viewFullAmt > 0) {
           const discText = disc.rs > 0 ? (disc.pct + '% discount (saves ' + rs(disc.rs) + ')') : 'Instant offer';
           addFeeRow('Paid in full offer', viewFullAmt, discText);
@@ -786,12 +781,17 @@ export async function mount({ ctx, profile }) {
         stats.update(3, rs(avg('admissionFee')));
       }
       $('cs-count').textContent = listForStats.length + ' ' + (listForStats.length === 1 ? T.one : T.many);
-      const missingRank = coursesMissingLevelNumber(listForStats);
       const warnBanner = $('cs-rank-warning');
       const warnText = $('cs-rank-warning-text');
       if (warnBanner && warnText) {
-        warnBanner.hidden = missingRank.length === 0;
-        warnText.textContent = formatMissingLevelNumberBanner(missingRank.length);
+        if (Y) {
+          warnBanner.hidden = true;
+          warnText.textContent = '';
+        } else {
+          const missingRank = coursesMissingLevelNumber(listForStats);
+          warnBanner.hidden = missingRank.length === 0;
+          warnText.textContent = formatMissingLevelNumberBanner(missingRank.length);
+        }
       }
       const foot = $('cs-foot');
       if (foot) {
@@ -801,7 +801,7 @@ export async function mount({ ctx, profile }) {
       if (!rows.length) {
         if (listForStats.length) {
           renderEmptyTableState(tbody, {
-            colSpan: Y ? 10 : 7,
+            colSpan: Y ? 9 : 7,
             title: 'No matching ' + T.many.toLowerCase(),
             desc: 'No ' + T.many.toLowerCase() + ' match your current search or filter criteria.',
             onClear: () => {
@@ -814,7 +814,7 @@ export async function mount({ ctx, profile }) {
         } else {
           const tr = mk('tr');
           const td = mk('td', 'lp-empty', isHead ? 'No active ' + T.many + ' available.' : 'No ' + T.many + ' yet. Click "' + T.add + '" to create one.');
-          td.colSpan = Y ? 10 : 7;
+          td.colSpan = Y ? 9 : 7;
           tr.appendChild(td);
           tbody.appendChild(tr);
         }
@@ -822,12 +822,6 @@ export async function mount({ ctx, profile }) {
       rows.forEach((r) => {
         const tr = mk('tr');
         const isOn = (r.status || 'active') === 'active';
-        const tdRank = mk('td', 'num');
-        if (hasValidLevelNumber(r)) {
-          tdRank.appendChild(mk('span', 'cs-rank-badge', String(parseLevelNumber(r))));
-        } else {
-          tdRank.appendChild(mk('span', 'cs-rank-missing', 'Not set'));
-        }
         if (Y) {
           const lv = lvlOf(r);
           const fe = r.fees || {};
@@ -855,8 +849,14 @@ export async function mount({ ctx, profile }) {
           const chain = chainOf(r);
           const tdTot = mk('td', 'num cs-total-cell', rs(packageTotal(r)));
           tdTot.appendChild(mk('small', '', chain.map((c) => c.code).join(' + ') + ' - ' + chain.length * INST_PER_SEM + ' inst.'));
-          tr.append(tdCode, tdName, tdLvl, tdRank, tdDur, tdPre, tdFee, tdTot);
+          tr.append(tdCode, tdName, tdLvl, tdDur, tdPre, tdFee, tdTot);
         } else {
+          const tdRank = mk('td', 'num');
+          if (hasValidLevelNumber(r)) {
+            tdRank.appendChild(mk('span', 'cs-rank-badge', String(parseLevelNumber(r))));
+          } else {
+            tdRank.appendChild(mk('span', 'cs-rank-missing', 'Not set'));
+          }
           tr.append(mk('td', 'cs-name', r.name || '-'), tdRank, mk('td', 'num', rs(r.admissionFee)), mk('td', 'num', rs(r.monthlyFee) + ' / month'), mk('td', 'cs-meta', (r.curriculum || []).length + ' topics'));
         }
         const tdS = mk('td');
@@ -970,7 +970,14 @@ export async function mount({ ctx, profile }) {
       const key = Y ? (r.code || 'DELETE') : 'DELETE';
       const ok = await confirmDialog({ title: 'Delete ' + T.one + '?', message: 'This permanently deletes "' + (r.name || '') + '". Students already admitted keep their saved fee details.', confirmText: 'Delete ' + T.one, danger: true, requireText: key });
       if (!ok) return;
-      try { await deleteDoc(doc(db, 'courses', r.id)); window.dispatchEvent(new CustomEvent('uic:meta-mutated', { detail: { reason: 'course:delete' } })); if (editId === r.id) closeForm(); showToast({ type: 'success', message: (Y ? 'Course' : 'Level') + ' deleted' }); await load({ forceRefresh: true }); }
+      try {
+        if (Y) await deleteDoc(doc(db, 'courses', r.id));
+        else await deleteKidsLevelTx({ db, fs: { doc, runTransaction }, level: r });
+        window.dispatchEvent(new CustomEvent('uic:meta-mutated', { detail: { reason: 'course:delete' } }));
+        if (editId === r.id) closeForm();
+        showToast({ type: 'success', message: (Y ? 'Course' : 'Level') + ' deleted' });
+        await load({ forceRefresh: true });
+      }
       catch (e) { showToast({ type: 'error', message: 'Delete failed (' + (e.code || 'error') + ')' }); }
     }
     async function save() {
@@ -985,23 +992,39 @@ export async function mount({ ctx, profile }) {
         return;
       }
       saving = true; saveBtn.disabled = true; cancelBtn.disabled = true; setState('Saving...', 'dirty');
-      const data = Object.assign({}, v, {
-        levelNumber: validateLevelNumberInput(v.levelNumber).value,
-        updatedAt: serverTimestamp()
-      });
+      const data = Object.assign({}, v, { updatedAt: serverTimestamp() });
       try {
         const wasEdit = !!editId;
-        if (wasEdit) await updateDoc(doc(db, 'courses', editId), data);
-        else { data.createdAt = serverTimestamp(); await addDoc(collection(db, 'courses'), data); }
-        if (wasEdit && Y) {
-          const deps = all.filter((c) => c.prerequisiteId === editId && c.prerequisiteCode !== v.code);
-          await Promise.all(deps.map((c) => updateDoc(doc(db, 'courses', c.id), { prerequisiteCode: v.code, eligibility: 'Completed ' + v.code, updatedAt: serverTimestamp() })));
+        if (Y) {
+          if (wasEdit) await updateDoc(doc(db, 'courses', editId), data);
+          else { data.createdAt = serverTimestamp(); await addDoc(collection(db, 'courses'), data); }
+          const deps = wasEdit ? all.filter((c) => c.prerequisiteId === editId && c.prerequisiteCode !== v.code) : [];
+          if (deps.length) {
+            await Promise.all(deps.map((c) => updateDoc(doc(db, 'courses', c.id), { prerequisiteCode: v.code, eligibility: 'Completed ' + v.code, updatedAt: serverTimestamp() })));
+          }
+        } else {
+          await saveKidsLevelTx({
+            db,
+            fs: { doc, collection, query, where, getDocs, runTransaction, serverTimestamp },
+            editId,
+            data
+          });
         }
         window.dispatchEvent(new CustomEvent('uic:meta-mutated', { detail: { reason: 'course:save' } }));
         saving = false; closeForm(); await load({ forceRefresh: true });
         showToast({ type: 'success', message: (Y ? 'Course' : 'Level') + (wasEdit ? ' updated' : ' added') });
       } catch (e) {
-        saving = false; refresh(); setState('Save failed (' + (e.code || 'error') + ')', 'error');
+        saving = false;
+        if (e && e.code === 'duplicate-level-number') {
+          await load({ forceRefresh: true }).catch(() => {});
+          showErrors({ levelNumber: e.message });
+          refresh();
+          setState(e.message, 'error');
+          showToast({ type: 'error', message: e.message });
+          if (f.levelNumber && f.levelNumber.focus) f.levelNumber.focus();
+          return;
+        }
+        refresh(); setState('Save failed (' + (e.code || 'error') + ')', 'error');
         showToast({ type: 'error', message: 'Save failed (' + (e.code || 'error') + ')' });
       }
     }

@@ -155,9 +155,17 @@ service cloud.firestore {
       allow write: if maintenanceOpen() && isSuperAdmin();
     }
 
+    function validCourseLevelNumber() {
+      let d = request.resource.data;
+      return d.ctx == 'school'
+        ? (!('levelNumber' in d) || (d.levelNumber is int && d.levelNumber >= 1))
+        : !('levelNumber' in d);
+    }
+
     match /courses/{courseId} {
       allow read: if readsOpen() && (isSuperAdmin() || isBranchHead() || (isSchoolHead() && resource.data.ctx == 'school'));
-      allow write: if maintenanceOpen() && isSuperAdmin();
+      allow create, update: if maintenanceOpen() && isSuperAdmin() && validCourseLevelNumber();
+      allow delete: if maintenanceOpen() && isSuperAdmin();
     }
 
     match /batches/{batchId} {

@@ -39,6 +39,40 @@
 
 ---
 
+### [2026-12-04 04:00] Version 1.8.208 — Kids-Only Unique Level Numbers, Youth Rank Cleanup & Damage Check
+
+**What was built:**
+- **Removed Every Youth `levelNumber` Trace (`public/pages/courses.html`, `public/js/pages/courses.page.js`, `public/js/pages/admissions.page.js`, `public/js/utils/course-rank.js`, `public/js/services/report.service.js`, `firestore.rules`)**:
+  - Gated `#cs-rank-warning` and `#cs-level-number` with `data-only="school"` in `courses.html`; removed Youth `Level number` field, table column, View-popup row, validation, and save/delete hooks in `courses.page.js` (Youth Courses behaves identically to `24ebd76`).
+  - Reverted `public/js/pages/admissions.page.js` identically to `24ebd76` (`v1.8.206`) with `?v=1.8.208` version bump only; rewrote `public/js/utils/course-rank.js` strictly for `ctx === 'school'` Kids levels; gated `entry.typeTooltip` on `ctxVal === 'school'` in `report.service.js`; enforced `!('levelNumber' in d)` on non-`school` courses in `firestore.rules`.
+- **Unique Kids Level Numbers + Concurrent Transaction Safety (`public/js/utils/course-rank.js`, `public/js/pages/courses.page.js`, `public/pages/courses.html`, `firestore.rules`, `public/js/utils/school-break-modals.js`, `public/js/utils/school-billing.js`)**:
+  - Enforced required positive whole `levelNumber` (`>= 1`) unique across both active and inactive Unique Kids levels (self-edit allowed; duplicate error `"Level number X is already used by <Level name>. Choose another number."`), updated help text to `"Each level must have a different number. Higher number = higher level. Upgrades can only go to a higher number."`.
+  - Added atomic `saveKidsLevelTx` and `deleteKidsLevelTx` using `counters/kids_level_rank_<levelNumber>` claim docs inside `runTransaction` so concurrent edits/creates cannot produce duplicate numbers.
+  - Kept `v1.8.207` Parts A & B (Kids `#/school-payments`, `#/school-pending`, and Kids profile ledger) untouched.
+- **Youth `openCourseView` Bug Fix (`public/js/pages/courses.page.js`)**:
+  - Fixed pre-existing `ReferenceError: r is not defined` on lines `629-630` of `openCourseView(row)` (`r -> row`) caught when viewing Youth course `CITA`.
+- **Complete `24ebd76` Damage Audit, Report & Screens (`docs/reports/v1.8.208-report.md`, `docs/reports/v1.8.208-changes.txt`, `docs/reports/v1.8.208-screens/*`, NOT deployed)**:
+  - Audited all `83` files in `git diff 24ebd76 --stat` (verified every Youth-only file is `?v=1.8.208` version-bump only, and every shared change is `ctx === 'school'`-gated except the `openCourseView` bug fix), bumped app to `1.8.208`, and captured `9` `1366px` screenshots.
+
+**Why:**
+- Course ranking is strictly for Unique Kids upgrades (Youth is session-based with no in-place upgrades) and duplicate Kids level numbers must be blocked cleanly even under concurrent admins.
+
+**Files touched:**
+- CREATED: `docs/reports/v1.8.208-report.md`, `docs/reports/v1.8.208-changes.txt`, `docs/reports/v1.8.208-screens/*` (`9` PNGs)
+- MODIFIED: `firestore.rules`, `public/pages/courses.html`, `public/js/pages/courses.page.js`, `public/js/pages/admissions.page.js`, `public/js/utils/course-rank.js`, `public/js/utils/school-billing.js`, `public/js/utils/school-break-modals.js`, `public/js/services/report.service.js`, and version bump (`?v=1.8.208`) across `59` app files.
+
+**Firestore changes:**
+- `firestore.rules`: Added `validCourseLevelNumber()` (`levelNumber` allowed as `int >= 1` on `ctx == 'school'` Super Admin writes only; forbidden on non-`school` courses); Super Admin `counters/kids_level_rank_<N>` lock docs managed by `saveKidsLevelTx`/`deleteKidsLevelTx`.
+
+**Tested on:**
+- Chrome Desktop (`1366px`): ✅ (`0` console errors across `verify-v18208.mjs` E2E 1–5 + `9` before/after screenshots).
+- Emulator Unit & E2E Suites: ✅ `run-tests.mjs` (14 sections), `check-imports.js` (`120` files, `489` imports, `465` exports, `0` errors), `run-emu-suite.mjs` (all 6 suites), `verify-router-regression.mjs`, `verify-reports.mjs` (`verify-dashboard.mjs` hit only the stale v1.8.198 line-934 dropdown tooltip expectation).
+
+**Next task:**
+- Review `v1.8.208` locally and await explicit approval before deploying (`firestore:rules` + `hosting`) to live Firebase.
+
+---
+
 ### [2026-12-04 03:18] Version 1.8.207 — Kids Table Cleanup & Course/Level Rank for Upgrade-Only
 
 **What was built:**

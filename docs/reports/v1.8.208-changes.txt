@@ -1,0 +1,247 @@
+=== v1.8.208 Git Status (staged before commit) ===
+M  docs/02-PROGRESS-LOG.md
+A  docs/reports/v1.8.208-changes.txt
+A  docs/reports/v1.8.208-report.md
+A  docs/reports/v1.8.208-screens/after-kids-duplicate-error-1366.png
+A  docs/reports/v1.8.208-screens/after-kids-level-form-1366.png
+A  docs/reports/v1.8.208-screens/after-kids-levels-1366.png
+A  docs/reports/v1.8.208-screens/after-youth-course-form-1366.png
+A  docs/reports/v1.8.208-screens/after-youth-courses-1366.png
+A  docs/reports/v1.8.208-screens/before-kids-level-form-1366.png
+A  docs/reports/v1.8.208-screens/before-kids-levels-1366.png
+A  docs/reports/v1.8.208-screens/before-youth-course-form-1366.png
+A  docs/reports/v1.8.208-screens/before-youth-courses-1366.png
+M  firestore.rules
+M  public/index.html
+M  public/js/components/branch-batch-filter.js
+M  public/js/components/date-range-control.js
+M  public/js/components/pagination.js
+M  public/js/components/payment-details-modal.js
+M  public/js/components/payment-popup.js
+M  public/js/components/profile-modal.js
+M  public/js/components/sidebar.js
+M  public/js/components/topbar.js
+M  public/js/core/app.js
+M  public/js/core/data-transfer.js
+M  public/js/core/guard.js
+M  public/js/core/router.js
+M  public/js/core/sessions.js
+M  public/js/pages/admission-receipt.page.js
+M  public/js/pages/admissions.page.js
+M  public/js/pages/archives.page.js
+M  public/js/pages/authorised-users.js
+M  public/js/pages/batches.page.js
+M  public/js/pages/branch-heads.page.js
+M  public/js/pages/branches.page.js
+M  public/js/pages/courses.page.js
+M  public/js/pages/dashboard.page.js
+M  public/js/pages/login.page.js
+M  public/js/pages/org-details.page.js
+M  public/js/pages/pay-fees.page.js
+M  public/js/pages/payment-receipt.page.js
+M  public/js/pages/payments.page.js
+M  public/js/pages/pending.page.js
+M  public/js/pages/reports.page.js
+M  public/js/pages/school-admission-receipt.page.js
+M  public/js/pages/school-admissions.page.js
+M  public/js/pages/school-break.page.js
+M  public/js/pages/school-delete.page.js
+M  public/js/pages/school-end.page.js
+M  public/js/pages/school-fee-payment.page.js
+M  public/js/pages/school-fees.page.js
+M  public/js/pages/school-students.page.js
+M  public/js/pages/school-transfer.page.js
+M  public/js/pages/sessions.page.js
+M  public/js/pages/student-profile.page.js
+M  public/js/services/archive.service.js
+M  public/js/services/dashboard.service.js
+M  public/js/services/payment.service.js
+M  public/js/services/report.service.js
+M  public/js/services/user-directory.service.js
+M  public/js/utils/admission-receipt-pdf.js
+M  public/js/utils/admission-receipt.js
+M  public/js/utils/archive-viewer-builder.js
+M  public/js/utils/course-rank.js
+M  public/js/utils/school-billing.js
+M  public/js/utils/school-break-modals.js
+M  public/js/utils/school-lifecycle.js
+M  public/js/utils/school-receipt-pdf.js
+M  public/js/utils/school-receipt.js
+M  public/js/utils/session-rules.js
+M  public/js/utils/student-media.js
+M  public/pages/batches.html
+M  public/pages/courses.html
+M  public/pages/login.html
+
+=== v1.8.208 Git Diff --stat vs 24ebd76 (v1.8.206 baseline) ===
+ docs/02-PROGRESS-LOG.md                            |  67 +++++
+ docs/reports/v1.8.207-changes.txt                  | 130 ++++++++
+ docs/reports/v1.8.207-report.md                    | 166 ++++++++++
+ .../after-course-form-kids-1366.png                | Bin 0 -> 105974 bytes
+ .../after-course-form-youth-1366.png               | Bin 0 -> 148619 bytes
+ .../v1.8.207-screens/after-courses-1366.png        | Bin 0 -> 161622 bytes
+ .../v1.8.207-screens/after-payments-1366.png       | Bin 0 -> 207692 bytes
+ .../v1.8.207-screens/after-pending-1366.png        | Bin 0 -> 229285 bytes
+ .../v1.8.207-screens/after-school-levels-1366.png  | Bin 0 -> 152194 bytes
+ .../after-school-payments-1366.png                 | Bin 0 -> 199937 bytes
+ .../v1.8.207-screens/after-school-pending-1366.png | Bin 0 -> 215096 bytes
+ .../after-upgrade-dropdown-kids-1366.png           | Bin 0 -> 223551 bytes
+ .../before-course-form-kids-1366.png               | Bin 0 -> 116372 bytes
+ .../before-course-form-youth-1366.png              | Bin 0 -> 153391 bytes
+ .../v1.8.207-screens/before-courses-1366.png       | Bin 0 -> 160356 bytes
+ .../v1.8.207-screens/before-payments-1366.png      | Bin 0 -> 207744 bytes
+ .../v1.8.207-screens/before-pending-1366.png       | Bin 0 -> 229466 bytes
+ .../v1.8.207-screens/before-school-levels-1366.png | Bin 0 -> 142595 bytes
+ .../before-school-payments-1366.png                | Bin 0 -> 206219 bytes
+ .../before-school-pending-1366.png                 | Bin 0 -> 211113 bytes
+ .../before-upgrade-dropdown-kids-1366.png          | Bin 0 -> 229622 bytes
+ docs/reports/v1.8.208-changes.txt                  | 247 +++++++++++++++
+ docs/reports/v1.8.208-report.md                    | 128 ++++++++
+ .../after-kids-duplicate-error-1366.png            | Bin 0 -> 100651 bytes
+ .../after-kids-level-form-1366.png                 | Bin 0 -> 97593 bytes
+ .../v1.8.208-screens/after-kids-levels-1366.png    | Bin 0 -> 125251 bytes
+ .../after-youth-course-form-1366.png               | Bin 0 -> 128132 bytes
+ .../v1.8.208-screens/after-youth-courses-1366.png  | Bin 0 -> 168475 bytes
+ .../before-kids-level-form-1366.png                | Bin 0 -> 101403 bytes
+ .../v1.8.208-screens/before-kids-levels-1366.png   | Bin 0 -> 131048 bytes
+ .../before-youth-course-form-1366.png              | Bin 0 -> 125986 bytes
+ .../v1.8.208-screens/before-youth-courses-1366.png | Bin 0 -> 159553 bytes
+ firestore.rules                                    |  10 +-
+ public/css/pages/financial-reports.css             |  25 ++
+ public/index.html                                  |  36 +--
+ public/js/components/branch-batch-filter.js        |   4 +-
+ public/js/components/date-range-control.js         |   2 +-
+ public/js/components/pagination.js                 |   2 +-
+ public/js/components/payment-details-modal.js      |   8 +-
+ public/js/components/payment-popup.js              |  22 +-
+ public/js/components/profile-modal.js              |  14 +-
+ public/js/components/sidebar.js                    |  10 +-
+ public/js/components/topbar.js                     |  12 +-
+ public/js/core/app.js                              |   2 +-
+ public/js/core/data-transfer.js                    |   6 +-
+ public/js/core/guard.js                            |  14 +-
+ public/js/core/router.js                           |   8 +-
+ public/js/core/sessions.js                         |   2 +-
+ public/js/pages/admission-receipt.page.js          |  10 +-
+ public/js/pages/admissions.page.js                 |  52 ++--
+ public/js/pages/archives.page.js                   |  16 +-
+ public/js/pages/authorised-users.js                |  20 +-
+ public/js/pages/batches.page.js                    |  26 +-
+ public/js/pages/branch-heads.page.js               |  18 +-
+ public/js/pages/branches.page.js                   |   8 +-
+ public/js/pages/courses.page.js                    | 112 +++++--
+ public/js/pages/dashboard.page.js                  |  30 +-
+ public/js/pages/login.page.js                      |   6 +-
+ public/js/pages/org-details.page.js                |  14 +-
+ public/js/pages/pay-fees.page.js                   |  22 +-
+ public/js/pages/payment-receipt.page.js            |  16 +-
+ public/js/pages/payments.page.js                   |  82 +++--
+ public/js/pages/pending.page.js                    | 157 ++++++----
+ public/js/pages/reports.page.js                    |  20 +-
+ public/js/pages/school-admission-receipt.page.js   |  12 +-
+ public/js/pages/school-admissions.page.js          |  50 ++--
+ public/js/pages/school-break.page.js               |  16 +-
+ public/js/pages/school-delete.page.js              |   6 +-
+ public/js/pages/school-end.page.js                 |   8 +-
+ public/js/pages/school-fee-payment.page.js         |  10 +-
+ public/js/pages/school-fees.page.js                |  22 +-
+ public/js/pages/school-students.page.js            |  24 +-
+ public/js/pages/school-transfer.page.js            |  10 +-
+ public/js/pages/sessions.page.js                   |   8 +-
+ public/js/pages/student-profile.page.js            |  73 +++--
+ public/js/services/archive.service.js              |  18 +-
+ public/js/services/dashboard.service.js            |   6 +-
+ public/js/services/payment.service.js              |  10 +-
+ public/js/services/report.service.js               |  21 +-
+ public/js/services/user-directory.service.js       |   2 +-
+ public/js/utils/admission-receipt-pdf.js           |   2 +-
+ public/js/utils/admission-receipt.js               |   6 +-
+ public/js/utils/archive-viewer-builder.js          |   4 +-
+ public/js/utils/course-rank.js                     | 333 +++++++++++++++++++++
+ public/js/utils/school-billing.js                  | 157 +++++++++-
+ public/js/utils/school-break-modals.js             |  95 ++++--
+ public/js/utils/school-lifecycle.js                |   6 +-
+ public/js/utils/school-receipt-pdf.js              |   2 +-
+ public/js/utils/school-receipt.js                  |   4 +-
+ public/js/utils/session-rules.js                   |   2 +-
+ public/js/utils/student-media.js                   |   2 +-
+ public/pages/batches.html                          |   2 +-
+ public/pages/courses.html                          |  17 ++
+ public/pages/login.html                            |   2 +-
+ 94 files changed, 1940 insertions(+), 514 deletions(-)
+
+=== v1.8.208 Git Diff --stat vs HEAD (v1.8.207) ===
+ docs/02-PROGRESS-LOG.md                            |  34 +++
+ docs/reports/v1.8.208-changes.txt                  | 247 +++++++++++++++++++++
+ docs/reports/v1.8.208-report.md                    | 128 +++++++++++
+ .../after-kids-duplicate-error-1366.png            | Bin 0 -> 100651 bytes
+ .../after-kids-level-form-1366.png                 | Bin 0 -> 97593 bytes
+ .../v1.8.208-screens/after-kids-levels-1366.png    | Bin 0 -> 125251 bytes
+ .../after-youth-course-form-1366.png               | Bin 0 -> 128132 bytes
+ .../v1.8.208-screens/after-youth-courses-1366.png  | Bin 0 -> 168475 bytes
+ .../before-kids-level-form-1366.png                | Bin 0 -> 101403 bytes
+ .../v1.8.208-screens/before-kids-levels-1366.png   | Bin 0 -> 131048 bytes
+ .../before-youth-course-form-1366.png              | Bin 0 -> 125986 bytes
+ .../v1.8.208-screens/before-youth-courses-1366.png | Bin 0 -> 159553 bytes
+ firestore.rules                                    |  10 +-
+ public/index.html                                  |  36 +--
+ public/js/components/branch-batch-filter.js        |   4 +-
+ public/js/components/date-range-control.js         |   2 +-
+ public/js/components/pagination.js                 |   2 +-
+ public/js/components/payment-details-modal.js      |   8 +-
+ public/js/components/payment-popup.js              |  22 +-
+ public/js/components/profile-modal.js              |  14 +-
+ public/js/components/sidebar.js                    |  10 +-
+ public/js/components/topbar.js                     |  12 +-
+ public/js/core/app.js                              |   2 +-
+ public/js/core/data-transfer.js                    |   6 +-
+ public/js/core/guard.js                            |  14 +-
+ public/js/core/router.js                           |   8 +-
+ public/js/core/sessions.js                         |   2 +-
+ public/js/pages/admission-receipt.page.js          |  10 +-
+ public/js/pages/admissions.page.js                 |  55 +++--
+ public/js/pages/archives.page.js                   |  16 +-
+ public/js/pages/authorised-users.js                |  20 +-
+ public/js/pages/batches.page.js                    |  26 +--
+ public/js/pages/branch-heads.page.js               |  18 +-
+ public/js/pages/branches.page.js                   |   8 +-
+ public/js/pages/courses.page.js                    | 129 ++++++-----
+ public/js/pages/dashboard.page.js                  |  30 +--
+ public/js/pages/login.page.js                      |   6 +-
+ public/js/pages/org-details.page.js                |  14 +-
+ public/js/pages/pay-fees.page.js                   |  22 +-
+ public/js/pages/payment-receipt.page.js            |  16 +-
+ public/js/pages/payments.page.js                   |  26 +--
+ public/js/pages/pending.page.js                    |  24 +-
+ public/js/pages/reports.page.js                    |  20 +-
+ public/js/pages/school-admission-receipt.page.js   |  12 +-
+ public/js/pages/school-admissions.page.js          |  50 ++---
+ public/js/pages/school-break.page.js               |  16 +-
+ public/js/pages/school-delete.page.js              |   6 +-
+ public/js/pages/school-end.page.js                 |   8 +-
+ public/js/pages/school-fee-payment.page.js         |  10 +-
+ public/js/pages/school-fees.page.js                |  22 +-
+ public/js/pages/school-students.page.js            |  24 +-
+ public/js/pages/school-transfer.page.js            |  10 +-
+ public/js/pages/sessions.page.js                   |   8 +-
+ public/js/pages/student-profile.page.js            |  42 ++--
+ public/js/services/archive.service.js              |  18 +-
+ public/js/services/dashboard.service.js            |   6 +-
+ public/js/services/payment.service.js              |  10 +-
+ public/js/services/report.service.js               |  22 +-
+ public/js/services/user-directory.service.js       |   2 +-
+ public/js/utils/admission-receipt-pdf.js           |   2 +-
+ public/js/utils/admission-receipt.js               |   6 +-
+ public/js/utils/archive-viewer-builder.js          |   4 +-
+ public/js/utils/course-rank.js                     | 247 +++++++++++++++++----
+ public/js/utils/school-billing.js                  |  16 +-
+ public/js/utils/school-break-modals.js             |  29 ++-
+ public/js/utils/school-lifecycle.js                |   6 +-
+ public/js/utils/school-receipt-pdf.js              |   2 +-
+ public/js/utils/school-receipt.js                  |   4 +-
+ public/js/utils/session-rules.js                   |   2 +-
+ public/js/utils/student-media.js                   |   2 +-
+ public/pages/batches.html                          |   2 +-
+ public/pages/courses.html                          |   6 +-
+ public/pages/login.html                            |   2 +-
+ 73 files changed, 1096 insertions(+), 501 deletions(-)

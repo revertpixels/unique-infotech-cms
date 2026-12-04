@@ -1,14 +1,14 @@
 // payments.page.js — Payment History page for Youth Centre (#/payments) & Unique Kids (#/school-payments).
 // Follows Rule 1 (global toolbar session only, plain-text subtitle) & Rule 2 (shared [ Branch -> Batch ] box).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.210';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.210';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.210';
-import { openPopup } from '../components/modal.js?v=1.8.210';
-import { showToast } from '../components/toast.js?v=1.8.210';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.210';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.210';
-import { mountFrKpiStrip } from '../utils/fr-kpis.js?v=1.8.210';
+import { createSelect } from '../components/ui-select.js?v=1.8.211';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.211';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.211';
+import { openPopup } from '../components/modal.js?v=1.8.211';
+import { showToast } from '../components/toast.js?v=1.8.211';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.211';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.211';
+import { mountFrKpiStrip } from '../utils/fr-kpis.js?v=1.8.211';
 import {
   formatCourseOption,
   formatCourseCell,
@@ -16,13 +16,13 @@ import {
   formatBranchCell,
   formatBatchOption,
   formatCollectorLabel
-} from '../utils/entity-labels.js?v=1.8.210';
+} from '../utils/entity-labels.js?v=1.8.211';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.210';
+} from '../core/sessions.js?v=1.8.211';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -30,7 +30,6 @@ import {
   getPaymentDatePresetOptions,
   getPaymentTypeFilterOptions,
   getPaymentModeFilterOptions,
-  getPaymentChipOrder,
   loadYouthPaymentHistory,
   getCachedYouthHistory,
   loadKidsPaymentHistory,
@@ -54,10 +53,10 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.210';
-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.210';
-import { kidsPaymentPillClass } from '../utils/school-billing.js?v=1.8.210';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.210';
+} from '../services/report.service.js?v=1.8.211';
+import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.211';
+import { kidsPaymentPillClass } from '../utils/school-billing.js?v=1.8.211';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.211';
 
 let state = null;
 let sessionListener = null;
@@ -79,8 +78,6 @@ function mk(tag, cls, text) {
 }
 
 function showSkeleton() {
-  const strip = $('payh-breakdown-strip');
-  if (strip) strip.hidden = true;
   const foot = $('payh-foot');
   if (foot) foot.hidden = true;
 
@@ -127,7 +124,6 @@ function toggleNoSessionState(show) {
   $('payh-toolbar').hidden = show;
   $('payh-table-card').hidden = show;
   if (show) {
-    $('payh-breakdown-strip').hidden = true;
     $('payh-partial-banner').hidden = true;
     if (typeof lucide !== 'undefined') lucide.createIcons();
   }
@@ -276,13 +272,12 @@ function initControls() {
   });
 
   mountFrKpiStrip($('payh-stats'), {
-    isSchool,
     items: [
-      { icon: 'indian-rupee', label: 'Total Collected', valId: 'payh-kpi-total', subId: 'payh-kpi-total-sub', defaultSub: '0 receipts (waivers excl.)', kidsTone: 'green' },
-      { icon: 'banknote', label: 'Cash Collected', valId: 'payh-kpi-cash', subId: 'payh-kpi-cash-sub', defaultSub: '0 receipts', kidsTone: 'teal' },
-      { icon: 'smartphone', label: 'UPI / Bank', valId: 'payh-kpi-upi', subId: 'payh-kpi-upi-sub', defaultSub: '0 digital receipts', kidsTone: 'sky' },
-      { icon: 'clock', label: 'Late Fees Collected', valId: 'payh-kpi-late-paid', defaultSub: 'Included in total', kidsTone: 'amber' },
-      { icon: 'shield-off', label: 'Late Fees Waived', valId: 'payh-kpi-late-waived', subId: 'payh-kpi-waiver-sub', defaultSub: '0 waiver logs', kidsTone: 'slate' }
+      { icon: 'indian-rupee', colorCls: 'kpi-green', label: 'Total Collected', valId: 'payh-kpi-total', subId: 'payh-kpi-total-sub', defaultSub: '0 receipts (waivers excl.)' },
+      { icon: 'user-plus', colorCls: 'kpi-blue', label: isSchool ? 'Admission Fees Collected' : 'Admission Fee Collected', valId: 'payh-kpi-admission', subId: 'payh-kpi-admission-sub', defaultSub: '0 receipts' },
+      { icon: isSchool ? 'calendar-check' : 'layers', colorCls: 'kpi-teal', label: isSchool ? 'Monthly Fees Collected' : 'Installments Collected', valId: 'payh-kpi-recurring', subId: 'payh-kpi-recurring-sub', defaultSub: '0 receipts' },
+      { icon: 'clock', colorCls: 'kpi-amber', label: 'Late Fees Collected', valId: 'payh-kpi-late-paid', defaultSub: 'Included in total' },
+      { icon: 'shield-off', colorCls: 'kpi-violet', label: 'Late Fees Waived', valId: 'payh-kpi-late-waived', subId: 'payh-kpi-waiver-sub', defaultSub: '0 waiver logs' }
     ]
   });
 
@@ -763,7 +758,6 @@ function updateLoadMoreUi() {
 
 function showLoadError(err) {
   hideSkeleton();
-  $('payh-breakdown-strip').hidden = true;
   const errBox = $('payh-error');
   const msgEl = $('payh-error-msg');
   const scrollWrap = $('payh-scroll-wrap');
@@ -843,41 +837,26 @@ function applyFiltersAndRender() {
 }
 
 function updateSummaryUi(summary) {
+  const isSchool = state?.ctx === 'school';
   const rcptWord = (n) => (n === 1 ? 'receipt' : 'receipts');
   const waiverWord = (n) => (n === 1 ? 'waiver log' : 'waiver logs');
+  const admBucket = summary.byType?.ADMISSION || { count: 0, amount: 0 };
+  const recBucket = (isSchool ? summary.byType?.KIDS_MONTHLY : summary.byType?.IN) || { count: 0, amount: 0 };
 
   $('payh-kpi-total').textContent = formatINR(summary.totalCollected);
   const totalSub = $('payh-kpi-total-sub');
   totalSub.textContent = `${summary.moneyReceipts} ${rcptWord(summary.moneyReceipts)}`;
   totalSub.title = `${summary.moneyReceipts} ${rcptWord(summary.moneyReceipts)} (waivers excluded)`;
-  $('payh-kpi-cash').textContent = formatINR(summary.cashTotal);
-  $('payh-kpi-cash-sub').textContent = `${summary.cashCount} ${rcptWord(summary.cashCount)}`;
-  $('payh-kpi-upi').textContent = formatINR(summary.upiTotal + summary.bankTotal);
-  $('payh-kpi-upi-sub').textContent = summary.bankTotal > 0
-    ? `UPI ${formatINR(summary.upiTotal)} · Bank ${formatINR(summary.bankTotal)}`
-    : `${summary.upiCount} UPI ${rcptWord(summary.upiCount)}`;
+
+  $('payh-kpi-admission').textContent = formatINR(admBucket.amount);
+  $('payh-kpi-admission-sub').textContent = `${admBucket.count} ${rcptWord(admBucket.count)}`;
+
+  $('payh-kpi-recurring').textContent = formatINR(recBucket.amount);
+  $('payh-kpi-recurring-sub').textContent = `${recBucket.count} ${rcptWord(recBucket.count)}`;
+
   $('payh-kpi-late-paid').textContent = formatINR(summary.lateFeesCollected);
   $('payh-kpi-late-waived').textContent = formatINR(summary.lateFeesWaived);
   $('payh-kpi-waiver-sub').textContent = `${summary.waiverCount} ${waiverWord(summary.waiverCount)}`;
-
-  const strip = $('payh-breakdown-strip');
-  const chipsWrap = $('payh-type-chips');
-  if (chipsWrap && strip) {
-    chipsWrap.innerHTML = '';
-    const order = getPaymentChipOrder(state.ctx);
-    let shown = 0;
-    for (const key of order) {
-      const bucket = summary.byType[key];
-      if (!bucket || (bucket.count === 0 && bucket.amount === 0)) continue;
-      shown += 1;
-      const chip = mk('span', 'fr-chip');
-      chip.appendChild(mk('span', '', `${bucket.label} (${bucket.count}):`));
-      chip.appendChild(mk('strong', '', formatINR(bucket.amount)));
-      chipsWrap.appendChild(chip);
-    }
-    // Hide the strip entirely if zero categories exist so no empty white box renders
-    strip.hidden = shown === 0;
-  }
 }
 
 function renderTablePage() {

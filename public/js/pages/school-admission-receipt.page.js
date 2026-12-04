@@ -3,12 +3,12 @@
 // Scope: Super Admin.
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.210';
-import { createSelect } from '../components/ui-select.js?v=1.8.210';
-import { formatDateIN } from '../utils/formatter.js?v=1.8.210';
-import { buildSchoolReceiptData, fmtRs } from '../utils/school-receipt.js?v=1.8.210';
-import { downloadSchoolReceiptPdf } from '../utils/school-receipt-pdf.js?v=1.8.210';
-import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.210';
+import { showToast } from '../components/toast.js?v=1.8.211';
+import { createSelect } from '../components/ui-select.js?v=1.8.211';
+import { formatDateIN } from '../utils/formatter.js?v=1.8.211';
+import { buildSchoolReceiptData, fmtRs } from '../utils/school-receipt.js?v=1.8.211';
+import { downloadSchoolReceiptPdf } from '../utils/school-receipt-pdf.js?v=1.8.211';
+import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.211';
 
 const COL = 'students';
 let studentDocId = '';

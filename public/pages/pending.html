@@ -1,7 +1,8 @@
 <div class="fr-wrap" id="pending-page">
   <div class="lp-head-row">
     <section class="pg-head">
-      <div class="pg-crumbs">Fees / <span id="pend-crumb-ctx">Youth Centre</span> / <span>Pending &amp; Overdue</span></div>
+      <div class="pg-crumbs">Fees / <span id="pend-crumb-ctx">Youth Centre</span> / <span>Pending &amp; Overdue</span>
+      </div>
       <h2 id="pend-title">Pending &amp; Overdue</h2>
       <p id="pend-subtitle">Loading pending &amp; overdue schedule...</p>
     </section>
@@ -9,16 +10,18 @@
       <span id="pend-branch-badge" class="fr-chip" hidden></span>
       <div class="ui-input-wrap lp-head-search-wrap fr-head-search">
         <i data-lucide="search"></i>
-        <input type="search" id="pend-search" class="ui-input" placeholder="Search name, ID, phone, course" autocomplete="off" aria-label="Search overdue students" />
+        <input type="search" id="pend-search" class="ui-input" placeholder="Search name, ID, phone, course"
+          autocomplete="off" aria-label="Search overdue students" />
       </div>
-      <button type="button" class="ui-btn ghost lp-refresh" id="pend-refresh" aria-label="Refresh pending report" title="Refresh">
-        <i data-lucide="refresh-cw"></i>
+      <button type="button" class="ui-btn ghost lp-refresh" id="pend-refresh" aria-label="Refresh pending report"
+        title="Refresh">
+        <i data-lucide="refresh-cw" aria-hidden="true"></i>
       </button>
-      <button type="button" class="ui-btn ghost fr-compact-btn" id="pend-export-csv" title="Export CSV">
-        <i data-lucide="download"></i><span>Export CSV</span>
+      <button type="button" class="ui-btn ghost rc-icon-btn fr-head-icon" id="pend-export-csv" aria-label="Export CSV" title="Export CSV">
+        <i data-lucide="download" aria-hidden="true"></i>
       </button>
-      <button type="button" class="ui-btn ghost fr-compact-btn" id="pend-print" title="Print Report">
-        <i data-lucide="printer"></i><span>Print Report</span>
+      <button type="button" class="ui-btn ghost rc-icon-btn fr-head-icon" id="pend-print" aria-label="Print report" title="Print report">
+        <i data-lucide="printer" aria-hidden="true"></i>
       </button>
     </div>
   </div>
@@ -116,7 +119,8 @@
       <i data-lucide="alert-circle" style="color:var(--danger);"></i>
       <h3>Could not load overdue fees</h3>
       <p id="pend-error-msg">Unable to load overdue records right now.</p>
-      <button type="button" class="ui-btn primary" id="pend-retry"><i data-lucide="refresh-cw"></i><span>Retry</span></button>
+      <button type="button" class="ui-btn primary" id="pend-retry"><i
+          data-lucide="refresh-cw"></i><span>Retry</span></button>
     </div>
 
     <div class="adm-scroll" id="pend-scroll-wrap">

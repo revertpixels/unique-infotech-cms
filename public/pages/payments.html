@@ -12,13 +12,13 @@
         <input type="search" id="payh-search" class="ui-input" placeholder="Search name, ID, phone, receipt" autocomplete="off" aria-label="Search payments" />
       </div>
       <button type="button" class="ui-btn ghost lp-refresh" id="payh-refresh" aria-label="Refresh payments" title="Refresh">
-        <i data-lucide="refresh-cw"></i>
+        <i data-lucide="refresh-cw" aria-hidden="true"></i>
       </button>
-      <button type="button" class="ui-btn ghost fr-compact-btn" id="payh-export-csv" title="Export CSV">
-        <i data-lucide="download"></i><span>Export CSV</span>
+      <button type="button" class="ui-btn ghost rc-icon-btn fr-head-icon" id="payh-export-csv" aria-label="Export CSV" title="Export CSV">
+        <i data-lucide="download" aria-hidden="true"></i>
       </button>
-      <button type="button" class="ui-btn ghost fr-compact-btn" id="payh-print" title="Daily Cash Report">
-        <i data-lucide="printer"></i><span>Daily Cash Report</span>
+      <button type="button" class="ui-btn ghost rc-icon-btn fr-head-icon" id="payh-print" aria-label="Daily cash report" title="Daily cash report">
+        <i data-lucide="printer" aria-hidden="true"></i>
       </button>
     </div>
   </div>
@@ -35,7 +35,7 @@
     </div>
   </div>
 
-  <!-- 5 Summary Stat Cards -->
+  <!-- 5 Summary Stat Cards (replaced synchronously on mount by fr-kpis.js unified strip) -->
   <div class="lp-stats cols-5" id="payh-stats">
     <div class="lp-stat green">
       <div class="lp-stat-ic"><i data-lucide="indian-rupee"></i></div>
@@ -46,19 +46,19 @@
       </div>
     </div>
     <div class="lp-stat sky">
-      <div class="lp-stat-ic"><i data-lucide="banknote"></i></div>
+      <div class="lp-stat-ic"><i data-lucide="user-plus"></i></div>
       <div class="lp-stat-txt">
-        <span class="lp-stat-label">Cash Collected</span>
-        <span class="lp-stat-value" id="payh-kpi-cash">—</span>
-        <span class="lp-stat-sub" id="payh-kpi-cash-sub">0 receipts</span>
+        <span class="lp-stat-label">Admission Fee Collected</span>
+        <span class="lp-stat-value" id="payh-kpi-admission">—</span>
+        <span class="lp-stat-sub" id="payh-kpi-admission-sub">0 receipts</span>
       </div>
     </div>
     <div class="lp-stat indigo">
-      <div class="lp-stat-ic"><i data-lucide="smartphone"></i></div>
+      <div class="lp-stat-ic"><i data-lucide="layers"></i></div>
       <div class="lp-stat-txt">
-        <span class="lp-stat-label">UPI / Bank</span>
-        <span class="lp-stat-value" id="payh-kpi-upi">—</span>
-        <span class="lp-stat-sub" id="payh-kpi-upi-sub">0 digital receipts</span>
+        <span class="lp-stat-label">Installments Collected</span>
+        <span class="lp-stat-value" id="payh-kpi-recurring">—</span>
+        <span class="lp-stat-sub" id="payh-kpi-recurring-sub">0 receipts</span>
       </div>
     </div>
     <div class="lp-stat amber">
@@ -77,11 +77,6 @@
         <span class="lp-stat-sub" id="payh-kpi-waiver-sub">0 waiver logs</span>
       </div>
     </div>
-  </div>
-
-  <!-- Category Breakdown Strip (hidden when empty or loading — no blank strip above search bar) -->
-  <div class="fr-breakdown-bar" id="payh-breakdown-strip" hidden>
-    <div class="fr-chips" id="payh-type-chips"></div>
   </div>
 
   <!-- Partial Pagination Notice -->

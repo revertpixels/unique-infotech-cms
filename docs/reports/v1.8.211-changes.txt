@@ -1,0 +1,196 @@
+=== git status --short ===
+M  docs/02-PROGRESS-LOG.md
+A  docs/reports/v1.8.211-report.md
+A  docs/reports/v1.8.211-screens/after-kids-dashboard-1366.png
+A  docs/reports/v1.8.211-screens/after-kids-dashboard-1920.png
+A  docs/reports/v1.8.211-screens/after-kids-payments-1366.png
+A  docs/reports/v1.8.211-screens/after-kids-payments-1920.png
+A  docs/reports/v1.8.211-screens/after-kids-pending-1366.png
+A  docs/reports/v1.8.211-screens/after-kids-pending-1920.png
+A  docs/reports/v1.8.211-screens/after-youth-dashboard-1366.png
+A  docs/reports/v1.8.211-screens/after-youth-dashboard-1920.png
+A  docs/reports/v1.8.211-screens/after-youth-payments-1366.png
+A  docs/reports/v1.8.211-screens/after-youth-payments-1920.png
+A  docs/reports/v1.8.211-screens/after-youth-pending-1366.png
+A  docs/reports/v1.8.211-screens/after-youth-pending-1920.png
+A  docs/reports/v1.8.211-screens/before-kids-dashboard-1366.png
+A  docs/reports/v1.8.211-screens/before-kids-dashboard-1920.png
+A  docs/reports/v1.8.211-screens/before-kids-payments-1366.png
+A  docs/reports/v1.8.211-screens/before-kids-payments-1920.png
+A  docs/reports/v1.8.211-screens/before-kids-pending-1366.png
+A  docs/reports/v1.8.211-screens/before-kids-pending-1920.png
+A  docs/reports/v1.8.211-screens/before-youth-dashboard-1366.png
+A  docs/reports/v1.8.211-screens/before-youth-dashboard-1920.png
+A  docs/reports/v1.8.211-screens/before-youth-payments-1366.png
+A  docs/reports/v1.8.211-screens/before-youth-payments-1920.png
+A  docs/reports/v1.8.211-screens/before-youth-pending-1366.png
+A  docs/reports/v1.8.211-screens/before-youth-pending-1920.png
+A  docs/reports/v1.8.211-screens/compare-youth-vs-kids-kpis.png
+M  public/css/components/ref-cards.css
+M  public/css/pages/dashboard.css
+M  public/css/pages/financial-reports.css
+M  public/index.html
+M  public/js/components/branch-batch-filter.js
+M  public/js/components/date-range-control.js
+M  public/js/components/pagination.js
+M  public/js/components/payment-details-modal.js
+M  public/js/components/payment-popup.js
+M  public/js/components/profile-modal.js
+M  public/js/components/sidebar.js
+M  public/js/components/topbar.js
+M  public/js/core/app.js
+M  public/js/core/data-transfer.js
+M  public/js/core/guard.js
+M  public/js/core/router.js
+M  public/js/core/sessions.js
+M  public/js/pages/admission-receipt.page.js
+M  public/js/pages/admissions.page.js
+M  public/js/pages/archives.page.js
+M  public/js/pages/authorised-users.js
+M  public/js/pages/batches.page.js
+M  public/js/pages/branch-heads.page.js
+M  public/js/pages/branches.page.js
+M  public/js/pages/courses.page.js
+M  public/js/pages/dashboard.page.js
+M  public/js/pages/login.page.js
+M  public/js/pages/org-details.page.js
+M  public/js/pages/pay-fees.page.js
+M  public/js/pages/payment-receipt.page.js
+M  public/js/pages/payments.page.js
+M  public/js/pages/pending.page.js
+M  public/js/pages/reports.page.js
+M  public/js/pages/school-admission-receipt.page.js
+M  public/js/pages/school-admissions.page.js
+M  public/js/pages/school-break.page.js
+M  public/js/pages/school-delete.page.js
+M  public/js/pages/school-end.page.js
+M  public/js/pages/school-fee-payment.page.js
+M  public/js/pages/school-fees.page.js
+M  public/js/pages/school-students.page.js
+M  public/js/pages/school-transfer.page.js
+M  public/js/pages/sessions.page.js
+M  public/js/pages/student-profile.page.js
+M  public/js/services/archive.service.js
+M  public/js/services/dashboard.service.js
+M  public/js/services/payment.service.js
+M  public/js/services/report.service.js
+M  public/js/services/user-directory.service.js
+M  public/js/utils/admission-receipt-pdf.js
+M  public/js/utils/admission-receipt.js
+M  public/js/utils/archive-viewer-builder.js
+M  public/js/utils/course-rank.js
+M  public/js/utils/fr-kpis.js
+M  public/js/utils/school-billing.js
+M  public/js/utils/school-break-modals.js
+M  public/js/utils/school-lifecycle.js
+M  public/js/utils/school-receipt-pdf.js
+M  public/js/utils/school-receipt.js
+M  public/js/utils/session-rules.js
+M  public/js/utils/student-media.js
+M  public/pages/batches.html
+M  public/pages/dashboard.html
+M  public/pages/login.html
+M  public/pages/payments.html
+M  public/pages/pending.html
+
+=== v1.8.211 Diff Stat vs v1.8.210 (4c8a8ab) ===
+docs/02-PROGRESS-LOG.md                            |   7 ++
+ docs/reports/v1.8.211-report.md                    | 119 +++++++++++++++++++
+ .../v1.8.211-screens/after-kids-dashboard-1366.png | Bin 0 -> 112478 bytes
+ .../v1.8.211-screens/after-kids-dashboard-1920.png | Bin 0 -> 117782 bytes
+ .../v1.8.211-screens/after-kids-payments-1366.png  | Bin 0 -> 162711 bytes
+ .../v1.8.211-screens/after-kids-payments-1920.png  | Bin 0 -> 176218 bytes
+ .../v1.8.211-screens/after-kids-pending-1366.png   | Bin 0 -> 141620 bytes
+ .../v1.8.211-screens/after-kids-pending-1920.png   | Bin 0 -> 148862 bytes
+ .../after-youth-dashboard-1366.png                 | Bin 0 -> 239691 bytes
+ .../after-youth-dashboard-1920.png                 | Bin 0 -> 253560 bytes
+ .../v1.8.211-screens/after-youth-payments-1366.png | Bin 0 -> 200444 bytes
+ .../v1.8.211-screens/after-youth-payments-1920.png | Bin 0 -> 234513 bytes
+ .../v1.8.211-screens/after-youth-pending-1366.png  | Bin 0 -> 156438 bytes
+ .../v1.8.211-screens/after-youth-pending-1920.png  | Bin 0 -> 165578 bytes
+ .../before-kids-dashboard-1366.png                 | Bin 0 -> 117654 bytes
+ .../before-kids-dashboard-1920.png                 | Bin 0 -> 121410 bytes
+ .../v1.8.211-screens/before-kids-payments-1366.png | Bin 0 -> 173384 bytes
+ .../v1.8.211-screens/before-kids-payments-1920.png | Bin 0 -> 185703 bytes
+ .../v1.8.211-screens/before-kids-pending-1366.png  | Bin 0 -> 150445 bytes
+ .../v1.8.211-screens/before-kids-pending-1920.png  | Bin 0 -> 153381 bytes
+ .../before-youth-dashboard-1366.png                | Bin 0 -> 234552 bytes
+ .../before-youth-dashboard-1920.png                | Bin 0 -> 247591 bytes
+ .../before-youth-payments-1366.png                 | Bin 0 -> 194729 bytes
+ .../before-youth-payments-1920.png                 | Bin 0 -> 243855 bytes
+ .../v1.8.211-screens/before-youth-pending-1366.png | Bin 0 -> 157459 bytes
+ .../v1.8.211-screens/before-youth-pending-1920.png | Bin 0 -> 164837 bytes
+ .../compare-youth-vs-kids-kpis.png                 | Bin 0 -> 266748 bytes
+ public/css/components/ref-cards.css                |  24 +++-
+ public/css/pages/dashboard.css                     |  17 ++-
+ public/css/pages/financial-reports.css             | 128 ++++++---------------
+ public/index.html                                  |  36 +++---
+ public/js/components/branch-batch-filter.js        |   4 +-
+ public/js/components/date-range-control.js         |   2 +-
+ public/js/components/pagination.js                 |   2 +-
+ public/js/components/payment-details-modal.js      |   8 +-
+ public/js/components/payment-popup.js              |  22 ++--
+ public/js/components/profile-modal.js              |  14 +--
+ public/js/components/sidebar.js                    |  10 +-
+ public/js/components/topbar.js                     |  12 +-
+ public/js/core/app.js                              |   2 +-
+ public/js/core/data-transfer.js                    |   6 +-
+ public/js/core/guard.js                            |  14 +--
+ public/js/core/router.js                           |   8 +-
+ public/js/core/sessions.js                         |   2 +-
+ public/js/pages/admission-receipt.page.js          |  10 +-
+ public/js/pages/admissions.page.js                 |  52 ++++-----
+ public/js/pages/archives.page.js                   |  16 +--
+ public/js/pages/authorised-users.js                |  20 ++--
+ public/js/pages/batches.page.js                    |  26 ++---
+ public/js/pages/branch-heads.page.js               |  18 +--
+ public/js/pages/branches.page.js                   |   8 +-
+ public/js/pages/courses.page.js                    |  12 +-
+ public/js/pages/dashboard.page.js                  |  30 ++---
+ public/js/pages/login.page.js                      |   6 +-
+ public/js/pages/org-details.page.js                |  14 +--
+ public/js/pages/pay-fees.page.js                   |  22 ++--
+ public/js/pages/payment-receipt.page.js            |  16 +--
+ public/js/pages/payments.page.js                   |  79 +++++--------
+ public/js/pages/pending.page.js                    |  39 +++----
+ public/js/pages/reports.page.js                    |  20 ++--
+ public/js/pages/school-admission-receipt.page.js   |  12 +-
+ public/js/pages/school-admissions.page.js          |  52 ++++-----
+ public/js/pages/school-break.page.js               |  16 +--
+ public/js/pages/school-delete.page.js              |   6 +-
+ public/js/pages/school-end.page.js                 |   8 +-
+ public/js/pages/school-fee-payment.page.js         |  10 +-
+ public/js/pages/school-fees.page.js                |  22 ++--
+ public/js/pages/school-students.page.js            |  24 ++--
+ public/js/pages/school-transfer.page.js            |  10 +-
+ public/js/pages/sessions.page.js                   |   8 +-
+ public/js/pages/student-profile.page.js            |  42 +++----
+ public/js/services/archive.service.js              |  18 +--
+ public/js/services/dashboard.service.js            |   6 +-
+ public/js/services/payment.service.js              |  10 +-
+ public/js/services/report.service.js               |  20 ++--
+ public/js/services/user-directory.service.js       |   2 +-
+ public/js/utils/admission-receipt-pdf.js           |   2 +-
+ public/js/utils/admission-receipt.js               |   6 +-
+ public/js/utils/archive-viewer-builder.js          |   4 +-
+ public/js/utils/course-rank.js                     |   2 +-
+ public/js/utils/fr-kpis.js                         | 121 +++++++------------
+ public/js/utils/school-billing.js                  |  12 +-
+ public/js/utils/school-break-modals.js             |  24 ++--
+ public/js/utils/school-lifecycle.js                |   6 +-
+ public/js/utils/school-receipt-pdf.js              |   2 +-
+ public/js/utils/school-receipt.js                  |   4 +-
+ public/js/utils/session-rules.js                   |   2 +-
+ public/js/utils/student-media.js                   |   2 +-
+ public/pages/batches.html                          |   2 +-
+ public/pages/dashboard.html                        | 117 ++++++++++---------
+ public/pages/login.html                            |   2 +-
+ public/pages/payments.html                         |  33 +++---
+ public/pages/pending.html                          |  24 ++--
+ 93 files changed, 747 insertions(+), 709 deletions(-)
+
+=== Dashboard & Shared CSS Non-Version Audit (e5023c9 -> 4c8a8ab before v1.8.211) ===
+public/pages/dashboard.html: 0 lines changed
+public/css/pages/dashboard.css: 0 lines changed
+public/js/pages/dashboard.page.js: version query strings only (?v=1.8.209 -> ?v=1.8.210)
+Shared CSS (main.css, variables.css, ref-cards.css, list-page.css, ui-kit.css, cards.css, tables.css): 0 lines changed

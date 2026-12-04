@@ -189,6 +189,10 @@
   overflow: hidden;
 }
 
+.rc-stat-strip.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .rc-stat-strip + .rc-stat-strip {
   margin-top: 14px;
 }
@@ -202,10 +206,19 @@
   min-height: 156px;
 }
 
+.rc-stat-cell.kpi-green  { --kpi-c: #15803D; }
+.rc-stat-cell.kpi-blue   { --kpi-c: #2563EB; }
+.rc-stat-cell.kpi-teal   { --kpi-c: #0F766E; }
+.rc-stat-cell.kpi-indigo { --kpi-c: #4338CA; }
+.rc-stat-cell.kpi-amber  { --kpi-c: #B45309; }
+.rc-stat-cell.kpi-orange { --kpi-c: #C2410C; }
+.rc-stat-cell.kpi-red    { --kpi-c: #DC2626; }
+.rc-stat-cell.kpi-violet { --kpi-c: #6D28D9; }
+
 .rc-stat-ic {
   display: flex;
   align-items: center;
-  color: var(--rc-text-mute);
+  color: var(--kpi-c, var(--rc-text-mute));
   margin-bottom: 11px;
 }
 
@@ -218,8 +231,8 @@
 .rc-stat-label {
   display: block;
   font-size: 12px;
-  font-weight: 500;
-  color: var(--rc-text-sec);
+  font-weight: 600;
+  color: var(--kpi-c, var(--rc-text-sec));
   margin-bottom: 6px;
 }
 
@@ -634,7 +647,7 @@
 
 /* ---------- Responsive Breakpoints ---------- */
 @media (max-width: 1200px) {
-  .rc-stat-strip {
+  .rc-stat-strip:not(.cols-3) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .rc-row-2-1 {
@@ -654,7 +667,8 @@
 }
 
 @media (max-width: 560px) {
-  .rc-stat-strip {
+  .rc-stat-strip,
+  .rc-stat-strip.cols-3 {
     grid-template-columns: 1fr;
   }
   .rc-stat-cell {

@@ -39,6 +39,13 @@
 
 ---
 
+### [2026-12-04 21:45] Version 1.8.211 — Unified Dashboard & KPI Box Design, Semantic Palette, Fee-Type Strip Removal & Icon Header Buttons
+- **Part 1 (Dashboard Safety Check):** Audited `dashboard.html`, `dashboard.css`, `dashboard.page.js`, and shared CSS vs `v1.8.209` (`e5023c9`): 0 non-version differences; live Youth & Kids Dashboards matched `v1.8.209` numbers, charts, links, and `.is-danger` amount toggles.
+- **Part 2 (Remove Fee-Type Strip):** Deleted `#payh-breakdown-strip` and `#payh-type-chips` from `payments.html` and `payments.page.js` (keeping CSV/Print/archive CSS intact) with clean `16px` spacing above the filter bar.
+- **Part 3 & 4 (One KPI Box Design & New 5 Boxes):** Replaced `fr-kids-kpis` and Kids Dashboard's `.lp-stat` cards with one shared `.rc-scope > .rc-stat-strip` design (`6px` radius, hairline dividers, `0` shadow, semantic `.kpi-*` coloured icons & matching titles in `ref-cards.css`, Youth & Kids Dashboards, Payment History, Pending); updated Payment History 5 boxes (Youth: Total / Admission Fee / Installments / Late Collected / Late Waived; Kids: Total / Admission Fees / Monthly Fees / Late Collected / Late Waived); unified Filter Bar & Table card corners to `6px`.
+- **Part 5 (Icon-Only Header Buttons):** Converted `Export CSV`, `Daily cash report`, and `Print report` in `payments.html` & `pending.html` to `42×42px` square `.fr-head-icon` buttons matching `.lp-refresh` with `title`, `aria-label`, and `cursor: pointer`.
+- **Verification:** `check-imports.js` (`121` files, `0` errors), `run-tests.mjs` (Sections 1–17), `verify-router-regression.mjs`, `verify-reports.mjs`, `verify-dashboard.mjs`, and `run-emu-suite.mjs` (all 9 Chrome + Emulator suites incl. `verify-v18211.mjs`) passed with `0` console/page errors.
+
 ### [2026-12-04 12:35] Version 1.8.210 — Students Header Search/1-Row Filters (Part A) & Dashboard-Matched Payment/Pending KPI Boxes (Part B)
 - **Context / Goal:** Deliver two independently revertable commits (`Part A`: Students header search/refresh & single-row 5-filter bar; `Part B`: undo wrong Dashboard test edits and restyle Payment History & Pending KPI boxes to match Youth & Kids Dashboards cleanly).
 - **Part A — Students Header Search + 1-Row 5-Filter Bar (Commit `0fd9e48`):**

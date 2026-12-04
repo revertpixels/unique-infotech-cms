@@ -93,7 +93,8 @@
 .dash-wrap .rc-card,
 .dash-wrap .rc-stat-strip,
 .dash-wrap .arx-reminder,
-.dash-wrap .adm-notice {
+.dash-wrap .adm-notice,
+#dash-kids-breaks-card {
   border-radius: var(--rc-r, 6px);
   box-shadow: none;
 }
@@ -423,13 +424,15 @@
 }
 
 /* ---------- 3c. KPI STAT STRIP ROWS (tight 8/4/8 rhythm, uniform 20px padding) ---------- */
-.dash-kpi-sec {
+.dash-kpi-sec,
+.dash-kids-kpi-sec {
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
 
-.dash-kpi-sec .rc-stat-strip + .rc-stat-strip {
+.dash-kpi-sec .rc-stat-strip + .rc-stat-strip,
+.dash-kids-kpi-sec .rc-stat-strip + .rc-stat-strip {
   margin-top: 0;
 }
 
@@ -456,17 +459,18 @@
 }
 
 .dash-stat-link {
+  cursor: pointer;
   text-decoration: none;
   color: inherit;
   transition: background .15s;
 }
 
 .dash-stat-link:hover {
-  background: #FFF9F9;
+  background: color-mix(in srgb, var(--kpi-c, var(--rc-danger, #DC2626)) 4%, #FFFFFF);
 }
 
 .dash-stat-link:focus-visible {
-  outline: 2px solid var(--rc-danger, #DC2626);
+  outline: 2px solid var(--kpi-c, var(--rc-danger, #DC2626));
   outline-offset: -2px;
 }
 
@@ -901,7 +905,7 @@
 
 /* ---------- RESPONSIVE BREAKPOINTS ---------- */
 @media (max-width: 1200px) {
-  .dash-wrap .rc-stat-strip {
+  .dash-wrap .rc-stat-strip:not(.cols-3) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -946,6 +950,7 @@
 
 @media (max-width: 640px) {
   .dash-wrap .rc-stat-strip,
+  .dash-wrap .rc-stat-strip.cols-3,
   .dash-row-3 {
     grid-template-columns: 1fr;
   }

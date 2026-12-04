@@ -1471,17 +1471,32 @@ td.fr-action-td {
   display: none !important;
 }
 
-/* Header buttons compact icon-only when header is tight <= 1320px */
+/* Header icon-only action buttons (Export CSV / Daily Cash Report / Print Report) matching Refresh */
+.lp-head-row .lp-head-actions .fr-head-icon {
+  width: var(--ctrl-h, 42px);
+  min-width: var(--ctrl-h, 42px);
+  height: var(--ctrl-h, 42px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-ctrl);
+  background: var(--surface);
+  color: var(--text-mute);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background .15s, color .15s;
+}
+.lp-head-row .lp-head-actions .fr-head-icon svg.lucide {
+  width: 17px;
+  height: 17px;
+}
+.lp-head-row .lp-head-actions .fr-head-icon:hover:not(:disabled) {
+  background: var(--bg);
+  color: var(--primary);
+}
 @media (max-width: 1320px) and (min-width: 769px) {
-  .lp-head-row .lp-head-actions .fr-compact-btn span {
-    display: none;
-  }
-  .lp-head-row .lp-head-actions .fr-compact-btn {
-    width: var(--ctrl-h, 42px);
-    min-width: var(--ctrl-h, 42px);
-    padding: 0;
-    justify-content: center;
-  }
   .fr-head-search {
     width: clamp(200px, 22vw, 260px);
   }
@@ -1720,16 +1735,24 @@ td.fr-action-td {
   }
 }
 
-/* ---------- Payment History & Pending KPI Boxes (v1.8.210: Dashboard parity) ---------- */
+/* ---------- Payment History & Pending Unified KPI Strip, Cards & Corners (v1.8.211) ---------- */
 #payh-stats[hidden],
 #pend-stats[hidden] {
   display: none !important;
 }
 
-/* Youth (#/payments, #/pending): joined .rc-stat-strip matching Youth Dashboard */
+/* Unified corner rounding (6px) on KPI strip, filter bar card, and table card (Youth + Kids) */
+#payments-page .fr-toolbar,
+#payments-page .adm-table-card,
+#pending-page .fr-toolbar,
+#pending-page .adm-table-card {
+  border-radius: var(--rc-r, 6px);
+}
+
+/* Shared joined .rc-stat-strip matching Dashboard across Youth & Kids (theme via --primary) */
 .rc-scope.fr-kpi-strip-host {
   margin-bottom: 16px;
-  --rc-primary: var(--primary, #323A85);
+  --rc-primary: var(--primary);
 }
 
 .rc-scope .fr-stat-strip {
@@ -1830,84 +1853,5 @@ td.fr-action-td {
   }
   .rc-scope .fr-stat-strip > .rc-stat-cell:last-child {
     border-bottom: 0;
-  }
-}
-
-/* Kids (#/school-payments, #/school-pending): .lp-stat cards matching Kids Dashboard */
-.lp-stats.cols-5.fr-kids-kpis {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 16px;
-}
-
-.lp-stats.cols-5.fr-kids-kpis .lp-stat {
-  border: 1px solid var(--border);
-  border-top: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: none;
-  padding: 18px 16px;
-  gap: 12px;
-  align-items: center;
-  min-width: 0;
-}
-
-.lp-stats.cols-5.fr-kids-kpis .lp-stat-ic {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-}
-
-.lp-stats.cols-5.fr-kids-kpis .lp-stat-ic svg,
-.lp-stats.cols-5.fr-kids-kpis .lp-stat-ic svg.lucide {
-  width: 22px;
-  height: 22px;
-}
-
-.lp-stats.cols-5.fr-kids-kpis .lp-stat-label {
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: .06em;
-  line-height: 1.25;
-}
-
-.lp-stats.cols-5.fr-kids-kpis .lp-stat-value {
-  font-size: clamp(23px, 1.9vw, 26px);
-  line-height: 1.15;
-  letter-spacing: -.01em;
-  color: #111827;
-}
-
-.lp-stats.cols-5.fr-kids-kpis .lp-stat-sub {
-  font-size: 12.5px;
-  line-height: 1.35;
-  white-space: normal;
-  overflow: visible;
-  text-overflow: unset;
-}
-
-.lp-stats.cols-5.fr-kids-kpis .lp-stat.teal {
-  --t: var(--primary, #0F766E);
-}
-
-.lp-stats.cols-5.fr-kids-kpis .lp-stat.slate {
-  --t: #475569;
-}
-
-@media (max-width: 1280px) {
-  .lp-stats.cols-5.fr-kids-kpis {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 768px) {
-  .lp-stats.cols-5.fr-kids-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 480px) {
-  .lp-stats.cols-5.fr-kids-kpis {
-    grid-template-columns: 1fr;
   }
 }

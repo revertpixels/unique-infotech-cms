@@ -1,27 +1,27 @@
 // pending.page.js — Shared Overdue Payments view for Youth Centre (#/pending) & Unique Kids (#/school-pending).
 // Matches payments.page.js layout (no inner scroll, shared 10-row pagination bar, short codes, icon actions, details popup).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.210';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.210';
-import { openPopup } from '../components/modal.js?v=1.8.210';
-import { showToast } from '../components/toast.js?v=1.8.210';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.210';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.210';
-import { mountFrKpiStrip, setFrKpiDanger } from '../utils/fr-kpis.js?v=1.8.210';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.210';
+import { createSelect } from '../components/ui-select.js?v=1.8.211';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.211';
+import { openPopup } from '../components/modal.js?v=1.8.211';
+import { showToast } from '../components/toast.js?v=1.8.211';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.211';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.211';
+import { mountFrKpiStrip, setFrKpiDanger } from '../utils/fr-kpis.js?v=1.8.211';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.211';
 import {
   formatCourseOption,
   formatCourseCell,
   formatBranchOption,
   formatBranchCell,
   formatBatchOption
-} from '../utils/entity-labels.js?v=1.8.210';
+} from '../utils/entity-labels.js?v=1.8.211';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.210';
+} from '../core/sessions.js?v=1.8.211';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -52,9 +52,9 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.210';
-import { initials } from '../utils/formatter.js?v=1.8.210';
-import { formatKidsLateFineRuleText, formatKidsBillPillLabel } from '../utils/school-billing.js?v=1.8.210';
+} from '../services/report.service.js?v=1.8.211';
+import { initials } from '../utils/formatter.js?v=1.8.211';
+import { formatKidsLateFineRuleText, formatKidsBillPillLabel } from '../utils/school-billing.js?v=1.8.211';
 
 let state = null;
 let sessionListener = null;
@@ -254,13 +254,12 @@ function initControls() {
   const isSchool = state.ctx === 'school';
 
   mountFrKpiStrip($('pend-stats'), {
-    isSchool,
     items: [
-      { icon: 'users', label: isSchool ? 'Pending Students' : 'Overdue Students', valId: 'pend-kpi-students', subId: 'pend-kpi-students-sub', defaultSub: isSchool ? '0 unpaid bills' : '0 overdue items', kidsTone: 'teal' },
-      { icon: 'alert-circle', label: isSchool ? 'Unpaid Amount' : 'Overdue Amount', valId: 'pend-kpi-overdue', defaultSub: 'Unpaid fee principal', kidsTone: 'red' },
-      { icon: 'clock', label: 'Late Fees', valId: 'pend-kpi-late', subId: 'pend-kpi-late-sub', defaultSub: 'Accrued to today', kidsTone: 'amber' },
-      { icon: 'indian-rupee', label: 'Total to Collect', valId: 'pend-kpi-total-due', defaultSub: 'Fee + late fee payable', kidsTone: 'green' },
-      { icon: 'alarm-clock', label: 'Oldest Overdue', valId: 'pend-kpi-oldest', subId: 'pend-kpi-oldest-sub', defaultSub: isSchool ? 'No overdue bills' : 'No overdue items', kidsTone: 'sky' }
+      { icon: 'users', colorCls: 'kpi-blue', label: isSchool ? 'Pending Students' : 'Overdue Students', valId: 'pend-kpi-students', subId: 'pend-kpi-students-sub', defaultSub: isSchool ? '0 unpaid bills' : '0 overdue items' },
+      { icon: 'alert-circle', colorCls: 'kpi-red', label: isSchool ? 'Unpaid Amount' : 'Overdue Amount', valId: 'pend-kpi-overdue', defaultSub: 'Unpaid fee principal' },
+      { icon: 'clock', colorCls: 'kpi-amber', label: 'Late Fees', valId: 'pend-kpi-late', subId: 'pend-kpi-late-sub', defaultSub: 'Accrued to today' },
+      { icon: 'indian-rupee', colorCls: 'kpi-indigo', label: 'Total to Collect', valId: 'pend-kpi-total-due', defaultSub: 'Fee + late fee payable' },
+      { icon: 'alarm-clock', colorCls: 'kpi-orange', label: 'Oldest Overdue', valId: 'pend-kpi-oldest', subId: 'pend-kpi-oldest-sub', defaultSub: isSchool ? 'No overdue bills' : 'No overdue items' }
     ]
   });
 
@@ -798,7 +797,7 @@ function updateKpiCards(kpi, matching = []) {
     : (kpi.totalRows === 1 ? '1 overdue item' : `${kpi.totalRows} overdue items`);
   const ovValEl = $('pend-kpi-overdue');
   ovValEl.textContent = formatINR(principalTotal);
-  setFrKpiDanger(!isSchool ? ovValEl : null, !isSchool ? ovValEl?.parentElement?.querySelector('.rc-chip') : null, !isSchool && principalTotal > 0);
+  setFrKpiDanger(ovValEl, ovValEl?.parentElement?.querySelector('.rc-chip'), principalTotal > 0);
   $('pend-kpi-late').textContent = formatINR(kpi.lateFeesTotal);
   $('pend-kpi-total-due').textContent = formatINR(grandTotal);
   $('pend-kpi-oldest').textContent = kpi.maxDaysLate > 0

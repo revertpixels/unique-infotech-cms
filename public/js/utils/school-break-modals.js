@@ -6,17 +6,17 @@
 
 import { db } from '../config/firebase-config.js';
 import { collection, doc, getDoc, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.211';
-import { openPopup } from '../components/modal.js?v=1.8.211';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.211';
-import { createSelect } from '../components/ui-select.js?v=1.8.211';
-import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.211';
-import { formatINR } from '../utils/formatter.js?v=1.8.211';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.211';
-import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.211';
-import { getUpgradeTargetCourses, validateCourseUpgrade } from './course-rank.js?v=1.8.211';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.211';
-import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.211';
+import { showToast } from '../components/toast.js?v=1.8.212';
+import { openPopup } from '../components/modal.js?v=1.8.212';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.212';
+import { createSelect } from '../components/ui-select.js?v=1.8.212';
+import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.212';
+import { formatINR } from '../utils/formatter.js?v=1.8.212';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.212';
+import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.212';
+import { getUpgradeTargetCourses, validateCourseUpgrade } from './course-rank.js?v=1.8.212';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.212';
+import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.212';
 import {
   addMonthsYM,
   ymRange,
@@ -31,7 +31,7 @@ import {
   extendKidsBreak,
   upgradeKidsPackage,
   isBreakOverdueReturn
-} from './school-billing.js?v=1.8.211';
+} from './school-billing.js?v=1.8.212';
 
 function mk(tag, cls, text) {
   const e = document.createElement(tag);
@@ -528,7 +528,9 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
       showToast({ type: 'success', message: `Break recorded for ${selectedStudent.name || 'Student'} (${formatBreakPeriod(fromPicker.value, toPicker.value)}).` });
       window.dispatchEvent(new CustomEvent('uic:data-mutated', { detail: { reason: 'break:start' } }));
       popup.close(true);
-      if (onSuccess) await onSuccess();
+      if (onSuccess) {
+        try { await onSuccess(); } catch (cbErr) { console.error('[school-break-modals] post-upgrade refresh failed', cbErr); }
+      }
     } catch (err) {
       console.error('[school-break-modals] startBreak failed', err);
       showToast({ type: 'error', message: err.message || 'Could not start break.' });
@@ -619,7 +621,9 @@ export async function openKidsResumeBreakModal({ student, breakDoc = null, profi
       showToast({ type: 'success', message: `${student.name || 'Student'} rejoined (billing from ${formatShortMonthYear(returnDate.slice(0, 7))}).` });
       window.dispatchEvent(new CustomEvent('uic:data-mutated', { detail: { reason: 'break:resume' } }));
       popup.close(true);
-      if (onSuccess) await onSuccess();
+      if (onSuccess) {
+        try { await onSuccess(); } catch (cbErr) { console.error('[school-break-modals] post-upgrade refresh failed', cbErr); }
+      }
     } catch (err) {
       console.error('[school-break-modals] resumeBreak failed', err);
       showToast({ type: 'error', message: err.message || 'Could not resume student.' });
@@ -715,7 +719,9 @@ export async function openKidsExtendBreakModal({ student, breakDoc = null, profi
       showToast({ type: 'success', message: `Break updated to ${formatBreakPeriod(startYM, endPicker.value)}.` });
       window.dispatchEvent(new CustomEvent('uic:data-mutated', { detail: { reason: 'break:extend' } }));
       popup.close(true);
-      if (onSuccess) await onSuccess();
+      if (onSuccess) {
+        try { await onSuccess(); } catch (cbErr) { console.error('[school-break-modals] post-upgrade refresh failed', cbErr); }
+      }
     } catch (err) {
       console.error('[school-break-modals] extendBreak failed', err);
       showToast({ type: 'error', message: err.message || 'Could not extend break.' });
@@ -1001,7 +1007,9 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
       showToast({ type: 'success', message: `Upgraded to ${cr.name || cr.id}; new fee starts ${formatShortMonthYear(st.value)}.` });
       window.dispatchEvent(new CustomEvent('uic:data-mutated', { detail: { reason: 'student:upgrade' } }));
       popup.close(true);
-      if (onSuccess) await onSuccess();
+      if (onSuccess) {
+        try { await onSuccess(); } catch (cbErr) { console.error('[school-break-modals] post-upgrade refresh failed', cbErr); }
+      }
     } catch (err) {
       console.error('[school-break-modals] upgrade failed', err);
       showToast({ type: 'error', message: err.message || 'Could not upgrade package.' });

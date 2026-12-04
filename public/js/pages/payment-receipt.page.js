@@ -2,19 +2,19 @@
 // Matches reference-templates/monthly-payment-receipt (2).html and monthly-payment-receipt-late-fine (1).html
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { inWords } from '../utils/admission-receipt.js?v=1.8.211';
-import { showToast } from '../components/toast.js?v=1.8.211';
-import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.211';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.211';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.211';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.211';
-import { dueDateForMonth, formatShortMonthYear, getKidsLateFineConfig, formatDayOrdinal } from '../utils/school-billing.js?v=1.8.211';
+import { inWords } from '../utils/admission-receipt.js?v=1.8.212';
+import { showToast } from '../components/toast.js?v=1.8.212';
+import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.212';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.212';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.212';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.212';
+import { dueDateForMonth, formatShortMonthYear, getKidsLateFineConfig, formatDayOrdinal } from '../utils/school-billing.js?v=1.8.212';
 import {
   fetchStudentPayments,
   isInstallmentPaid,
   installmentCourseFee,
   installmentBalanceDue
-} from '../services/payment.service.js?v=1.8.211';
+} from '../services/payment.service.js?v=1.8.212';
 
 function $(id) {
   return document.getElementById(id);
@@ -53,7 +53,7 @@ async function waitForReceiptAssets(root) {
   const imgs = Array.from(root.querySelectorAll('img'));
   await Promise.all(imgs.map((img) => {
     if (img.complete) {
-      return typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
+      return typeof img.decode === 'function' ? img.decode().catch(() => { }) : Promise.resolve();
     }
     return new Promise((resolve) => {
       img.addEventListener('load', resolve, { once: true });
@@ -247,7 +247,7 @@ async function loadAndRenderReceipt() {
         const orgSnap = await getDoc(doc(db, 'settings', 'org_config'));
         if (orgSnap.exists()) org = orgSnap.data();
       }
-    } catch (_) {}
+    } catch (_) { }
     const orgLogo = org.logo || org.logoUrl || '/assets/images/logo-192.jpg';
 
     let branch = null;
@@ -255,7 +255,7 @@ async function loadAndRenderReceipt() {
       try {
         const bSnap = await getDoc(doc(db, 'branches', student.branchId));
         if (bSnap.exists()) branch = bSnap.data();
-      } catch (_) {}
+      } catch (_) { }
     }
 
     // 4. Fetch student ledger data
@@ -282,7 +282,7 @@ async function loadAndRenderReceipt() {
           allDocs.docs.forEach((d) => { docsMap[d.id] = { id: d.id, ...d.data() }; });
           photoUrl = getStudentPhotoSrc(student, docsMap);
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     if (isKids) {
@@ -502,10 +502,10 @@ function renderReceiptHTML({ student, payment, org, orgLogo, branch, allPayments
           ` : `
             <!-- Installments only (no admission fee, no study material, no exam fee) -->
             ${sched.map(it => {
-              const itNo = Number(it.no ?? it.installmentNo);
-              const isCur = isInstallment && itNo === instNo;
-              const paid = isInstallmentPaid(it, allPayments, student);
-              return `
+    const itNo = Number(it.no ?? it.installmentNo);
+    const isCur = isInstallment && itNo === instNo;
+    const paid = isInstallmentPaid(it, allPayments, student);
+    return `
                 <tr class="${isCur ? 'cur' : ''}">
                   <td>Instalment ${itNo} of ${sched.length || 4} ${isCur ? '(this receipt)' : ''}</td>
                   <td>${fmtDate(it.due)}</td>
@@ -513,7 +513,7 @@ function renderReceiptHTML({ student, payment, org, orgLogo, branch, allPayments
                   <td>${fmtMoney(it.amount || 0)}</td>
                 </tr>
               `;
-            }).join('')}
+  }).join('')}
           `}
         </tbody>
       </table>
@@ -756,20 +756,20 @@ function renderKidsReceiptHTML({ student, payment, org, orgLogo, bills, photoUrl
               <td>${fmtMoney(totalReceived)}</td>
             </tr>
           ` : ledgerBills.map((b) => {
-            const st = String(b.status || 'unpaid').toLowerCase();
-            const allocMatch = Array.isArray(payment.allocations)
-              ? payment.allocations.find((a) => a.billId === b.id || (b.month && a.month === b.month))
-              : null;
-            const isCur = Boolean(allocMatch) || batchBillIds.has(b.id) || (thisBill && b.id === thisBill.id) || (monthStr && b.month === monthStr);
-            const pillCls = st === 'paid' ? '' : (st === 'partial' ? 'due' : 'due');
-            const stLabel = st === 'paid' ? 'Paid' : (st === 'partial' ? 'Partial' : 'Due');
-            const rowAmt = isCur
-              ? (allocMatch ? Number(allocMatch.amountPaid ?? (allocMatch.feeCovered + allocMatch.lateFeeCovered)) : totalReceived)
-              : Number(b.monthlyFee || 0);
-            const dueText = (st === 'unpaid' || st === 'partial')
-              ? (b.month ? dueDateForMonth(b.month) : (b.dueDate || ''))
-              : (b.dueDate || (b.month ? dueDateForMonth(b.month) : ''));
-            return `
+    const st = String(b.status || 'unpaid').toLowerCase();
+    const allocMatch = Array.isArray(payment.allocations)
+      ? payment.allocations.find((a) => a.billId === b.id || (b.month && a.month === b.month))
+      : null;
+    const isCur = Boolean(allocMatch) || batchBillIds.has(b.id) || (thisBill && b.id === thisBill.id) || (monthStr && b.month === monthStr);
+    const pillCls = st === 'paid' ? '' : (st === 'partial' ? 'due' : 'due');
+    const stLabel = st === 'paid' ? 'Paid' : (st === 'partial' ? 'Partial' : 'Due');
+    const rowAmt = isCur
+      ? (allocMatch ? Number(allocMatch.amountPaid ?? (allocMatch.feeCovered + allocMatch.lateFeeCovered)) : totalReceived)
+      : Number(b.monthlyFee || 0);
+    const dueText = (st === 'unpaid' || st === 'partial')
+      ? (b.month ? dueDateForMonth(b.month) : (b.dueDate || ''))
+      : (b.dueDate || (b.month ? dueDateForMonth(b.month) : ''));
+    return `
               <tr class="${isCur ? 'cur' : ''}">
                 <td>${escapeHtml(b.month ? formatShortMonthYear(b.month) : 'Monthly bill')} ${isCur ? '(this receipt)' : ''}</td>
                 <td>${escapeHtml(fmtDate(dueText))}</td>
@@ -777,7 +777,7 @@ function renderKidsReceiptHTML({ student, payment, org, orgLogo, bills, photoUrl
                 <td>${fmtMoney(rowAmt)}</td>
               </tr>
             `;
-          }).join('')}
+  }).join('')}
         </tbody>
       </table>
     </div>
@@ -811,7 +811,11 @@ function renderKidsReceiptHTML({ student, payment, org, orgLogo, bills, photoUrl
 async function downloadReceiptPdf() {
   if (isDownloadingPdf) return;
   const dlBtn = $('mpr-download');
-  if (dlBtn) dlBtn.textContent = 'Preparing PDF…';
+  const startHash = location.hash;
+  if (dlBtn) {
+    dlBtn.disabled = true;
+    dlBtn.textContent = 'Preparing PDF…';
+  }
   isDownloadingPdf = true;
 
   try {
@@ -820,12 +824,14 @@ async function downloadReceiptPdf() {
       await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
     }
     if (!window.jspdf) {
-      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', '/vendor/jspdf.umd.min.js');
     }
 
     const page = $('mpr-sheet');
+    if (!page || !page.isConnected || location.hash !== startHash) return;
     // Ensure fonts and all images are settled before rendering canvas
     await waitForReceiptAssets(page);
+    if (!page.isConnected || location.hash !== startHash) return;
 
     const canvas = await window.html2canvas(page, {
       scale: 3,
@@ -857,24 +863,36 @@ async function downloadReceiptPdf() {
     pdf.save(filename);
     showToast({ type: 'success', message: 'Receipt PDF downloaded successfully.' });
   } catch (e) {
+    if (location.hash !== startHash || !$('mpr-sheet')?.isConnected) return;
     console.error('[payment-receipt] PDF download failed', e);
     showToast({ type: 'error', message: 'Could not create PDF. Opening Print dialog instead...' });
     window.print();
   } finally {
     isDownloadingPdf = false;
     if (dlBtn) {
+      dlBtn.disabled = false;
       dlBtn.innerHTML = '<i data-lucide="download"></i> Download PDF';
       if (typeof lucide !== 'undefined') lucide.createIcons();
     }
   }
 }
 
-function loadScript(src) {
+function loadScript(src, fallbackSrc) {
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
     s.src = src;
     s.onload = resolve;
-    s.onerror = reject;
+    s.onerror = () => {
+      if (fallbackSrc) {
+        const fb = document.createElement('script');
+        fb.src = fallbackSrc;
+        fb.onload = resolve;
+        fb.onerror = reject;
+        document.head.appendChild(fb);
+      } else {
+        reject(new Error('Failed to load ' + src));
+      }
+    };
     document.head.appendChild(s);
   });
 }

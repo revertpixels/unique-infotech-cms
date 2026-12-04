@@ -11,21 +11,21 @@ import {
   serverTimestamp,
   runTransaction
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.211';
-import { openPopup } from '../components/modal.js?v=1.8.211';
-import { createSelect } from '../components/ui-select.js?v=1.8.211';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.211';
-import { openMenu } from '../components/ui-menu.js?v=1.8.211';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.211';
-import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.211';
-import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.211';
-import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.211';
-import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.211';
-import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.211';
-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.211';
-import { todayISO } from '../utils/session-rules.js?v=1.8.211';
-import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.211';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.211';
+import { showToast } from '../components/toast.js?v=1.8.212';
+import { openPopup } from '../components/modal.js?v=1.8.212';
+import { createSelect } from '../components/ui-select.js?v=1.8.212';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.212';
+import { openMenu } from '../components/ui-menu.js?v=1.8.212';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.212';
+import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.212';
+import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.212';
+import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.212';
+import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.212';
+import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.212';
+import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.212';
+import { todayISO } from '../utils/session-rules.js?v=1.8.212';
+import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.212';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.212';
 import {
   fetchStudentPayments,
   recordPaymentTx,
@@ -39,8 +39,8 @@ import {
   getExamFeeEligibility,
   hasExamPaymentRecord,
   isExamFeePaid
-} from '../services/payment.service.js?v=1.8.211';
-import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.211';
+} from '../services/payment.service.js?v=1.8.212';
+import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.212';
 import {
   isBreakOverdueReturn,
   formatBreakStatusText,
@@ -53,13 +53,13 @@ import {
   syncOpenKidsBills,
   formatKidsPaymentForLabel,
   kidsPaymentPillClass
-} from '../utils/school-billing.js?v=1.8.211';
+} from '../utils/school-billing.js?v=1.8.212';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.211';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.211';
+} from '../utils/school-break-modals.js?v=1.8.212';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.212';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -70,7 +70,7 @@ import {
   patchYouthStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.211';
+} from '../services/report.service.js?v=1.8.212';
 
 const COL = 'students';
 const QUALIFICATIONS = ['VIII Pass', 'Secondary (X) Pass', 'Higher Secondary (XII) Pass', 'ITI', 'Diploma', 'Undergraduate (Graduate)', 'Postgraduate', 'Other'];
@@ -383,11 +383,14 @@ function getActiveKidsBreak(breaks) {
 }
 
 async function reloadKidsStudentProfile() {
-  if (!currentStudent) return;
+  const sid = currentStudent?.id;
+  if (!sid) return;
   try {
-    await patchKidsStudentInWarmCaches(currentStudent.id, { profile: currentUserProfile });
+    await patchKidsStudentInWarmCaches(sid, { profile: currentUserProfile });
   } catch (_) {}
-  const freshSnap = await getDoc(doc(db, COL, currentStudent.id));
+  if (!currentStudent || currentStudent.id !== sid) return;
+  const freshSnap = await getDoc(doc(db, COL, sid));
+  if (!currentStudent || currentStudent.id !== sid) return;
   if (freshSnap.exists()) {
     currentStudent = Object.assign({ id: freshSnap.id }, freshSnap.data());
   }
@@ -1077,13 +1080,19 @@ function renderMetrics() {
     const barFill = $('sp-stats-bar-fill');
     if (barFill) barFill.style.width = pct + '%';
     const docTabDesc = document.querySelector('#sp-tab-documents .sp-tab-desc');
-    if (docTabDesc) docTabDesc.textContent = 'Passport photo & student signature';
+    if (docTabDesc) {
+      docTabDesc.textContent = 'Passport photo & student signature';
+      docTabDesc.title = 'Passport photo & student signature';
+    }
     setTxt('sp-m-inst-paid', `${paidBillsCount}/${payableBillsCount} paid`);
     return;
   }
 
   const docTabDescYouth = document.querySelector('#sp-tab-documents .sp-tab-desc');
-  if (docTabDescYouth) docTabDescYouth.textContent = 'Certificates & identification proofs';
+  if (docTabDescYouth) {
+    docTabDescYouth.textContent = 'Certificates & identification proofs';
+    docTabDescYouth.title = 'Certificates & identification proofs';
+  }
 
   setMetricCardLabels([
     { label: 'Total Fee', sub: 'Course package' },
@@ -1650,9 +1659,11 @@ function renderDocumentsTab() {
   const isKids = currentStudent?.ctx === 'school';
   const docTabDesc = document.querySelector('#sp-tab-documents .sp-tab-desc');
   if (docTabDesc) {
-    docTabDesc.textContent = isKids
+    const descTxt = isKids
       ? 'Passport photo & student signature'
       : 'Certificates & identification proofs';
+    docTabDesc.textContent = descTxt;
+    docTabDesc.title = descTxt;
   }
 
   // Unique Kids profiles only expose Passport Photo & Student Signature;

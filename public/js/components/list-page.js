@@ -22,15 +22,32 @@ export function buildStats(items) {
     ic.appendChild(icon(it.icon || 'layers'));
     const txt = el('div', 'lp-stat-txt');
     const label = el('span', 'lp-stat-label', it.label);
-    const value = el('span', 'lp-stat-value', it.value != null ? String(it.value) : '—');
-    const sub = el('span', 'lp-stat-sub', it.sub || '');
+    const valStr = it.value != null ? String(it.value) : '—';
+    const subStr = it.sub || '';
+    const value = el('span', 'lp-stat-value', valStr);
+    value.title = valStr;
+    const sub = el('span', 'lp-stat-sub', subStr);
+    if (subStr) sub.title = subStr;
     txt.append(label, value, sub);
     card.append(ic, txt);
     wrap.appendChild(card);
     refs.push({ value, sub });
   });
   paint();
-  return { el: wrap, update(i, v, s) { if (!refs[i]) return; refs[i].value.textContent = String(v); if (s != null) refs[i].sub.textContent = s; } };
+  return {
+    el: wrap,
+    update(i, v, s) {
+      if (!refs[i]) return;
+      const valText = String(v);
+      refs[i].value.textContent = valText;
+      refs[i].value.title = valText;
+      if (s != null) {
+        const subText = String(s);
+        refs[i].sub.textContent = subText;
+        refs[i].sub.title = subText;
+      }
+    }
+  };
 }
 
 // opts: { placeholder, filters: [{ id, label, options: [{ value, label, icon }] }], gridCols, searchInput, refreshBtn, onChange(state), onRefresh() }

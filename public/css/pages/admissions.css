@@ -127,8 +127,9 @@ td.adm-empty { display: table-cell !important; text-align: center !important; ve
   .adm-doc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 700px) {
-  .adm-grid { grid-template-columns: 1fr; }
-  .adm-doc-grid { grid-template-columns: 1fr; }
+  .adm-grid { grid-template-columns: minmax(0, 1fr); }
+  .adm-grid > * { min-width: 0; }
+  .adm-doc-grid { grid-template-columns: minmax(0, 1fr); }
   .adm-form-card { padding: 18px 18px 96px 18px; }
 }
 

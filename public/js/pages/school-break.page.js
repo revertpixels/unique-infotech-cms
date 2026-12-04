@@ -2,10 +2,10 @@
 // Whole-month planned breaks, searchable "+ Start break", Extend break (future months only),
 // Resume / Rejoin, tabs, month & status filters, Print/CSV export, and shared dataset caching.
 
-import { showToast } from '../components/toast.js?v=1.8.211';
-import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.211';
-import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.211';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.211';
+import { showToast } from '../components/toast.js?v=1.8.212';
+import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.212';
+import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.212';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.212';
 import {
   ymRange,
   formatBreakPeriod,
@@ -13,13 +13,13 @@ import {
   isBreakOverdueReturn,
   isOngoingBreakRecord,
   summarizeKidsBreaks
-} from '../utils/school-billing.js?v=1.8.211';
+} from '../utils/school-billing.js?v=1.8.212';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsExtendBreakModal
-} from '../utils/school-break-modals.js?v=1.8.211';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.211';
+} from '../utils/school-break-modals.js?v=1.8.212';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.212';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -30,7 +30,7 @@ import {
   scheduleDelayedSkeleton,
   downloadCsv,
   openPrintSheet
-} from '../services/report.service.js?v=1.8.211';
+} from '../services/report.service.js?v=1.8.212';
 
 let cleanupPage = null;
 export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }
@@ -229,7 +229,11 @@ export async function mount({ container, profile, ctx }) {
   let alive = true;
 
   function resolveStudentForBreak(b) {
-    return students.find((x) => x.id === b.studentId || (b.studentCode && x.studentId === b.studentCode) || (x.studentId && x.studentId === b.studentId)) || null;
+    return (
+      students.find((x) => x.id === b.studentId)
+      || students.find((x) => (b.studentCode && x.studentId === b.studentCode) || (x.studentId && x.studentId === b.studentId))
+      || null
+    );
   }
 
   function setLoading(isLoading) {

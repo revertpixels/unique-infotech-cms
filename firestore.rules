@@ -206,14 +206,16 @@ service cloud.firestore {
 
     match /students/{studentId} {
       allow read: if readsOpen() && (isSuperAdmin()
-        || (isBranchHead() && resource.data.branchId == myBranchId())
+        || (isBranchHead() && resource.data.ctx == 'youth' && resource.data.branchId == myBranchId())
         || (isSchoolHead() && resource.data.ctx == 'school'));
       allow create: if maintenanceOpen() && (isSuperAdmin()
         || (isBranchHead() && request.resource.data.branchId == myBranchId()
             && request.resource.data.ctx == 'youth'))
         && validStudentDoc();
       allow update: if maintenanceOpen() && (isSuperAdmin()
-        || (isBranchHead() && resource.data.branchId == myBranchId()
+        || (isBranchHead() && resource.data.ctx == 'youth'
+            && request.resource.data.ctx == 'youth'
+            && resource.data.branchId == myBranchId()
             && request.resource.data.branchId == resource.data.branchId
             && request.resource.data.studentId == resource.data.studentId))
         && validStudentDoc();
@@ -221,21 +223,30 @@ service cloud.firestore {
 
       match /docs/{docId} {
         allow read: if readsOpen() && (isSuperAdmin()
-          || (isBranchHead() && get(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId())
+          || (isBranchHead()
+              && get(/databases/$(database)/documents/students/$(studentId)).data.ctx == 'youth'
+              && get(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId())
           || (isSchoolHead() && get(/databases/$(database)/documents/students/$(studentId)).data.ctx == 'school'));
         // getAfter: the parent student doc may be created in the SAME batch (new admission).
         allow write: if maintenanceOpen() && (isSuperAdmin()
-          || (isBranchHead() && getAfter(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()));
+          || (isBranchHead()
+              && getAfter(/databases/$(database)/documents/students/$(studentId)).data.ctx == 'youth'
+              && getAfter(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()));
       }
 
       // Activity log: append-only. Nobody can edit entries; Super Admin can delete during student purge.
       match /activity/{activityId} {
         allow read: if readsOpen() && (isSuperAdmin()
-          || (isBranchHead() && get(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()));
+          || (isBranchHead()
+              && get(/databases/$(database)/documents/students/$(studentId)).data.ctx == 'youth'
+              && get(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()));
         allow create: if maintenanceOpen() && (isSuperAdmin()
           || (isBranchHead() && (
-              (exists(/databases/$(database)/documents/students/$(studentId)) && get(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()) ||
-              getAfter(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()
+              (exists(/databases/$(database)/documents/students/$(studentId))
+               && get(/databases/$(database)/documents/students/$(studentId)).data.ctx == 'youth'
+               && get(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()) ||
+              (getAfter(/databases/$(database)/documents/students/$(studentId)).data.ctx == 'youth'
+               && getAfter(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId())
           )));
         allow update: if false;
         allow delete: if maintenanceOpen() && isSuperAdmin();
@@ -244,12 +255,17 @@ service cloud.firestore {
 
     match /students/{studentId}/payment/{paymentId} {
       allow read: if readsOpen() && (isSuperAdmin()
-        || (isBranchHead() && get(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId())
+        || (isBranchHead()
+            && get(/databases/$(database)/documents/students/$(studentId)).data.ctx == 'youth'
+            && get(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId())
         || (isSchoolHead() && get(/databases/$(database)/documents/students/$(studentId)).data.ctx == 'school'));
       allow create: if maintenanceOpen() && (isSuperAdmin()
         || (isBranchHead() && (
-            (exists(/databases/$(database)/documents/students/$(studentId)) && get(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()) ||
-            getAfter(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()
+            (exists(/databases/$(database)/documents/students/$(studentId))
+             && get(/databases/$(database)/documents/students/$(studentId)).data.ctx == 'youth'
+             && get(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()) ||
+            (getAfter(/databases/$(database)/documents/students/$(studentId)).data.ctx == 'youth'
+             && getAfter(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId())
         )
         && request.resource.data.waived == false
         && request.resource.data.recordedBy == request.auth.token.email.lower()));
@@ -261,16 +277,21 @@ service cloud.firestore {
       allow read: if readsOpen() && (isSuperAdmin()
         || (isBranchHead() && (
             resource.data.recordedAtBranchId == myBranchId()
-            || get(/databases/$(database)/documents/$(path)).data.branchId == myBranchId()
+            || (get(/databases/$(database)/documents/$(path)).data.ctx == 'youth'
+                && get(/databases/$(database)/documents/$(path)).data.branchId == myBranchId())
         ))
         || (isSchoolHead() && get(/databases/$(database)/documents/$(path)).data.ctx == 'school'));
     }
 
     match /students/{studentId}/aadhaar/{aadhaarId} {
       allow read: if readsOpen() && (isSuperAdmin()
-        || (isBranchHead() && get(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()));
+        || (isBranchHead()
+            && get(/databases/$(database)/documents/students/$(studentId)).data.ctx == 'youth'
+            && get(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()));
       allow write: if maintenanceOpen() && (isSuperAdmin()
-        || (isBranchHead() && getAfter(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()));
+        || (isBranchHead()
+            && getAfter(/databases/$(database)/documents/students/$(studentId)).data.ctx == 'youth'
+            && getAfter(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()));
     }
 
     match /counters/{counterId} {

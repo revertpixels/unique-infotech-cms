@@ -11,12 +11,12 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, writeBatch, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.211';
-import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.211';
-import { firstMonthlyMonth } from './school-receipt.js?v=1.8.211';
-import { fineFor } from './session-rules.js?v=1.8.211';
-import { validateCourseUpgrade } from './course-rank.js?v=1.8.211';
-import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.211';
+import { showToast } from '../components/toast.js?v=1.8.212';
+import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.212';
+import { firstMonthlyMonth } from './school-receipt.js?v=1.8.212';
+import { fineFor } from './session-rules.js?v=1.8.212';
+import { validateCourseUpgrade } from './course-rank.js?v=1.8.212';
+import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.212';
 
 const BILLS_COL = 'bills';
 const PAYMENTS_COL = 'payments';

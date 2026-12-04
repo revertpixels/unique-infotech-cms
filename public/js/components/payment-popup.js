@@ -1,14 +1,14 @@
 // payment-popup.js — Single Shared Payment Popup for Student Profile and Pay Fees
 import { auth } from '../config/firebase-config.js';
-import { openPopup } from './modal.js?v=1.8.211';
-import { createSelect } from './ui-select.js?v=1.8.211';
-import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.211';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.211';
-import { todayISO } from '../utils/session-rules.js?v=1.8.211';
-import { getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.211';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.211';
-import { showToast } from './toast.js?v=1.8.211';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.211';
+import { openPopup } from './modal.js?v=1.8.212';
+import { createSelect } from './ui-select.js?v=1.8.212';
+import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.212';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.212';
+import { todayISO } from '../utils/session-rules.js?v=1.8.212';
+import { getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.212';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.212';
+import { showToast } from './toast.js?v=1.8.212';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.212';
 import {
   recordPayment,
   recordAdmissionWithPayment,
@@ -18,14 +18,14 @@ import {
   isAdmissionFeePaid,
   isMaterialFeePaid,
   canCollectExamFee
-} from '../services/payment.service.js?v=1.8.211';
+} from '../services/payment.service.js?v=1.8.212';
 import {
   computeLateFee,
   formatShortMonthYear,
   fetchOpenKidsBillsForStudent,
   recordKidsBillPayment,
   recordKidsAllBillsPayment
-} from '../utils/school-billing.js?v=1.8.211';
+} from '../utils/school-billing.js?v=1.8.212';
 
 function formatDateTime(d) {
   const dt = d instanceof Date ? d : new Date(d);
@@ -1067,8 +1067,10 @@ export async function openPaymentPopup({
       }
     }
 
+    const accruedFine = fineAmt;
+    let displayFine = fineAmt;
     if (isSuper && waiveCheckbox && waiveGroup) {
-      if (fineAmt === 0) {
+      if (accruedFine === 0) {
         waiveGroup.hidden = true;
         waiveCheckbox.disabled = true;
         waiveCheckbox.checked = false;
@@ -1081,17 +1083,17 @@ export async function openPaymentPopup({
         waiveCheckbox.disabled = false;
         if (reasonWrap) reasonWrap.hidden = !waiveCheckbox.checked;
         if (waiveCheckbox.checked) {
-          fineAmt = 0;
+          displayFine = 0;
         }
       }
     }
 
     amtInput.value = baseAmt;
-    lateInput.value = fineAmt;
-    totalValEl.textContent = formatINR(baseAmt + fineAmt);
+    lateInput.value = accruedFine;
+    totalValEl.textContent = formatINR(baseAmt + displayFine);
     baseValEl.textContent = formatINR(baseAmt);
-    fineValEl.textContent = formatINR(fineAmt);
-    if (fineAmt > 0) {
+    fineValEl.textContent = formatINR(displayFine);
+    if (displayFine > 0) {
       fineValEl.style.color = '#c92a2a';
     } else {
       fineValEl.style.color = 'inherit';
@@ -1224,7 +1226,11 @@ export async function openPaymentPopup({
             });
           }
           if (typeof onSuccess === 'function') {
-            await onSuccess({ ...kidsRes, mode: modeSel.value, txnId: txnInput.value.trim() });
+            try {
+              await onSuccess({ ...kidsRes, mode: modeSel.value, txnId: txnInput.value.trim() });
+            } catch (cbErr) {
+              console.error('[payment-popup] post-admission refresh failed', cbErr);
+            }
           }
           return;
         }
@@ -1254,7 +1260,11 @@ export async function openPaymentPopup({
           : (Number(pendingAdmission.matFee || 0) > 0 ? 'Admission & Material Fee' : 'Admission Fee');
 
         if (typeof onSuccess === 'function') {
-          await onSuccess({ res, studentDocId: res.studentDocId, studentId: res.studentId, receiptNo: res.receiptNo, paymentId: res.paymentId });
+          try {
+            await onSuccess({ res, studentDocId: res.studentDocId, studentId: res.studentId, receiptNo: res.receiptNo, paymentId: res.paymentId });
+          } catch (cbErr) {
+            console.error('[payment-popup] post-admission refresh failed', cbErr);
+          }
         }
         const expectedHash = '#/admissions/' + encodeURIComponent(res.studentDocId) + '/receipt';
         if (!location.hash.includes('/receipt')) {
@@ -1365,7 +1375,11 @@ export async function openPaymentPopup({
           from
         });
         if (typeof onSuccess === 'function') {
-          await onSuccess(kidsPayRes);
+          try {
+            await onSuccess(kidsPayRes);
+          } catch (cbErr) {
+            console.error('[payment-popup] post-payment refresh failed', cbErr);
+          }
         }
       } catch (err) {
         console.error('[payment-popup] kids monthly payment failed', err);
@@ -1436,7 +1450,11 @@ export async function openPaymentPopup({
       });
 
       if (typeof onSuccess === 'function') {
-        await onSuccess({ res, paymentId: res.paymentId, receiptNo: res.receiptNo });
+        try {
+          await onSuccess({ res, paymentId: res.paymentId, receiptNo: res.receiptNo });
+        } catch (cbErr) {
+          console.error('[payment-popup] post-payment refresh failed', cbErr);
+        }
       }
     } catch (err) {
       console.error('[payment-popup] payment transaction failed', err);

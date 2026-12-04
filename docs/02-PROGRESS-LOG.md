@@ -39,6 +39,20 @@
 
 ---
 
+### [2026-12-05 00:40] Version 1.8.212 — Pre-Deploy Full Audit (`v1.8.199` – `v1.8.211`) & Bug Fixes
+
+**What was built / fixed:**
+- **Firestore Security Rules (`firestore.rules`):** Enforced `ctx == 'youth'` (`resource.data.ctx` & `request.resource.data.ctx`) for `isBranchHead()` on `/students/{studentId}`, `/docs`, `/activity`, `/payment`, `/aadhaar`, and the student-branch fallback in `/{path=**}/payment` while keeping `resource.data.recordedAtBranchId == myBranchId()` first so `collectionGroup('payment')` `list` queries continue to pass static analysis. Blocked `bh_switch_student_ctx_to_school` and `HO` `branch_head` reads/updates on Kids students (`28/28` rule assertions pass).
+- **Youth Late Fee Waiver Ledger (`public/js/components/payment-popup.js`):** Fixed `recalculate()` overwriting `lateInput.value` with `0` when "Waive late fee fine" was checked; now keeps `accruedFine` in `lateInput.value` while displaying `displayFine = 0` so `#/payments` **Late Fees Waived** KPI and receipts record the true waived late fine.
+- **Kids Upgrade / Break Race & PDF Robustness (`student-profile.page.js`, `payment-popup.js`, `school-break-modals.js`, `payment-receipt.page.js`, `school-break.page.js`):** Guarded `reloadKidsStudentProfile()` against `unmount()` (`currentStudent = null`), isolated post-transaction `onSuccess()` UI callbacks, disabled `#mpr-download` while generating PDFs with unmount/detached checks and `/vendor/jspdf.umd.min.js` local fallback, and prioritized exact doc-ID matching in `resolveStudentForBreak()`.
+- **Responsive Overflow & Tooltip Fixes (`student-profile.css`, `grid.css`, `ui-kit.css`, `admissions.css`, `school-admissions.css`, `admission-receipt.css`, `payment-receipt.css`, `school-admission-receipt.css`, `list-page.js`, `dashboard.page.js`, `student-profile.html`, `student-profile.page.js`):** Fixed `1280px` overflow on Student Profile tabs, `360px` overflow on all 4 receipt views, `#/org` (`.save-bar` wrap + mobile grids), and `#/school-students?new=1` (removed stray `border: 0; }` syntax line in `school-admissions.css` + mobile `.adm-grid` `minmax(0, 1fr)`), and added missing `title` tooltips on truncated `.lp-stat-*`, `.rc-hb-name`, `.dash-recent-name`, and `.sp-tab-*` labels.
+- **Deploy Readiness & Report (`docs/reports/v1.8.212-report.md`, `v1.8.212-changes.txt`):** Bumped `APP_VERSION` / `?v=1.8.212` across `59` files (`399` refs), verified `0` BOMs, `0` prod localhost/emulator refs, `33` indexes + `1` collectionGroup override, and flagged pre-delivery Super Admin email switch (`haranathsaha1@gmail.com` -> `utpal.goutam@gmail.com`). NOT deployed.
+
+**Tested on:**
+- `check-imports.js` (`121` files, `0` errors), `audit-static.mjs`, `run-tests.mjs`, `verify-v18212-sweep.mjs` (`34` routes × `1280/1366/1920/360px` = `0` flags), `verify-v18212-roles-flows.mjs`, `verify-router-regression.mjs`, `verify-reports.mjs`, `verify-dashboard.mjs`, and `run-emu-suite.mjs` (`9/9` Chrome + Firebase Emulator suites): ✅ ALL PASSED (`0` console/page errors).
+
+---
+
 ### [2026-12-04 21:45] Version 1.8.211 — Unified Dashboard & KPI Box Design, Semantic Palette, Fee-Type Strip Removal & Icon Header Buttons
 - **Part 1 (Dashboard Safety Check):** Audited `dashboard.html`, `dashboard.css`, `dashboard.page.js`, and shared CSS vs `v1.8.209` (`e5023c9`): 0 non-version differences; live Youth & Kids Dashboards matched `v1.8.209` numbers, charts, links, and `.is-danger` amount toggles.
 - **Part 2 (Remove Fee-Type Strip):** Deleted `#payh-breakdown-strip` and `#payh-type-chips` from `payments.html` and `payments.page.js` (keeping CSV/Print/archive CSS intact) with clean `16px` spacing above the filter bar.

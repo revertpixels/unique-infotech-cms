@@ -17,6 +17,8 @@
   background: var(--bg);
   color: var(--ink);
   min-height: 100vh;
+  max-width: 100%;
+  min-width: 0;
 }
 .ar-receipt-page * { box-sizing: border-box; }
 
@@ -645,6 +647,27 @@
   color: var(--muted);
   border-top: 1px solid var(--line);
   padding-top: 7px;
+}
+
+@media (max-width: 820px) {
+  .ar-toolbar {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .ar-toolbar-left, .ar-toolbar-right {
+    flex-wrap: wrap;
+  }
+  .ar-toolbar-spacer {
+    display: none;
+  }
+  .ar-session-select-wrap {
+    width: 100%;
+  }
+  .ar-stage {
+    max-width: 100%;
+    overflow-x: auto;
+  }
 }
 
 /* Print Styles */

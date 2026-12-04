@@ -5,6 +5,8 @@
   background: #e4e6f0;
   color: #1d1a3a;
   font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .mpr-toolbar {
@@ -452,6 +454,24 @@ table.mpr-fe tr.cur td {
 .mpr-imp b {
   font-weight: 700;
   color: #333b84;
+}
+
+@media (max-width: 820px) {
+  .mpr-toolbar {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .mpr-toolbar-left, .mpr-toolbar-right {
+    flex-wrap: wrap;
+  }
+  .mpr-toolbar-spacer {
+    display: none;
+  }
+  .mpr-stage {
+    max-width: 100%;
+    overflow-x: auto;
+  }
 }
 
 /* Print CSS */

@@ -1,24 +1,24 @@
 // dashboard.page.js — Read-only Youth Centre Dashboard (#/dashboard) + preserved Unique Kids placeholder.
 
-import { ROUTES } from '../core/router.js?v=1.8.211';
+import { ROUTES } from '../core/router.js?v=1.8.212';
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.211';
+import { createSelect } from '../components/ui-select.js?v=1.8.212';
 import {
   renderDonutChart,
   renderBarChart,
   renderStackedBarChart,
   renderLineChart
-} from '../components/charts.js?v=1.8.211';
-import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.211';
-import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.211';
-import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.211';
-import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.211';
-import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.211';
-import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.211';
-import { formatBranchOption } from '../utils/entity-labels.js?v=1.8.211';
-import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.211';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.211';
+} from '../components/charts.js?v=1.8.212';
+import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.212';
+import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.212';
+import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.212';
+import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.212';
+import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.212';
+import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.212';
+import { formatBranchOption } from '../utils/entity-labels.js?v=1.8.212';
+import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.212';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.212';
 import {
   isBreakOverdueReturn,
   summarizeKidsBreaks,
@@ -26,8 +26,8 @@ import {
   formatShortMonthYear,
   evaluateKidsPendingBills,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.211';
-import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.211';
+} from '../utils/school-billing.js?v=1.8.212';
+import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.212';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -54,7 +54,7 @@ import {
   modeDisplayMeta,
   formatINR,
   fmtDate
-} from '../services/report.service.js?v=1.8.211';
+} from '../services/report.service.js?v=1.8.212';
 
 let state = null;
 let profileListener = null;
@@ -742,8 +742,10 @@ function renderFeeHeadsAndBranches(d) {
     brRows.forEach((r) => {
       const row = mk('div', 'rc-hb');
       const top = mk('div', 'rc-hb-top');
+      const hbName = mk('span', 'rc-hb-name', r.label);
+      if (r.label) hbName.title = r.label;
       top.append(
-        mk('span', 'rc-hb-name', r.label),
+        hbName,
         mk('span', 'rc-hb-val', String(r.count))
       );
       const track = mk('div', 'rc-hb-track');
@@ -865,7 +867,9 @@ function renderRecentPayments(d) {
     }
 
     const info = mk('div', 'dash-recent-info');
-    info.appendChild(mk('span', 'dash-recent-name', stName));
+    const nameEl = mk('span', 'dash-recent-name', stName);
+    if (stName) nameEl.title = stName;
+    info.appendChild(nameEl);
 
     const sub = mk('div', 'dash-recent-sub');
     const shortRcpt = formatShortReceipt(entry.receiptNo) || 'Receipt';

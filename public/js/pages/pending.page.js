@@ -7,6 +7,7 @@ import { openPopup } from '../components/modal.js?v=1.8.210';
 import { showToast } from '../components/toast.js?v=1.8.210';
 import { renderEmptyTableState } from '../components/list-page.js?v=1.8.210';
 import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.210';
+import { mountFrKpiStrip, setFrKpiDanger } from '../utils/fr-kpis.js?v=1.8.210';
 import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.210';
 import {
   formatCourseOption,
@@ -81,7 +82,7 @@ function showSkeleton() {
   const stats = $('pend-stats');
   if (stats) {
     stats.classList.add('is-loading');
-    stats.querySelectorAll('.lp-stat-value').forEach((el) => {
+    stats.querySelectorAll('.lp-stat-value, .rc-stat-val').forEach((el) => {
       el.textContent = '';
       el.classList.add('skel');
     });
@@ -105,7 +106,7 @@ function hideSkeleton() {
   const stats = $('pend-stats');
   if (!stats) return;
   stats.classList.remove('is-loading');
-  stats.querySelectorAll('.lp-stat-value').forEach((el) => el.classList.remove('skel'));
+  stats.querySelectorAll('.lp-stat-value, .rc-stat-val').forEach((el) => el.classList.remove('skel'));
 }
 
 function resolveActiveYouthSession() {
@@ -251,6 +252,17 @@ export async function mount({ container, profile, ctx }) {
 
 function initControls() {
   const isSchool = state.ctx === 'school';
+
+  mountFrKpiStrip($('pend-stats'), {
+    isSchool,
+    items: [
+      { icon: 'users', label: isSchool ? 'Pending Students' : 'Overdue Students', valId: 'pend-kpi-students', subId: 'pend-kpi-students-sub', defaultSub: isSchool ? '0 unpaid bills' : '0 overdue items', kidsTone: 'teal' },
+      { icon: 'alert-circle', label: isSchool ? 'Unpaid Amount' : 'Overdue Amount', valId: 'pend-kpi-overdue', defaultSub: 'Unpaid fee principal', kidsTone: 'red' },
+      { icon: 'clock', label: 'Late Fees', valId: 'pend-kpi-late', subId: 'pend-kpi-late-sub', defaultSub: 'Accrued to today', kidsTone: 'amber' },
+      { icon: 'indian-rupee', label: 'Total to Collect', valId: 'pend-kpi-total-due', defaultSub: 'Fee + late fee payable', kidsTone: 'green' },
+      { icon: 'alarm-clock', label: 'Oldest Overdue', valId: 'pend-kpi-oldest', subId: 'pend-kpi-oldest-sub', defaultSub: isSchool ? 'No overdue bills' : 'No overdue items', kidsTone: 'sky' }
+    ]
+  });
 
   state.bbFilter = createBranchBatchFilter($('pend-bb-host'), {
     persistKey: `pending.${state.ctx}`,
@@ -784,7 +796,9 @@ function updateKpiCards(kpi, matching = []) {
       ? '1 unpaid bill'
       : `${matching.length} unpaid (${overdueCount} overdue, ${dueCount} due)`)
     : (kpi.totalRows === 1 ? '1 overdue item' : `${kpi.totalRows} overdue items`);
-  $('pend-kpi-overdue').textContent = formatINR(principalTotal);
+  const ovValEl = $('pend-kpi-overdue');
+  ovValEl.textContent = formatINR(principalTotal);
+  setFrKpiDanger(!isSchool ? ovValEl : null, !isSchool ? ovValEl?.parentElement?.querySelector('.rc-chip') : null, !isSchool && principalTotal > 0);
   $('pend-kpi-late').textContent = formatINR(kpi.lateFeesTotal);
   $('pend-kpi-total-due').textContent = formatINR(grandTotal);
   $('pend-kpi-oldest').textContent = kpi.maxDaysLate > 0

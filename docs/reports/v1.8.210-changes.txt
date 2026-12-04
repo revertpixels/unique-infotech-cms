@@ -1,0 +1,271 @@
+=== git status --short ===
+M  docs/02-PROGRESS-LOG.md
+A  docs/reports/v1.8.210-report.md
+A  docs/reports/v1.8.210-screens/after-kids-dashboard-1366.png
+A  docs/reports/v1.8.210-screens/after-kids-dashboard-1920.png
+A  docs/reports/v1.8.210-screens/after-kids-payments-1366.png
+A  docs/reports/v1.8.210-screens/after-kids-payments-1920.png
+A  docs/reports/v1.8.210-screens/after-kids-pending-1366.png
+A  docs/reports/v1.8.210-screens/after-kids-pending-1920.png
+A  docs/reports/v1.8.210-screens/after-kids-students-1280.png
+A  docs/reports/v1.8.210-screens/after-kids-students-1366.png
+A  docs/reports/v1.8.210-screens/after-kids-students-1920.png
+A  docs/reports/v1.8.210-screens/after-kids-students-360.png
+A  docs/reports/v1.8.210-screens/after-youth-dashboard-1366.png
+A  docs/reports/v1.8.210-screens/after-youth-dashboard-1920.png
+A  docs/reports/v1.8.210-screens/after-youth-payments-1366.png
+A  docs/reports/v1.8.210-screens/after-youth-payments-1920.png
+A  docs/reports/v1.8.210-screens/after-youth-pending-1366.png
+A  docs/reports/v1.8.210-screens/after-youth-pending-1920.png
+A  docs/reports/v1.8.210-screens/after-youth-students-1280.png
+A  docs/reports/v1.8.210-screens/after-youth-students-1366.png
+A  docs/reports/v1.8.210-screens/after-youth-students-1920.png
+A  docs/reports/v1.8.210-screens/after-youth-students-360.png
+A  docs/reports/v1.8.210-screens/before-kids-dashboard-1366.png
+A  docs/reports/v1.8.210-screens/before-kids-dashboard-1920.png
+A  docs/reports/v1.8.210-screens/before-kids-payments-1366.png
+A  docs/reports/v1.8.210-screens/before-kids-payments-1920.png
+A  docs/reports/v1.8.210-screens/before-kids-pending-1366.png
+A  docs/reports/v1.8.210-screens/before-kids-pending-1920.png
+A  docs/reports/v1.8.210-screens/before-kids-students-1280.png
+A  docs/reports/v1.8.210-screens/before-kids-students-1366.png
+A  docs/reports/v1.8.210-screens/before-kids-students-1920.png
+A  docs/reports/v1.8.210-screens/before-kids-students-360.png
+A  docs/reports/v1.8.210-screens/before-youth-dashboard-1366.png
+A  docs/reports/v1.8.210-screens/before-youth-dashboard-1920.png
+A  docs/reports/v1.8.210-screens/before-youth-payments-1366.png
+A  docs/reports/v1.8.210-screens/before-youth-payments-1920.png
+A  docs/reports/v1.8.210-screens/before-youth-pending-1366.png
+A  docs/reports/v1.8.210-screens/before-youth-pending-1920.png
+A  docs/reports/v1.8.210-screens/before-youth-students-1280.png
+A  docs/reports/v1.8.210-screens/before-youth-students-1366.png
+A  docs/reports/v1.8.210-screens/before-youth-students-1920.png
+A  docs/reports/v1.8.210-screens/before-youth-students-360.png
+A  docs/reports/v1.8.210-screens/compare-dashboard-vs-kpi-boxes.png
+M  public/css/pages/financial-reports.css
+M  public/js/pages/payments.page.js
+M  public/js/pages/pending.page.js
+A  public/js/utils/fr-kpis.js
+
+=== Part B Diff vs Part A (0fd9e48) ===
+docs/02-PROGRESS-LOG.md                            |  10 ++
+ docs/reports/v1.8.210-report.md                    | 109 ++++++++++++
+ .../v1.8.210-screens/after-kids-dashboard-1366.png | Bin 0 -> 117648 bytes
+ .../v1.8.210-screens/after-kids-dashboard-1920.png | Bin 0 -> 121403 bytes
+ .../v1.8.210-screens/after-kids-payments-1366.png  | Bin 0 -> 173198 bytes
+ .../v1.8.210-screens/after-kids-payments-1920.png  | Bin 0 -> 185060 bytes
+ .../v1.8.210-screens/after-kids-pending-1366.png   | Bin 0 -> 150445 bytes
+ .../v1.8.210-screens/after-kids-pending-1920.png   | Bin 0 -> 153381 bytes
+ .../v1.8.210-screens/after-kids-students-1280.png  | Bin 0 -> 136788 bytes
+ .../v1.8.210-screens/after-kids-students-1366.png  | Bin 0 -> 147580 bytes
+ .../v1.8.210-screens/after-kids-students-1920.png  | Bin 0 -> 149099 bytes
+ .../v1.8.210-screens/after-kids-students-360.png   | Bin 0 -> 113742 bytes
+ .../after-youth-dashboard-1366.png                 | Bin 0 -> 237519 bytes
+ .../after-youth-dashboard-1920.png                 | Bin 0 -> 249811 bytes
+ .../v1.8.210-screens/after-youth-payments-1366.png | Bin 0 -> 189832 bytes
+ .../v1.8.210-screens/after-youth-payments-1920.png | Bin 0 -> 194551 bytes
+ .../v1.8.210-screens/after-youth-pending-1366.png  | Bin 0 -> 157459 bytes
+ .../v1.8.210-screens/after-youth-pending-1920.png  | Bin 0 -> 164841 bytes
+ .../v1.8.210-screens/after-youth-students-1280.png | Bin 0 -> 150131 bytes
+ .../v1.8.210-screens/after-youth-students-1366.png | Bin 0 -> 150259 bytes
+ .../v1.8.210-screens/after-youth-students-1920.png | Bin 0 -> 151481 bytes
+ .../v1.8.210-screens/after-youth-students-360.png  | Bin 0 -> 100790 bytes
+ .../before-kids-dashboard-1366.png                 | Bin 0 -> 117648 bytes
+ .../before-kids-dashboard-1920.png                 | Bin 0 -> 121403 bytes
+ .../v1.8.210-screens/before-kids-payments-1366.png | Bin 0 -> 173027 bytes
+ .../v1.8.210-screens/before-kids-payments-1920.png | Bin 0 -> 184683 bytes
+ .../v1.8.210-screens/before-kids-pending-1366.png  | Bin 0 -> 146753 bytes
+ .../v1.8.210-screens/before-kids-pending-1920.png  | Bin 0 -> 152491 bytes
+ .../v1.8.210-screens/before-kids-students-1280.png | Bin 0 -> 134416 bytes
+ .../v1.8.210-screens/before-kids-students-1366.png | Bin 0 -> 137642 bytes
+ .../v1.8.210-screens/before-kids-students-1920.png | Bin 0 -> 148767 bytes
+ .../v1.8.210-screens/before-kids-students-360.png  | Bin 0 -> 114770 bytes
+ .../before-youth-dashboard-1366.png                | Bin 0 -> 236933 bytes
+ .../before-youth-dashboard-1920.png                | Bin 0 -> 249234 bytes
+ .../before-youth-payments-1366.png                 | Bin 0 -> 197004 bytes
+ .../before-youth-payments-1920.png                 | Bin 0 -> 201393 bytes
+ .../v1.8.210-screens/before-youth-pending-1366.png | Bin 0 -> 162887 bytes
+ .../v1.8.210-screens/before-youth-pending-1920.png | Bin 0 -> 167730 bytes
+ .../before-youth-students-1280.png                 | Bin 0 -> 151386 bytes
+ .../before-youth-students-1366.png                 | Bin 0 -> 150208 bytes
+ .../before-youth-students-1920.png                 | Bin 0 -> 151163 bytes
+ .../v1.8.210-screens/before-youth-students-360.png | Bin 0 -> 101644 bytes
+ .../compare-dashboard-vs-kpi-boxes.png             | Bin 0 -> 198950 bytes
+ public/css/pages/financial-reports.css             | 192 +++++++++++++++++++++
+ public/js/pages/payments.page.js                   |  16 +-
+ public/js/pages/pending.page.js                    |  20 ++-
+ public/js/utils/fr-kpis.js                         |  95 ++++++++++
+ 47 files changed, 437 insertions(+), 5 deletions(-)
+
+=== Full v1.8.210 (Part A + Part B) Diff vs v1.8.209 (e5023c9) ===
+docs/02-PROGRESS-LOG.md                            |  10 ++
+ docs/reports/v1.8.210-report.md                    | 109 ++++++++++++
+ .../v1.8.210-screens/after-kids-dashboard-1366.png | Bin 0 -> 117648 bytes
+ .../v1.8.210-screens/after-kids-dashboard-1920.png | Bin 0 -> 121403 bytes
+ .../v1.8.210-screens/after-kids-payments-1366.png  | Bin 0 -> 173198 bytes
+ .../v1.8.210-screens/after-kids-payments-1920.png  | Bin 0 -> 185060 bytes
+ .../v1.8.210-screens/after-kids-pending-1366.png   | Bin 0 -> 150445 bytes
+ .../v1.8.210-screens/after-kids-pending-1920.png   | Bin 0 -> 153381 bytes
+ .../v1.8.210-screens/after-kids-students-1280.png  | Bin 0 -> 136788 bytes
+ .../v1.8.210-screens/after-kids-students-1366.png  | Bin 0 -> 147580 bytes
+ .../v1.8.210-screens/after-kids-students-1920.png  | Bin 0 -> 149099 bytes
+ .../v1.8.210-screens/after-kids-students-360.png   | Bin 0 -> 113742 bytes
+ .../after-youth-dashboard-1366.png                 | Bin 0 -> 237519 bytes
+ .../after-youth-dashboard-1920.png                 | Bin 0 -> 249811 bytes
+ .../v1.8.210-screens/after-youth-payments-1366.png | Bin 0 -> 189832 bytes
+ .../v1.8.210-screens/after-youth-payments-1920.png | Bin 0 -> 194551 bytes
+ .../v1.8.210-screens/after-youth-pending-1366.png  | Bin 0 -> 157459 bytes
+ .../v1.8.210-screens/after-youth-pending-1920.png  | Bin 0 -> 164841 bytes
+ .../v1.8.210-screens/after-youth-students-1280.png | Bin 0 -> 150131 bytes
+ .../v1.8.210-screens/after-youth-students-1366.png | Bin 0 -> 150259 bytes
+ .../v1.8.210-screens/after-youth-students-1920.png | Bin 0 -> 151481 bytes
+ .../v1.8.210-screens/after-youth-students-360.png  | Bin 0 -> 100790 bytes
+ .../before-kids-dashboard-1366.png                 | Bin 0 -> 117648 bytes
+ .../before-kids-dashboard-1920.png                 | Bin 0 -> 121403 bytes
+ .../v1.8.210-screens/before-kids-payments-1366.png | Bin 0 -> 173027 bytes
+ .../v1.8.210-screens/before-kids-payments-1920.png | Bin 0 -> 184683 bytes
+ .../v1.8.210-screens/before-kids-pending-1366.png  | Bin 0 -> 146753 bytes
+ .../v1.8.210-screens/before-kids-pending-1920.png  | Bin 0 -> 152491 bytes
+ .../v1.8.210-screens/before-kids-students-1280.png | Bin 0 -> 134416 bytes
+ .../v1.8.210-screens/before-kids-students-1366.png | Bin 0 -> 137642 bytes
+ .../v1.8.210-screens/before-kids-students-1920.png | Bin 0 -> 148767 bytes
+ .../v1.8.210-screens/before-kids-students-360.png  | Bin 0 -> 114770 bytes
+ .../before-youth-dashboard-1366.png                | Bin 0 -> 236933 bytes
+ .../before-youth-dashboard-1920.png                | Bin 0 -> 249234 bytes
+ .../before-youth-payments-1366.png                 | Bin 0 -> 197004 bytes
+ .../before-youth-payments-1920.png                 | Bin 0 -> 201393 bytes
+ .../v1.8.210-screens/before-youth-pending-1366.png | Bin 0 -> 162887 bytes
+ .../v1.8.210-screens/before-youth-pending-1920.png | Bin 0 -> 167730 bytes
+ .../before-youth-students-1280.png                 | Bin 0 -> 151386 bytes
+ .../before-youth-students-1366.png                 | Bin 0 -> 150208 bytes
+ .../before-youth-students-1920.png                 | Bin 0 -> 151163 bytes
+ .../v1.8.210-screens/before-youth-students-360.png | Bin 0 -> 101644 bytes
+ .../compare-dashboard-vs-kpi-boxes.png             | Bin 0 -> 198950 bytes
+ public/css/pages/financial-reports.css             | 192 +++++++++++++++++++++
+ public/index.html                                  |  36 ++--
+ public/js/components/branch-batch-filter.js        |   4 +-
+ public/js/components/date-range-control.js         |   2 +-
+ public/js/components/list-page.js                  |  64 ++++---
+ public/js/components/pagination.js                 |   2 +-
+ public/js/components/payment-details-modal.js      |   8 +-
+ public/js/components/payment-popup.js              |  22 +--
+ public/js/components/profile-modal.js              |  14 +-
+ public/js/components/sidebar.js                    |  10 +-
+ public/js/components/topbar.js                     |  12 +-
+ public/js/core/app.js                              |   2 +-
+ public/js/core/data-transfer.js                    |   6 +-
+ public/js/core/guard.js                            |  14 +-
+ public/js/core/router.js                           |   8 +-
+ public/js/core/sessions.js                         |   2 +-
+ public/js/pages/admission-receipt.page.js          |  10 +-
+ public/js/pages/admissions.page.js                 |  65 +++----
+ public/js/pages/archives.page.js                   |  16 +-
+ public/js/pages/authorised-users.js                |  20 +--
+ public/js/pages/batches.page.js                    |  26 +--
+ public/js/pages/branch-heads.page.js               |  18 +-
+ public/js/pages/branches.page.js                   |   8 +-
+ public/js/pages/courses.page.js                    |  12 +-
+ public/js/pages/dashboard.page.js                  |  30 ++--
+ public/js/pages/login.page.js                      |   6 +-
+ public/js/pages/org-details.page.js                |  14 +-
+ public/js/pages/pay-fees.page.js                   |  22 +--
+ public/js/pages/payment-receipt.page.js            |  16 +-
+ public/js/pages/payments.page.js                   |  42 +++--
+ public/js/pages/pending.page.js                    |  44 +++--
+ public/js/pages/reports.page.js                    |  20 +--
+ public/js/pages/school-admission-receipt.page.js   |  12 +-
+ public/js/pages/school-admissions.page.js          |  67 +++----
+ public/js/pages/school-break.page.js               |  16 +-
+ public/js/pages/school-delete.page.js              |   6 +-
+ public/js/pages/school-end.page.js                 |   8 +-
+ public/js/pages/school-fee-payment.page.js         |  10 +-
+ public/js/pages/school-fees.page.js                |  22 +--
+ public/js/pages/school-students.page.js            |  24 +--
+ public/js/pages/school-transfer.page.js            |  10 +-
+ public/js/pages/sessions.page.js                   |   8 +-
+ public/js/pages/student-profile.page.js            |  42 ++---
+ public/js/services/archive.service.js              |  18 +-
+ public/js/services/dashboard.service.js            |   6 +-
+ public/js/services/payment.service.js              |  10 +-
+ public/js/services/report.service.js               |  20 +--
+ public/js/services/user-directory.service.js       |   2 +-
+ public/js/utils/admission-receipt-pdf.js           |   2 +-
+ public/js/utils/admission-receipt.js               |   6 +-
+ public/js/utils/archive-viewer-builder.js          |   4 +-
+ public/js/utils/course-rank.js                     |   2 +-
+ public/js/utils/fr-kpis.js                         |  95 ++++++++++
+ public/js/utils/school-billing.js                  |  12 +-
+ public/js/utils/school-break-modals.js             |  24 +--
+ public/js/utils/school-lifecycle.js                |   6 +-
+ public/js/utils/school-receipt-pdf.js              |   2 +-
+ public/js/utils/school-receipt.js                  |   4 +-
+ public/js/utils/session-rules.js                   |   2 +-
+ public/js/utils/student-media.js                   |   2 +-
+ public/pages/admissions.html                       |  13 +-
+ public/pages/batches.html                          |   2 +-
+ public/pages/login.html                            |   2 +-
+ public/pages/school-admissions.html                |  13 +-
+ 107 files changed, 914 insertions(+), 444 deletions(-)
+
+=== Dashboard Proof Diff vs v1.8.209 (e5023c9) ===
+diff --git a/public/js/pages/dashboard.page.js b/public/js/pages/dashboard.page.js
+index b20ba23..fd1f68b 100644
+--- a/public/js/pages/dashboard.page.js
++++ b/public/js/pages/dashboard.page.js
+@@ -1,24 +1,24 @@
+ // dashboard.page.js — Read-only Youth Centre Dashboard (#/dashboard) + preserved Unique Kids placeholder.
+ 
+-import { ROUTES } from '../core/router.js?v=1.8.209';
++import { ROUTES } from '../core/router.js?v=1.8.210';
+ import { db } from '../config/firebase-config.js';
+ import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+-import { createSelect } from '../components/ui-select.js?v=1.8.209';
++import { createSelect } from '../components/ui-select.js?v=1.8.210';
+ import {
+   renderDonutChart,
+   renderBarChart,
+   renderStackedBarChart,
+   renderLineChart
+-} from '../components/charts.js?v=1.8.209';
+-import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.209';
+-import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.209';
+-import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.209';
+-import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.209';
+-import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.209';
+-import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.209';
+-import { formatBranchOption } from '../utils/entity-labels.js?v=1.8.209';
+-import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.209';
+-import { localToday } from '../utils/school-lifecycle.js?v=1.8.209';
++} from '../components/charts.js?v=1.8.210';
++import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.210';
++import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.210';
++import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.210';
++import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.210';
++import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.210';
++import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.210';
++import { formatBranchOption } from '../utils/entity-labels.js?v=1.8.210';
++import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.210';
++import { localToday } from '../utils/school-lifecycle.js?v=1.8.210';
+ import {
+   isBreakOverdueReturn,
+   summarizeKidsBreaks,
+@@ -26,8 +26,8 @@ import {
+   formatShortMonthYear,
+   evaluateKidsPendingBills,
+   syncOpenKidsBills
+-} from '../utils/school-billing.js?v=1.8.209';
+-import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.209';
++} from '../utils/school-billing.js?v=1.8.210';
++import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.210';
+ import {
+   ensureReferenceData,
+   getCachedReferenceData,
+@@ -54,7 +54,7 @@ import {
+   modeDisplayMeta,
+   formatINR,
+   fmtDate
+-} from '../services/report.service.js?v=1.8.209';
++} from '../services/report.service.js?v=1.8.210';
+ 
+ let state = null;
+ let profileListener = null;

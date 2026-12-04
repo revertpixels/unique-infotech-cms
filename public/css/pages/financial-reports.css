@@ -1719,3 +1719,195 @@ td.fr-action-td {
     white-space: nowrap;
   }
 }
+
+/* ---------- Payment History & Pending KPI Boxes (v1.8.210: Dashboard parity) ---------- */
+#payh-stats[hidden],
+#pend-stats[hidden] {
+  display: none !important;
+}
+
+/* Youth (#/payments, #/pending): joined .rc-stat-strip matching Youth Dashboard */
+.rc-scope.fr-kpi-strip-host {
+  margin-bottom: 16px;
+  --rc-primary: var(--primary, #323A85);
+}
+
+.rc-scope .fr-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  background: #FFFFFF;
+  border: 1px solid var(--rc-border, #EAEAEA);
+  border-radius: var(--rc-r, 6px);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.rc-scope .fr-stat-strip > .rc-stat-cell {
+  background: #FFFFFF;
+  padding: 20px;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  border: 0;
+  border-right: 1px solid var(--rc-border, #EAEAEA);
+  border-bottom: 0;
+}
+
+.rc-scope .fr-stat-strip > .rc-stat-cell:last-child {
+  border-right: 0;
+}
+
+.rc-scope .fr-stat-strip .rc-stat-ic {
+  margin-bottom: 8px;
+}
+
+.rc-scope .fr-stat-strip .rc-stat-label {
+  margin-bottom: 4px;
+}
+
+.rc-scope .fr-stat-strip .rc-stat-val {
+  margin-bottom: 8px;
+}
+
+.rc-scope .fr-stat-strip .rc-stat-meta {
+  margin-top: 0;
+  width: 100%;
+}
+
+.rc-scope .fr-stat-strip .rc-chip {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+@media (max-width: 1200px) {
+  .rc-scope .fr-stat-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rc-scope .fr-stat-strip > .rc-stat-cell {
+    border-right: 1px solid var(--rc-border, #EAEAEA);
+    border-bottom: 1px solid var(--rc-border, #EAEAEA);
+  }
+  .rc-scope .fr-stat-strip > .rc-stat-cell:nth-child(3n) {
+    border-right: 0;
+  }
+  .rc-scope .fr-stat-strip > .rc-stat-cell:nth-child(n + 4) {
+    border-bottom: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .rc-scope .fr-stat-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rc-scope .fr-stat-strip > .rc-stat-cell {
+    border-right: 1px solid var(--rc-border, #EAEAEA);
+    border-bottom: 1px solid var(--rc-border, #EAEAEA);
+  }
+  .rc-scope .fr-stat-strip > .rc-stat-cell:nth-child(2n) {
+    border-right: 0;
+  }
+  .rc-scope .fr-stat-strip > .rc-stat-cell:nth-child(n + 4) {
+    border-bottom: 1px solid var(--rc-border, #EAEAEA);
+  }
+  .rc-scope .fr-stat-strip > .rc-stat-cell:last-child {
+    border-bottom: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .rc-scope .fr-stat-strip {
+    grid-template-columns: 1fr;
+  }
+  .rc-scope .fr-stat-strip > .rc-stat-cell {
+    padding: 15px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--rc-border, #EAEAEA);
+  }
+  .rc-scope .fr-stat-strip > .rc-stat-cell:last-child {
+    border-bottom: 0;
+  }
+}
+
+/* Kids (#/school-payments, #/school-pending): .lp-stat cards matching Kids Dashboard */
+.lp-stats.cols-5.fr-kids-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.lp-stats.cols-5.fr-kids-kpis .lp-stat {
+  border: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: none;
+  padding: 18px 16px;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+
+.lp-stats.cols-5.fr-kids-kpis .lp-stat-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+
+.lp-stats.cols-5.fr-kids-kpis .lp-stat-ic svg,
+.lp-stats.cols-5.fr-kids-kpis .lp-stat-ic svg.lucide {
+  width: 22px;
+  height: 22px;
+}
+
+.lp-stats.cols-5.fr-kids-kpis .lp-stat-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  line-height: 1.25;
+}
+
+.lp-stats.cols-5.fr-kids-kpis .lp-stat-value {
+  font-size: clamp(23px, 1.9vw, 26px);
+  line-height: 1.15;
+  letter-spacing: -.01em;
+  color: #111827;
+}
+
+.lp-stats.cols-5.fr-kids-kpis .lp-stat-sub {
+  font-size: 12.5px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+}
+
+.lp-stats.cols-5.fr-kids-kpis .lp-stat.teal {
+  --t: var(--primary, #0F766E);
+}
+
+.lp-stats.cols-5.fr-kids-kpis .lp-stat.slate {
+  --t: #475569;
+}
+
+@media (max-width: 1280px) {
+  .lp-stats.cols-5.fr-kids-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .lp-stats.cols-5.fr-kids-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .lp-stats.cols-5.fr-kids-kpis {
+    grid-template-columns: 1fr;
+  }
+}

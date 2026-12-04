@@ -8,6 +8,7 @@ import { openPopup } from '../components/modal.js?v=1.8.210';
 import { showToast } from '../components/toast.js?v=1.8.210';
 import { renderEmptyTableState } from '../components/list-page.js?v=1.8.210';
 import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.210';
+import { mountFrKpiStrip } from '../utils/fr-kpis.js?v=1.8.210';
 import {
   formatCourseOption,
   formatCourseCell,
@@ -86,7 +87,7 @@ function showSkeleton() {
   const stats = $('payh-stats');
   if (stats) {
     stats.classList.add('is-loading');
-    stats.querySelectorAll('.lp-stat-value').forEach((el) => {
+    stats.querySelectorAll('.lp-stat-value, .rc-stat-val').forEach((el) => {
       el.textContent = '';
       el.classList.add('skel');
     });
@@ -110,7 +111,7 @@ function hideSkeleton() {
   const stats = $('payh-stats');
   if (!stats) return;
   stats.classList.remove('is-loading');
-  stats.querySelectorAll('.lp-stat-value').forEach((el) => el.classList.remove('skel'));
+  stats.querySelectorAll('.lp-stat-value, .rc-stat-val').forEach((el) => el.classList.remove('skel'));
 }
 
 function resolveActiveYouthSession() {
@@ -272,6 +273,17 @@ function initControls() {
       state.page = 1;
       await loadHistory({ forceRefresh: false });
     }
+  });
+
+  mountFrKpiStrip($('payh-stats'), {
+    isSchool,
+    items: [
+      { icon: 'indian-rupee', label: 'Total Collected', valId: 'payh-kpi-total', subId: 'payh-kpi-total-sub', defaultSub: '0 receipts (waivers excl.)', kidsTone: 'green' },
+      { icon: 'banknote', label: 'Cash Collected', valId: 'payh-kpi-cash', subId: 'payh-kpi-cash-sub', defaultSub: '0 receipts', kidsTone: 'teal' },
+      { icon: 'smartphone', label: 'UPI / Bank', valId: 'payh-kpi-upi', subId: 'payh-kpi-upi-sub', defaultSub: '0 digital receipts', kidsTone: 'sky' },
+      { icon: 'clock', label: 'Late Fees Collected', valId: 'payh-kpi-late-paid', defaultSub: 'Included in total', kidsTone: 'amber' },
+      { icon: 'shield-off', label: 'Late Fees Waived', valId: 'payh-kpi-late-waived', subId: 'payh-kpi-waiver-sub', defaultSub: '0 waiver logs', kidsTone: 'slate' }
+    ]
   });
 
   state.selects.course = createSelect($('payh-course-host'), {

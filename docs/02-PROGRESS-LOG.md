@@ -39,6 +39,16 @@
 
 ---
 
+### [2026-12-04 12:35] Version 1.8.210 — Students Header Search/1-Row Filters (Part A) & Dashboard-Matched Payment/Pending KPI Boxes (Part B)
+- **Context / Goal:** Deliver two independently revertable commits (`Part A`: Students header search/refresh & single-row 5-filter bar; `Part B`: undo wrong Dashboard test edits and restyle Payment History & Pending KPI boxes to match Youth & Kids Dashboards cleanly).
+- **Part A — Students Header Search + 1-Row 5-Filter Bar (Commit `0fd9e48`):**
+  - Moved search (`#adm-search`) and refresh (`#adm-refresh`) into `.lp-head-actions` alongside `+ New admission` (`admissions.html`, `school-admissions.html`), wired via `o.searchInput` & `o.refreshBtn` in `list-page.js` and `gridCols: 5` in `admissions.page.js` & `school-admissions.page.js` with `0px` horizontal overflow (`1280/1366/1920/360px`).
+- **Part B — Dashboard Restoration & Payment History / Pending KPI Box Parity:**
+  - Restored `dashboard.html`, `dashboard.css`, and `dashboard.page.js` to match `v1.8.209` (`e5023c9`) with only `?v=1.8.210` query-string bumps.
+  - Added shared `public/js/utils/fr-kpis.js` (`mountFrKpiStrip`, `setFrKpiDanger`) + `.rc-scope .fr-stat-strip` and `.lp-stats.cols-5.fr-kids-kpis` rules in `financial-reports.css` so Youth `#/payments` & `#/pending` use Youth Dashboard's joined `6px` strip (`17px` top icon, mixed-case labels, `4px` `.rc-chip` badges, `.is-danger` on Youth Overdue) and Kids `#/school-payments` & `#/school-pending` use Kids Dashboard's flat `10px` cards (`44×44px` icons, `26px` values, teal/green tones).
+  - Left `#payh-breakdown-strip`, filter bars, search inputs, tables, and KPI numbers untouched.
+- **Verification:** `check-imports.js` (`121` files, `0` errors), `run-tests.mjs` (Sections 1–16), `verify-router-regression.mjs`, `verify-reports.mjs`, `verify-dashboard.mjs`, and `run-emu-suite.mjs` (all 8 Chrome + Firebase Emulator suites incl. `verify-v18210.mjs`) passed with `0` console/page errors.
+
 ### [2026-12-04 11:25] Version 1.8.209 — Uniform 200px Filter Widths, Search Clear Cursor & Kids Student Photos
 
 **What was built:**

@@ -145,7 +145,7 @@ export function getBatchCourseIds(batch) {
   return batch.courseIds && batch.courseIds.length ? batch.courseIds.slice() : (batch.courseId ? [batch.courseId] : []);
 }
 
-import { formatBatchesCourseSummary, formatCourseOption } from './entity-labels.js?v=1.8.208';
+import { formatBatchesCourseSummary, formatCourseOption } from './entity-labels.js?v=1.8.209';
 
 export function batchCourseLabel(batch, courses) {
   return formatBatchesCourseSummary(batch, courses).text.replace('—', ' - ');

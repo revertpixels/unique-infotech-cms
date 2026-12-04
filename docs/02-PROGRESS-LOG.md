@@ -39,6 +39,34 @@
 
 ---
 
+### [2026-12-04 11:25] Version 1.8.209 — Uniform 200px Filter Widths, Search Clear Cursor & Kids Student Photos
+
+**What was built:**
+- **Part A — Uniform Fixed `200px` Filter Dropdowns (`variables.css`, `list-page.css`, `admissions.css`, `archives.page.js`):** Defined `--filter-w: 200px` in `:root` and locked desktop `.lp-filter` controls to `200px` (`flex: 0 0 var(--filter-w, 200px)`) across all 10 listed Youth/Kids pages (including Archives Download History From/To dates) while letting the search box expand across remaining space (`flex: 1 1 220px`) and keeping `.fr-toolbar` (`payments.html`, `pending.html`) completely excluded. Fixed pre-existing `<1024px` wrapping at `768px` (`200px` wrap) and `<=640px` (`100%` stack, `0px` horizontal overflow).
+- **Part B — Native Search Clear (`x`) Pointer Cursor (`ui-kit.css`):** Added `input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }` with zero layout changes on Payment History or Pending & Overdue.
+- **Part C — Unique Kids Students Photos (`school-admissions.page.js`, `school-admissions.css`):** Added `34×34px` circular photo thumbnails / initials fallbacks in `#/school-students` list rows via `loadStudentPhotos`, plus Youth-style `72×72px` `.pk-student-head` photo/initials header inside `viewDetailsPopup(s)`, preserving `school_head` read-only view and leaving Youth Students (`#/students`) and Student Profile (`#/students/<id>`) untouched.
+- **Reports, Screenshots & Tests (`v1.8.209-report.md`, `v1.8.209-screens/*`):** Bumped `APP_VERSION` to `1.8.209` (`tools/bump-version.js`), captured 81 `before`/`after` screenshots, added `v1.8.209` unit & Chrome CDP E2E coverage, updated two stale `v1.8.198` dashboard assertions in `verify-dashboard.mjs` to `v1.8.206` uniform labels, and passed all unit, import, emulator (7 suites), router, reports, and dashboard suites (`0` console errors).
+
+**Why:**
+- Dropdown widths varied dramatically (`122px–526px`) across 1–5 filter pages, the native search clear icon lacked a pointer cursor, and Unique Kids Students rows/`View details` lacked student photos present in Youth.
+
+**Files touched (created / modified / deleted):**
+- MODIFIED: `public/css/base/variables.css`, `public/css/components/list-page.css`, `public/css/components/ui-kit.css`, `public/css/pages/admissions.css`, `public/css/pages/school-admissions.css`, `public/js/pages/archives.page.js`, `public/js/pages/school-admissions.page.js`, `public/index.html` + `56` `?v=1.8.209` version-bumped app/HTML files, `docs/02-PROGRESS-LOG.md`
+- CREATED: `docs/reports/v1.8.209-report.md`, `docs/reports/v1.8.209-changes.txt`, `docs/reports/v1.8.209-screens/*` (`81` PNGs)
+
+**Firestore changes:**
+- None (`0` rules, `0` indexes, `0` schema changes; uses existing `students/{id}/docs/photo` records).
+
+**Tested on:**
+- Chrome Desktop (`1280px`, `1366px`, `1920px`): ✅ `0` console/page errors across all 7 emulator E2E suites + router + reports + dashboard.
+- Responsive (`768px` tablet, `360px` mobile): ✅ `200px` wrap (`768px`) / full-width stack (`360px`) with `0px` horizontal overflow.
+- Protected pages check (`payments.page.js`, `pending.page.js`, `financial-reports.css`, `student-profile.page.js`, `admissions.page.js`): ✅ `0` layout/code changes verified by `audit-diff.mjs` & `git diff`.
+
+**Next task:**
+- Await user approval before deploying (`NOT deployed` yet).
+
+---
+
 ### [2026-12-04 04:00] Version 1.8.208 — Kids-Only Unique Level Numbers, Youth Rank Cleanup & Damage Check
 
 **What was built:**

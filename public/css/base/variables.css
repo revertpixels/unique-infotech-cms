@@ -61,6 +61,7 @@ body[data-ctx="school"] {
   --ctrl-gap: 12px;
   --ctrl-h: 42px;
   --ctrl-r: var(--r-ctrl, 8px);
+  --filter-w: 200px;
   --filter-label-fs: 11px;
   --filter-label-color: var(--text-mute);
 }

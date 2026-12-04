@@ -193,7 +193,7 @@ td.adm-empty { display: table-cell !important; text-align: center !important; ve
 #adm-toolbar { width: 100%; }
 .adm-toolbar-row { display: flex; align-items: flex-end; gap: var(--ctrl-gap, 12px); flex-wrap: nowrap; width: 100%; }
 .adm-toolbar-row .lp-search { flex: 1 1 220px; min-width: 220px; }
-.adm-toolbar-row .lp-filter { flex: 0 0 170px; min-width: 170px; width: auto; }
+.adm-toolbar-row .lp-filter { flex: 0 0 var(--filter-w, 200px); min-width: var(--filter-w, 200px); max-width: var(--filter-w, 200px); width: var(--filter-w, 200px); }
 .adm-toolbar-row .lp-refresh { flex: 0 0 var(--ctrl-h, 42px); width: var(--ctrl-h, 42px); height: var(--ctrl-h, 42px); }
 @media (max-width: 1100px) {
   .adm-toolbar-row { flex-wrap: wrap; }

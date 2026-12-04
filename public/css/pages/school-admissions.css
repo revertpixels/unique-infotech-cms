@@ -183,3 +183,37 @@
 
 /* The form is a sibling of the table card, like Youth admissions. */
 .school-admissions .adm-table-card + #adm-form {margin-top:30px;}
+
+/* Keep student name single-line beside avatar thumbnail on Kids Students rows */
+.school-admissions .adm-table .fr-student-meta b {
+  white-space: nowrap;
+}
+
+/* Kids View details popup photo header block (matches Youth View modal design) */
+.pk-student-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.pk-student-head .adm-view-photo {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.pk-student-head .adm-view-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pk-student-head .adm-view-no:last-child {
+  margin-bottom: 0;
+}
+.adm-view-status-dot.break {
+  background: var(--warning, #D97706);
+}
+.adm-view-status-dot.break-overdue {
+  background: var(--danger, #DC2626);
+}

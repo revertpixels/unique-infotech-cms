@@ -1,0 +1,300 @@
+=== git status --short ===
+M  docs/02-PROGRESS-LOG.md
+A  docs/reports/v1.8.209-changes.txt
+A  docs/reports/v1.8.209-report.md
+A  docs/reports/v1.8.209-screens/after-kids-batches-1280.png
+A  docs/reports/v1.8.209-screens/after-kids-batches-1366.png
+A  docs/reports/v1.8.209-screens/after-kids-batches-1920.png
+A  docs/reports/v1.8.209-screens/after-kids-break-1280.png
+A  docs/reports/v1.8.209-screens/after-kids-break-1366.png
+A  docs/reports/v1.8.209-screens/after-kids-break-1920.png
+A  docs/reports/v1.8.209-screens/after-kids-levels-1280.png
+A  docs/reports/v1.8.209-screens/after-kids-levels-1366.png
+A  docs/reports/v1.8.209-screens/after-kids-levels-1920.png
+A  docs/reports/v1.8.209-screens/after-kids-payments-1366.png
+A  docs/reports/v1.8.209-screens/after-kids-pending-1366.png
+A  docs/reports/v1.8.209-screens/after-kids-schoolhead-view-1366.png
+A  docs/reports/v1.8.209-screens/after-kids-students-1280.png
+A  docs/reports/v1.8.209-screens/after-kids-students-1366.png
+A  docs/reports/v1.8.209-screens/after-kids-students-1920.png
+A  docs/reports/v1.8.209-screens/after-kids-students-rows-1366.png
+A  docs/reports/v1.8.209-screens/after-kids-view-nophoto-1366.png
+A  docs/reports/v1.8.209-screens/after-kids-view-photo-1366.png
+A  docs/reports/v1.8.209-screens/after-youth-archives-1280.png
+A  docs/reports/v1.8.209-screens/after-youth-archives-1366.png
+A  docs/reports/v1.8.209-screens/after-youth-archives-1920.png
+A  docs/reports/v1.8.209-screens/after-youth-archives-history-1366.png
+A  docs/reports/v1.8.209-screens/after-youth-batches-1280.png
+A  docs/reports/v1.8.209-screens/after-youth-batches-1366.png
+A  docs/reports/v1.8.209-screens/after-youth-batches-1920.png
+A  docs/reports/v1.8.209-screens/after-youth-branches-1280.png
+A  docs/reports/v1.8.209-screens/after-youth-branches-1366.png
+A  docs/reports/v1.8.209-screens/after-youth-branches-1920.png
+A  docs/reports/v1.8.209-screens/after-youth-courses-1280.png
+A  docs/reports/v1.8.209-screens/after-youth-courses-1366.png
+A  docs/reports/v1.8.209-screens/after-youth-courses-1920.png
+A  docs/reports/v1.8.209-screens/after-youth-payments-1366.png
+A  docs/reports/v1.8.209-screens/after-youth-pending-1366.png
+A  docs/reports/v1.8.209-screens/after-youth-sessions-1280.png
+A  docs/reports/v1.8.209-screens/after-youth-sessions-1366.png
+A  docs/reports/v1.8.209-screens/after-youth-sessions-1920.png
+A  docs/reports/v1.8.209-screens/after-youth-students-1280.png
+A  docs/reports/v1.8.209-screens/after-youth-students-1366.png
+A  docs/reports/v1.8.209-screens/after-youth-students-1920.png
+A  docs/reports/v1.8.209-screens/after-youth-students-rows-1366.png
+A  docs/reports/v1.8.209-screens/after-youth-view-popup-1366.png
+A  docs/reports/v1.8.209-screens/before-kids-batches-1280.png
+A  docs/reports/v1.8.209-screens/before-kids-batches-1366.png
+A  docs/reports/v1.8.209-screens/before-kids-batches-1920.png
+A  docs/reports/v1.8.209-screens/before-kids-break-1280.png
+A  docs/reports/v1.8.209-screens/before-kids-break-1366.png
+A  docs/reports/v1.8.209-screens/before-kids-break-1920.png
+A  docs/reports/v1.8.209-screens/before-kids-levels-1280.png
+A  docs/reports/v1.8.209-screens/before-kids-levels-1366.png
+A  docs/reports/v1.8.209-screens/before-kids-levels-1920.png
+A  docs/reports/v1.8.209-screens/before-kids-payments-1366.png
+A  docs/reports/v1.8.209-screens/before-kids-pending-1366.png
+A  docs/reports/v1.8.209-screens/before-kids-students-1280.png
+A  docs/reports/v1.8.209-screens/before-kids-students-1366.png
+A  docs/reports/v1.8.209-screens/before-kids-students-1920.png
+A  docs/reports/v1.8.209-screens/before-kids-students-rows-1366.png
+A  docs/reports/v1.8.209-screens/before-kids-view-nophoto-1366.png
+A  docs/reports/v1.8.209-screens/before-kids-view-photo-1366.png
+A  docs/reports/v1.8.209-screens/before-youth-archives-1280.png
+A  docs/reports/v1.8.209-screens/before-youth-archives-1366.png
+A  docs/reports/v1.8.209-screens/before-youth-archives-1920.png
+A  docs/reports/v1.8.209-screens/before-youth-archives-history-1366.png
+A  docs/reports/v1.8.209-screens/before-youth-batches-1280.png
+A  docs/reports/v1.8.209-screens/before-youth-batches-1366.png
+A  docs/reports/v1.8.209-screens/before-youth-batches-1920.png
+A  docs/reports/v1.8.209-screens/before-youth-branches-1280.png
+A  docs/reports/v1.8.209-screens/before-youth-branches-1366.png
+A  docs/reports/v1.8.209-screens/before-youth-branches-1920.png
+A  docs/reports/v1.8.209-screens/before-youth-courses-1280.png
+A  docs/reports/v1.8.209-screens/before-youth-courses-1366.png
+A  docs/reports/v1.8.209-screens/before-youth-courses-1920.png
+A  docs/reports/v1.8.209-screens/before-youth-payments-1366.png
+A  docs/reports/v1.8.209-screens/before-youth-pending-1366.png
+A  docs/reports/v1.8.209-screens/before-youth-sessions-1280.png
+A  docs/reports/v1.8.209-screens/before-youth-sessions-1366.png
+A  docs/reports/v1.8.209-screens/before-youth-sessions-1920.png
+A  docs/reports/v1.8.209-screens/before-youth-students-1280.png
+A  docs/reports/v1.8.209-screens/before-youth-students-1366.png
+A  docs/reports/v1.8.209-screens/before-youth-students-1920.png
+A  docs/reports/v1.8.209-screens/before-youth-students-rows-1366.png
+A  docs/reports/v1.8.209-screens/before-youth-view-popup-1366.png
+M  public/css/base/variables.css
+M  public/css/components/list-page.css
+M  public/css/components/ui-kit.css
+M  public/css/pages/admissions.css
+M  public/css/pages/school-admissions.css
+M  public/index.html
+M  public/js/components/branch-batch-filter.js
+M  public/js/components/date-range-control.js
+M  public/js/components/pagination.js
+M  public/js/components/payment-details-modal.js
+M  public/js/components/payment-popup.js
+M  public/js/components/profile-modal.js
+M  public/js/components/sidebar.js
+M  public/js/components/topbar.js
+M  public/js/core/app.js
+M  public/js/core/data-transfer.js
+M  public/js/core/guard.js
+M  public/js/core/router.js
+M  public/js/core/sessions.js
+M  public/js/pages/admission-receipt.page.js
+M  public/js/pages/admissions.page.js
+M  public/js/pages/archives.page.js
+M  public/js/pages/authorised-users.js
+M  public/js/pages/batches.page.js
+M  public/js/pages/branch-heads.page.js
+M  public/js/pages/branches.page.js
+M  public/js/pages/courses.page.js
+M  public/js/pages/dashboard.page.js
+M  public/js/pages/login.page.js
+M  public/js/pages/org-details.page.js
+M  public/js/pages/pay-fees.page.js
+M  public/js/pages/payment-receipt.page.js
+M  public/js/pages/payments.page.js
+M  public/js/pages/pending.page.js
+M  public/js/pages/reports.page.js
+M  public/js/pages/school-admission-receipt.page.js
+M  public/js/pages/school-admissions.page.js
+M  public/js/pages/school-break.page.js
+M  public/js/pages/school-delete.page.js
+M  public/js/pages/school-end.page.js
+M  public/js/pages/school-fee-payment.page.js
+M  public/js/pages/school-fees.page.js
+M  public/js/pages/school-students.page.js
+M  public/js/pages/school-transfer.page.js
+M  public/js/pages/sessions.page.js
+M  public/js/pages/student-profile.page.js
+M  public/js/services/archive.service.js
+M  public/js/services/dashboard.service.js
+M  public/js/services/payment.service.js
+M  public/js/services/report.service.js
+M  public/js/services/user-directory.service.js
+M  public/js/utils/admission-receipt-pdf.js
+M  public/js/utils/admission-receipt.js
+M  public/js/utils/archive-viewer-builder.js
+M  public/js/utils/course-rank.js
+M  public/js/utils/school-billing.js
+M  public/js/utils/school-break-modals.js
+M  public/js/utils/school-lifecycle.js
+M  public/js/utils/school-receipt-pdf.js
+M  public/js/utils/school-receipt.js
+M  public/js/utils/session-rules.js
+M  public/js/utils/student-media.js
+M  public/pages/batches.html
+M  public/pages/login.html
+
+=== git diff --cached --stat HEAD ===
+ docs/02-PROGRESS-LOG.md                            |  28 ++
+ docs/reports/v1.8.209-changes.txt                  | 298 +++++++++++++++++++++
+ docs/reports/v1.8.209-report.md                    | 153 +++++++++++
+ .../v1.8.209-screens/after-kids-batches-1280.png   | Bin 0 -> 105006 bytes
+ .../v1.8.209-screens/after-kids-batches-1366.png   | Bin 0 -> 104462 bytes
+ .../v1.8.209-screens/after-kids-batches-1920.png   | Bin 0 -> 108130 bytes
+ .../v1.8.209-screens/after-kids-break-1280.png     | Bin 0 -> 120745 bytes
+ .../v1.8.209-screens/after-kids-break-1366.png     | Bin 0 -> 120899 bytes
+ .../v1.8.209-screens/after-kids-break-1920.png     | Bin 0 -> 122268 bytes
+ .../v1.8.209-screens/after-kids-levels-1280.png    | Bin 0 -> 108063 bytes
+ .../v1.8.209-screens/after-kids-levels-1366.png    | Bin 0 -> 107695 bytes
+ .../v1.8.209-screens/after-kids-levels-1920.png    | Bin 0 -> 111890 bytes
+ .../v1.8.209-screens/after-kids-payments-1366.png  | Bin 0 -> 162215 bytes
+ .../v1.8.209-screens/after-kids-pending-1366.png   | Bin 0 -> 147691 bytes
+ .../after-kids-schoolhead-view-1366.png            | Bin 0 -> 157084 bytes
+ .../v1.8.209-screens/after-kids-students-1280.png  | Bin 0 -> 133530 bytes
+ .../v1.8.209-screens/after-kids-students-1366.png  | Bin 0 -> 132432 bytes
+ .../v1.8.209-screens/after-kids-students-1920.png  | Bin 0 -> 132239 bytes
+ .../after-kids-students-rows-1366.png              | Bin 0 -> 132850 bytes
+ .../after-kids-view-nophoto-1366.png               | Bin 0 -> 174766 bytes
+ .../after-kids-view-photo-1366.png                 | Bin 0 -> 180171 bytes
+ .../v1.8.209-screens/after-youth-archives-1280.png | Bin 0 -> 145067 bytes
+ .../v1.8.209-screens/after-youth-archives-1366.png | Bin 0 -> 154027 bytes
+ .../v1.8.209-screens/after-youth-archives-1920.png | Bin 0 -> 154678 bytes
+ .../after-youth-archives-history-1366.png          | Bin 0 -> 120395 bytes
+ .../v1.8.209-screens/after-youth-batches-1280.png  | Bin 0 -> 125979 bytes
+ .../v1.8.209-screens/after-youth-batches-1366.png  | Bin 0 -> 126739 bytes
+ .../v1.8.209-screens/after-youth-batches-1920.png  | Bin 0 -> 129304 bytes
+ .../v1.8.209-screens/after-youth-branches-1280.png | Bin 0 -> 115234 bytes
+ .../v1.8.209-screens/after-youth-branches-1366.png | Bin 0 -> 115036 bytes
+ .../v1.8.209-screens/after-youth-branches-1920.png | Bin 0 -> 118924 bytes
+ .../v1.8.209-screens/after-youth-courses-1280.png  | Bin 0 -> 149762 bytes
+ .../v1.8.209-screens/after-youth-courses-1366.png  | Bin 0 -> 150152 bytes
+ .../v1.8.209-screens/after-youth-courses-1920.png  | Bin 0 -> 149244 bytes
+ .../v1.8.209-screens/after-youth-payments-1366.png | Bin 0 -> 146882 bytes
+ .../v1.8.209-screens/after-youth-pending-1366.png  | Bin 0 -> 177039 bytes
+ .../v1.8.209-screens/after-youth-sessions-1280.png | Bin 0 -> 116884 bytes
+ .../v1.8.209-screens/after-youth-sessions-1366.png | Bin 0 -> 118488 bytes
+ .../v1.8.209-screens/after-youth-sessions-1920.png | Bin 0 -> 122378 bytes
+ .../v1.8.209-screens/after-youth-students-1280.png | Bin 0 -> 141353 bytes
+ .../v1.8.209-screens/after-youth-students-1366.png | Bin 0 -> 139778 bytes
+ .../v1.8.209-screens/after-youth-students-1920.png | Bin 0 -> 141210 bytes
+ .../after-youth-students-rows-1366.png             | Bin 0 -> 140215 bytes
+ .../after-youth-view-popup-1366.png                | Bin 0 -> 171736 bytes
+ .../v1.8.209-screens/before-kids-batches-1280.png  | Bin 0 -> 104987 bytes
+ .../v1.8.209-screens/before-kids-batches-1366.png  | Bin 0 -> 104616 bytes
+ .../v1.8.209-screens/before-kids-batches-1920.png  | Bin 0 -> 108231 bytes
+ .../v1.8.209-screens/before-kids-break-1280.png    | Bin 0 -> 120732 bytes
+ .../v1.8.209-screens/before-kids-break-1366.png    | Bin 0 -> 121095 bytes
+ .../v1.8.209-screens/before-kids-break-1920.png    | Bin 0 -> 122358 bytes
+ .../v1.8.209-screens/before-kids-levels-1280.png   | Bin 0 -> 108020 bytes
+ .../v1.8.209-screens/before-kids-levels-1366.png   | Bin 0 -> 107723 bytes
+ .../v1.8.209-screens/before-kids-levels-1920.png   | Bin 0 -> 111961 bytes
+ .../v1.8.209-screens/before-kids-payments-1366.png | Bin 0 -> 161206 bytes
+ .../v1.8.209-screens/before-kids-pending-1366.png  | Bin 0 -> 146512 bytes
+ .../v1.8.209-screens/before-kids-students-1280.png | Bin 0 -> 125589 bytes
+ .../v1.8.209-screens/before-kids-students-1366.png | Bin 0 -> 124738 bytes
+ .../v1.8.209-screens/before-kids-students-1920.png | Bin 0 -> 129750 bytes
+ .../before-kids-students-rows-1366.png             | Bin 0 -> 125149 bytes
+ .../before-kids-view-nophoto-1366.png              | Bin 0 -> 166775 bytes
+ .../before-kids-view-photo-1366.png                | Bin 0 -> 170357 bytes
+ .../before-youth-archives-1280.png                 | Bin 0 -> 145234 bytes
+ .../before-youth-archives-1366.png                 | Bin 0 -> 154252 bytes
+ .../before-youth-archives-1920.png                 | Bin 0 -> 154939 bytes
+ .../before-youth-archives-history-1366.png         | Bin 0 -> 121353 bytes
+ .../v1.8.209-screens/before-youth-batches-1280.png | Bin 0 -> 124171 bytes
+ .../v1.8.209-screens/before-youth-batches-1366.png | Bin 0 -> 125069 bytes
+ .../v1.8.209-screens/before-youth-batches-1920.png | Bin 0 -> 129333 bytes
+ .../before-youth-branches-1280.png                 | Bin 0 -> 115199 bytes
+ .../before-youth-branches-1366.png                 | Bin 0 -> 115061 bytes
+ .../before-youth-branches-1920.png                 | Bin 0 -> 118978 bytes
+ .../v1.8.209-screens/before-youth-courses-1280.png | Bin 0 -> 149763 bytes
+ .../v1.8.209-screens/before-youth-courses-1366.png | Bin 0 -> 150353 bytes
+ .../v1.8.209-screens/before-youth-courses-1920.png | Bin 0 -> 149325 bytes
+ .../before-youth-payments-1366.png                 | Bin 0 -> 145736 bytes
+ .../v1.8.209-screens/before-youth-pending-1366.png | Bin 0 -> 176044 bytes
+ .../before-youth-sessions-1280.png                 | Bin 0 -> 116870 bytes
+ .../before-youth-sessions-1366.png                 | Bin 0 -> 118516 bytes
+ .../before-youth-sessions-1920.png                 | Bin 0 -> 122432 bytes
+ .../before-youth-students-1280.png                 | Bin 0 -> 137803 bytes
+ .../before-youth-students-1366.png                 | Bin 0 -> 136704 bytes
+ .../before-youth-students-1920.png                 | Bin 0 -> 141838 bytes
+ .../before-youth-students-rows-1366.png            | Bin 0 -> 137141 bytes
+ .../before-youth-view-popup-1366.png               | Bin 0 -> 173731 bytes
+ public/css/base/variables.css                      |   1 +
+ public/css/components/list-page.css                |  55 ++++
+ public/css/components/ui-kit.css                   |   1 +
+ public/css/pages/admissions.css                    |   2 +-
+ public/css/pages/school-admissions.css             |  34 +++
+ public/index.html                                  |  36 +--
+ public/js/components/branch-batch-filter.js        |   4 +-
+ public/js/components/date-range-control.js         |   2 +-
+ public/js/components/pagination.js                 |   2 +-
+ public/js/components/payment-details-modal.js      |   8 +-
+ public/js/components/payment-popup.js              |  22 +-
+ public/js/components/profile-modal.js              |  14 +-
+ public/js/components/sidebar.js                    |  10 +-
+ public/js/components/topbar.js                     |  12 +-
+ public/js/core/app.js                              |   2 +-
+ public/js/core/data-transfer.js                    |   6 +-
+ public/js/core/guard.js                            |  14 +-
+ public/js/core/router.js                           |   8 +-
+ public/js/core/sessions.js                         |   2 +-
+ public/js/pages/admission-receipt.page.js          |  10 +-
+ public/js/pages/admissions.page.js                 |  52 ++--
+ public/js/pages/archives.page.js                   |  17 +-
+ public/js/pages/authorised-users.js                |  20 +-
+ public/js/pages/batches.page.js                    |  26 +-
+ public/js/pages/branch-heads.page.js               |  18 +-
+ public/js/pages/branches.page.js                   |   8 +-
+ public/js/pages/courses.page.js                    |  12 +-
+ public/js/pages/dashboard.page.js                  |  30 +--
+ public/js/pages/login.page.js                      |   6 +-
+ public/js/pages/org-details.page.js                |  14 +-
+ public/js/pages/pay-fees.page.js                   |  22 +-
+ public/js/pages/payment-receipt.page.js            |  16 +-
+ public/js/pages/payments.page.js                   |  26 +-
+ public/js/pages/pending.page.js                    |  24 +-
+ public/js/pages/reports.page.js                    |  20 +-
+ public/js/pages/school-admission-receipt.page.js   |  12 +-
+ public/js/pages/school-admissions.page.js          | 174 +++++++++---
+ public/js/pages/school-break.page.js               |  16 +-
+ public/js/pages/school-delete.page.js              |   6 +-
+ public/js/pages/school-end.page.js                 |   8 +-
+ public/js/pages/school-fee-payment.page.js         |  10 +-
+ public/js/pages/school-fees.page.js                |  22 +-
+ public/js/pages/school-students.page.js            |  24 +-
+ public/js/pages/school-transfer.page.js            |  10 +-
+ public/js/pages/sessions.page.js                   |   8 +-
+ public/js/pages/student-profile.page.js            |  42 +--
+ public/js/services/archive.service.js              |  18 +-
+ public/js/services/dashboard.service.js            |   6 +-
+ public/js/services/payment.service.js              |  10 +-
+ public/js/services/report.service.js               |  20 +-
+ public/js/services/user-directory.service.js       |   2 +-
+ public/js/utils/admission-receipt-pdf.js           |   2 +-
+ public/js/utils/admission-receipt.js               |   6 +-
+ public/js/utils/archive-viewer-builder.js          |   4 +-
+ public/js/utils/course-rank.js                     |   2 +-
+ public/js/utils/school-billing.js                  |  12 +-
+ public/js/utils/school-break-modals.js             |  24 +-
+ public/js/utils/school-lifecycle.js                |   6 +-
+ public/js/utils/school-receipt-pdf.js              |   2 +-
+ public/js/utils/school-receipt.js                  |   4 +-
+ public/js/utils/session-rules.js                   |   2 +-
+ public/js/utils/student-media.js                   |   2 +-
+ public/pages/batches.html                          |   2 +-
+ public/pages/login.html                            |   2 +-
+ 148 files changed, 1088 insertions(+), 405 deletions(-)

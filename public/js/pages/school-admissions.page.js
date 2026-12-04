@@ -9,30 +9,30 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, deleteField, writeBatch, deleteDoc, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.208';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.208';
-import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.208';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.208';
-import { createSelect } from '../components/ui-select.js?v=1.8.208';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.208';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.208';
-import { openMenu } from '../components/ui-menu.js?v=1.8.208';
-import { openPopup } from '../components/modal.js?v=1.8.208';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.208';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.208';
+import { showToast } from '../components/toast.js?v=1.8.209';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.209';
+import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.209';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.209';
+import { createSelect } from '../components/ui-select.js?v=1.8.209';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.209';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.209';
+import { openMenu } from '../components/ui-menu.js?v=1.8.209';
+import { openPopup } from '../components/modal.js?v=1.8.209';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.209';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.209';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.208';
-import { formatINR, formatDateIN, initials } from '../utils/formatter.js?v=1.8.208';
-import { formatCourseOption, formatCourseCell, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.208';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.208';
-import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.208';
-import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.208';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.208';
-import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.208';
+} from '../utils/dom-scroll.js?v=1.8.209';
+import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.209';
+import { formatCourseOption, formatCourseCell, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.209';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.209';
+import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.209';
+import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.209';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.209';
+import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.209';
 import {
   formatBreakStatusText,
   isBreakOverdueReturn,
@@ -40,16 +40,16 @@ import {
   getKidsLateFineConfig,
   formatDayOrdinal,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.208';
+} from '../utils/school-billing.js?v=1.8.209';
 import {
   createBillingStartSelector,
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.208';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.208';
-import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.208';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.208';
+} from '../utils/school-break-modals.js?v=1.8.209';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.209';
+import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.209';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.209';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -58,8 +58,11 @@ import {
   getCachedKidsDataset,
   syncKidsDatasetDelta,
   isCacheStale,
-  scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.208';
+  scheduleDelayedSkeleton,
+  loadStudentPhotos,
+  getCachedStudentPhoto
+} from '../services/report.service.js?v=1.8.209';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.209';
 
 const COL = 'students';
 const GENDERS = [
@@ -617,14 +620,26 @@ export async function mount({ container, profile, ctx }) {
         const bCell = formatBatchCell(bObj, '-');
         const courseTip = crCell.tooltip ? crCell.tooltip.replace(/"/g, '&quot;') : '';
         const batchTip = bCell.tooltip ? bCell.tooltip.replace(/"/g, '&quot;') : '';
+        const escHtml = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const stNameDisp = formatPersonName(s.name || '') || '-';
+        const guardDisp = formatPersonName(s.guardianName || '') || '-';
+        const cachedPh = getCachedStudentPhoto(s.id) || getStudentPhotoSrc(s, null);
+        const avatarHtml = cachedPh
+          ? `<img class="fr-avatar" src="${escHtml(cachedPh)}" alt="${escHtml(stNameDisp)}">`
+          : `<span class="fr-avatar-fallback fr-avatar-slot" data-sid="${escHtml(s.id || '')}">${escHtml(initials(stNameDisp || 'ST'))}</span>`;
         const tr = document.createElement('tr');
         tr.innerHTML =
-          '<td>' + (s.studentId || '-') + '</td>' +
+          '<td>' + escHtml(s.studentId || '-') + '</td>' +
           '<td>' +
-          '<b>' + (s.name || '-') + '</b><br>' +
-          '<span class="adm-sub">' + (s.guardianName || '-') + '</span>' +
+          '<div class="fr-student-cell">' +
+          avatarHtml +
+          '<div class="fr-student-meta">' +
+          '<b>' + escHtml(stNameDisp) + '</b>' +
+          '<span class="adm-sub">' + escHtml(guardDisp) + '</span>' +
+          '</div>' +
+          '</div>' +
           '</td>' +
-          '<td class="hide-sm">' + (s.phone || '-') + '</td>' +
+          '<td class="hide-sm">' + escHtml(s.phone || '-') + '</td>' +
           '<td>' +
           (crCell.hasCode
             ? '<strong title="' + courseTip + '">' + crCell.primaryText + '</strong>'
@@ -668,6 +683,42 @@ export async function mount({ container, profile, ctx }) {
         rowsHost.appendChild(tr);
       });
       if (typeof lucide !== 'undefined') lucide.createIcons();
+
+      const pageStudentsMap = {};
+      pageList.forEach((stItem) => { if (stItem && stItem.id) pageStudentsMap[stItem.id] = stItem; });
+      const attachAvatarFallback = (imgEl, stObj) => {
+        if (!imgEl || !imgEl.isConnected) return;
+        imgEl.onerror = () => {
+          const fb = document.createElement('span');
+          fb.className = 'fr-avatar-fallback fr-avatar-slot';
+          if (stObj?.id) fb.dataset.sid = stObj.id;
+          fb.textContent = initials(formatPersonName(stObj?.name || '') || 'ST');
+          if (imgEl.isConnected) imgEl.replaceWith(fb);
+        };
+      };
+      rowsHost.querySelectorAll('img.fr-avatar').forEach((imgEl) => {
+        const sid = imgEl.closest('tr')?.querySelector('.fr-avatar-slot')?.dataset?.sid || imgEl.alt;
+        const matched = pageList.find((x) => formatPersonName(x.name || '') === imgEl.alt) || { name: sid };
+        attachAvatarFallback(imgEl, matched);
+      });
+      const visibleIds = Object.keys(pageStudentsMap);
+      if (visibleIds.length) {
+        loadStudentPhotos(visibleIds, pageStudentsMap).then(() => {
+          visibleIds.forEach((sid) => {
+            const url = getCachedStudentPhoto(sid);
+            if (!url) return;
+            const slot = rowsHost.querySelector(`.fr-avatar-slot[data-sid="${CSS.escape(sid)}"]`);
+            if (slot && slot.tagName !== 'IMG') {
+              const avImg = document.createElement('img');
+              avImg.className = 'fr-avatar';
+              avImg.src = url;
+              avImg.alt = formatPersonName(pageStudentsMap[sid]?.name || '') || '';
+              slot.replaceWith(avImg);
+              attachAvatarFallback(avImg, pageStudentsMap[sid]);
+            }
+          });
+        }).catch(() => {});
+      }
 
       const activeN = students.filter((s) => (s.status || 'active') === 'active').length;
       const onBreakN = students.filter((s) => { const st = s.status || 'active'; return st === 'break'; }).length;
@@ -949,6 +1000,51 @@ export async function mount({ container, profile, ctx }) {
     });
     const container = popup.container;
 
+    // Student photo header block (matches Youth View modal design)
+    const studentHead = mk('div', 'pk-student-head');
+    const photoBox = mk('div', 'adm-view-photo', initials(s.name || ''));
+    const infoBox = mk('div', 'adm-view-info');
+    const nameEl = mk('h2', 'adm-view-name');
+    nameEl.textContent = formatPersonName(s.name || '') || '-';
+    const stValue = String(s.status || 'active').toLowerCase();
+    const isOverdueBrk = stValue === 'break' && isBreakOverdueReturn(s);
+    const dotCls = stValue === 'active'
+      ? 'active'
+      : (isOverdueBrk ? 'break-overdue' : (stValue === 'break' ? 'break' : (stValue === 'completed' || stValue === 'archived' ? 'completed' : 'dropped')));
+    const statusNames = { active: 'Active', completed: 'Completed', archived: 'Archived', inactive: 'Inactive', ended: 'Ended', break: 'On Break', dropped: 'Dropped' };
+    const statusLabel = stValue === 'break'
+      ? formatBreakStatusText(s)
+      : (statusNames[stValue] || (stValue.charAt(0).toUpperCase() + stValue.slice(1)));
+    const nameDot = mk('span', 'adm-view-status-dot ' + dotCls);
+    nameDot.title = statusLabel;
+    nameDot.setAttribute('aria-label', statusLabel);
+    nameEl.appendChild(nameDot);
+    const noEl = mk('div', 'adm-view-no', 'Student ID: ' + (s.studentId || '-'));
+    const rcptEl = mk('div', 'adm-view-no', 'Receipt: ' + (s.receiptNo || '-'));
+    rcptEl.style.fontSize = '12px';
+    rcptEl.style.color = 'var(--text-mute)';
+    infoBox.append(nameEl, noEl, rcptEl);
+    studentHead.append(photoBox, infoBox);
+    container.appendChild(studentHead);
+
+    const mountViewPhoto = (src) => {
+      if (!src || !photoBox.isConnected) return;
+      photoBox.textContent = '';
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = formatPersonName(s.name || '') || 'Student photo';
+      img.onerror = () => {
+        img.remove();
+        photoBox.textContent = initials(s.name || '');
+      };
+      photoBox.appendChild(img);
+    };
+
+    const cachedPhotoUrl = getCachedStudentPhoto(s.id) || getStudentPhotoSrc(s, null);
+    if (cachedPhotoUrl) {
+      mountViewPhoto(cachedPhotoUrl);
+    }
+
     let aadhaarMasked = ' - ';
     try {
       const aadhaarSnap = await getDoc(doc(db, 'students', s.id, 'aadhaar', 'aadhaar'));
@@ -957,6 +1053,24 @@ export async function mount({ container, profile, ctx }) {
         aadhaarMasked = '••••-••••-' + a.slice(-4);
       }
     } catch (_) { /* non-fatal */ }
+
+    if (!cachedPhotoUrl) {
+      try {
+        let docsMap = {};
+        const photoSnap = await getDoc(doc(db, 'students', s.id, 'docs', 'photo'));
+        if (photoSnap.exists()) {
+          docsMap.photo = { id: photoSnap.id, ...photoSnap.data() };
+        }
+        let photoUrl = getStudentPhotoSrc(s, docsMap);
+        if (!photoUrl) {
+          const docsSnap = await getDocs(collection(db, 'students', s.id, 'docs'));
+          docsMap = {};
+          docsSnap.docs.forEach((d) => { docsMap[d.id] = { id: d.id, ...d.data() }; });
+          photoUrl = getStudentPhotoSrc(s, docsMap);
+        }
+        if (photoUrl) mountViewPhoto(photoUrl);
+      } catch (_) { /* keep initials fallback */ }
+    }
 
     const [stBills, stBreaks] = await Promise.all([
       billsFor(s),

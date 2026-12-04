@@ -1,9 +1,9 @@
-import { getRunningPeriod, getPeriodOptions } from '../utils/date.utils.js?v=1.8.209';
-import { loadSessions, getSelectedSessionId, setSelectedSession } from '../core/sessions.js?v=1.8.209';
-import { confirmLeave } from '../utils/unsaved-guard.js?v=1.8.209';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.209';
-import { getRoleTitle, getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.209';
-import { openProfileModal } from './profile-modal.js?v=1.8.209';
+import { getRunningPeriod, getPeriodOptions } from '../utils/date.utils.js?v=1.8.210';
+import { loadSessions, getSelectedSessionId, setSelectedSession } from '../core/sessions.js?v=1.8.210';
+import { confirmLeave } from '../utils/unsaved-guard.js?v=1.8.210';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.210';
+import { getRoleTitle, getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.210';
+import { openProfileModal } from './profile-modal.js?v=1.8.210';
 
 let topbarProfileCleanup = null;
 

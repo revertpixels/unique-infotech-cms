@@ -15,32 +15,32 @@ import {
   arrayUnion,
   addDoc
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.209';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.209';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.209';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.209';
-import { createSelect } from '../components/ui-select.js?v=1.8.209';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.209';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.209';
-import { openMenu } from '../components/ui-menu.js?v=1.8.209';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.209';
-import { openPopup } from '../components/modal.js?v=1.8.209';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.209';
-import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.209';
+import { showToast } from '../components/toast.js?v=1.8.210';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.210';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.210';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.210';
+import { createSelect } from '../components/ui-select.js?v=1.8.210';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.210';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.210';
+import { openMenu } from '../components/ui-menu.js?v=1.8.210';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.210';
+import { openPopup } from '../components/modal.js?v=1.8.210';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.210';
+import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.210';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.209';
-import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.209';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.209';
-import { formatCourseOption, formatCourseCell, formatBranchOption, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.209';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.209';
-import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.209';
-import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.209';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.209';
-import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.209';
+} from '../utils/dom-scroll.js?v=1.8.210';
+import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.210';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.210';
+import { formatCourseOption, formatCourseCell, formatBranchOption, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.210';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.210';
+import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.210';
+import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.210';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.210';
+import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.210';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -51,11 +51,11 @@ import {
   scheduleDelayedSkeleton,
   loadStudentPhotos,
   getCachedStudentPhoto
-} from '../services/report.service.js?v=1.8.209';
-import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.209';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.209';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.209';
-import { APP_CACHE } from '../core/app.js?v=1.8.209';
+} from '../services/report.service.js?v=1.8.210';
+import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.210';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.210';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.210';
+import { APP_CACHE } from '../core/app.js?v=1.8.210';
 
 const COL = 'students';
 
@@ -206,11 +206,12 @@ export async function mount({ container, profile, ctx }) {
     { id: 'course', label: 'Course', options: [{ value: 'all', label: 'All courses', icon: 'book-open' }] }
   ];
   const tb = buildToolbar({
-    placeholder: 'Search name, student ID, phone or guardian',
+    searchInput: $('adm-search'),
+    refreshBtn: $('adm-refresh'),
+    gridCols: 5,
     filters: tbFilters,
     onChange: () => { page = 1; render(); },
-    onRefresh: () => load({ forceRefresh: true }),
-    rowLayout: true
+    onRefresh: () => load({ forceRefresh: true })
   });
   let bbFilter = null;
   const tbHost = $('adm-toolbar');
@@ -1621,9 +1622,9 @@ export async function mount({ container, profile, ctx }) {
             title: 'No matching students',
             desc: 'No students match your current search or filter criteria.',
             onClear: () => {
-              tb.state.q = '';
-              tb.state.status = 'all';
-              tb.state.course = 'all';
+              tb.clearSearch();
+              tb.setFilterValue('status', 'all');
+              tb.setFilterValue('course', 'all');
               if (bbFilter) bbFilter.reset();
               admDateFilter = 'all';
               admDateFrom = '';

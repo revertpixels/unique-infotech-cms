@@ -33,29 +33,44 @@ export function buildStats(items) {
   return { el: wrap, update(i, v, s) { if (!refs[i]) return; refs[i].value.textContent = String(v); if (s != null) refs[i].sub.textContent = s; } };
 }
 
-// opts: { placeholder, filters: [{ id, label, options: [{ value, label, icon }] }], onChange(state), onRefresh() }
+// opts: { placeholder, filters: [{ id, label, options: [{ value, label, icon }] }], gridCols, searchInput, refreshBtn, onChange(state), onRefresh() }
 export function buildToolbar(opts) {
   const o = opts || {};
   const rowLayout = !!o.rowLayout;
-  const bar = el('div', 'lp-toolbar');
-  if (rowLayout) bar.classList.add('lp-toolbar-oneline');
+  const gridCols = Number(o.gridCols) > 0 ? Number(o.gridCols) : 0;
+  const bar = el('div', gridCols ? 'lp-toolbar fr-toolbar' : 'lp-toolbar');
+  if (!gridCols && rowLayout) bar.classList.add('lp-toolbar-oneline');
   const state = { q: '' };
 
-  // ---- Row 1: search alone, full width ----
-  const rowSearch = el('div', 'lp-toolbar-row-search');
-  const s = el('div', 'lp-search');
-  s.appendChild(icon('search'));
-  const inp = el('input');
-  inp.type = 'search';
-  inp.placeholder = o.placeholder || 'Search';
-  s.appendChild(inp);
-  rowSearch.appendChild(s);
+  const extSearch = o.searchInput || null;
+  const inp = extSearch || el('input');
+  let rowSearch = null;
+  if (!extSearch) {
+    // ---- Row 1: search alone ----
+    rowSearch = el('div', 'lp-toolbar-row-search');
+    const s = el('div', 'lp-search');
+    s.appendChild(icon('search'));
+    inp.type = 'search';
+    inp.placeholder = o.placeholder || 'Search';
+    s.appendChild(inp);
+    rowSearch.appendChild(s);
+  }
   let t = null;
-  inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { state.q = inp.value.trim().toLowerCase(); if (o.onChange) o.onChange(state); }, 150); });
+  inp.addEventListener('input', () => {
+    clearTimeout(t);
+    const next = inp.value.trim().toLowerCase();
+    if (!next) {
+      state.q = '';
+      if (o.onChange) o.onChange(state);
+      return;
+    }
+    t = setTimeout(() => { state.q = inp.value.trim().toLowerCase(); if (o.onChange) o.onChange(state); }, 150);
+  });
 
-  // ---- Row 2: filters grid + refresh ----
-  const rowFilters = el('div', 'lp-toolbar-row-filters');
-  rowFilters.appendChild(rowSearch);
+  // ---- Row 2: filters grid + optional refresh ----
+  const rowFilters = el('div', gridCols ? 'fr-filter-grid' : 'lp-toolbar-row-filters');
+  if (gridCols) rowFilters.style.setProperty('--fr-cols', String(gridCols));
+  if (rowSearch) rowFilters.appendChild(rowSearch);
   const selects = {};
   (o.filters || []).forEach((f) => {
     const w = el('div', 'lp-filter');
@@ -83,12 +98,17 @@ export function buildToolbar(opts) {
   bar.appendChild(rowCustom);
 
   let refreshBtn = null;
+  const extRefresh = o.refreshBtn || null;
   if (o.onRefresh) {
-    const r = el('button', 'lp-refresh');
-    r.type = 'button';
-    r.setAttribute('aria-label', 'Refresh');
-    r.title = 'Refresh';
-    r.appendChild(icon('refresh-cw'));
+    const r = extRefresh || el('button', 'lp-refresh');
+    if (!extRefresh) {
+      r.type = 'button';
+      r.setAttribute('aria-label', 'Refresh');
+      r.title = 'Refresh';
+      r.appendChild(icon('refresh-cw'));
+      rowFilters.appendChild(r);
+      refreshBtn = r;
+    }
     r.addEventListener('click', async () => {
       if (r.disabled) return;
       r.disabled = true;
@@ -110,8 +130,6 @@ export function buildToolbar(opts) {
         }, remaining);
       }
     });
-    rowFilters.appendChild(r);
-    refreshBtn = r;
   }
   paint();
   const api = { el: bar, state,

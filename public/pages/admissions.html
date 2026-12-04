@@ -1,11 +1,20 @@
 <div class="adm-wrap">
-  <div class="adm-head-row">
+  <div class="lp-head-row">
     <section class="pg-head">
       <div class="pg-crumbs">Students / <span>Students</span></div>
       <h2>Students</h2>
       <p id="adm-sub">Admit new students to courses and batches. Student IDs are generated per session year and course level.</p>
     </section>
-    <button type="button" id="adm-add" class="ui-btn primary"><i data-lucide="user-plus"></i>New admission</button>
+    <div class="lp-head-actions">
+      <div class="ui-input-wrap lp-head-search-wrap fr-head-search">
+        <i data-lucide="search"></i>
+        <input type="search" id="adm-search" class="ui-input" placeholder="Search name, student ID, phone or guardian" autocomplete="off" aria-label="Search students" />
+      </div>
+      <button type="button" class="ui-btn ghost lp-refresh" id="adm-refresh" aria-label="Refresh students" title="Refresh">
+        <i data-lucide="refresh-cw"></i>
+      </button>
+      <button type="button" id="adm-add" class="ui-btn primary"><i data-lucide="user-plus"></i><span>New admission</span></button>
+    </div>
   </div>
 
   <div class="lp-card" id="adm-no-session" hidden>

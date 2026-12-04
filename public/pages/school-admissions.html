@@ -1,11 +1,20 @@
 <div class="adm-wrap school-admissions">
-<div class="adm-head-row">
+<div class="lp-head-row">
 <section class="pg-head">
 <div class="pg-crumbs">Students / <span>Students</span></div>
 <h2>Students</h2>
 <p>Admit new students to Unique Kids computer courses. Student IDs are generated per admission year.</p>
 </section>
-<button class="ui-btn primary" id="adm-add" type="button"><i data-lucide="user-plus"></i>New admission</button>
+<div class="lp-head-actions">
+<div class="ui-input-wrap lp-head-search-wrap fr-head-search">
+<i data-lucide="search"></i>
+<input autocomplete="off" aria-label="Search students" class="ui-input" id="adm-search" placeholder="Search name, student ID or parent phone" type="search"/>
+</div>
+<button aria-label="Refresh students" class="ui-btn ghost lp-refresh" id="adm-refresh" title="Refresh" type="button">
+<i data-lucide="refresh-cw"></i>
+</button>
+<button class="ui-btn primary" id="adm-add" type="button"><i data-lucide="user-plus"></i><span>New admission</span></button>
+</div>
 </div>
 <div id="adm-stats"></div>
 <div id="adm-toolbar"></div>

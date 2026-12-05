@@ -204,6 +204,9 @@
   justify-content: flex-end;
   width: 100%;
 }
+.sp-kids-actions[hidden] {
+  display: none !important;
+}
 .sp-kids-actions > button,
 .sp-kids-actions > a {
   flex: 1 1 0;
@@ -1682,6 +1685,17 @@
   .sp-hero-left {
     flex-direction: column;
     align-items: flex-start;
+  }
+  .sp-hero-info,
+  .sp-meta-inline-row,
+  .sp-branch-row {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .sp-meta-inline {
+    white-space: normal;
+    word-break: break-word;
+    max-width: 100%;
   }
   .sp-kids-actions {
     flex-wrap: wrap;

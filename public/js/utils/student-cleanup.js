@@ -15,8 +15,8 @@ import {
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { ref as storageRef, deleteObject } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js';
-import { showToast } from '../components/toast.js?v=1.8.218';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.218';
+import { showToast } from '../components/toast.js?v=1.8.219';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.219';
 import {
   openStudentActionModal,
   smAlert,
@@ -25,11 +25,11 @@ import {
   smTypeConfirm,
   smButtons,
   smNote
-} from '../components/student-action-modal.js?v=1.8.218';
-import { formatINR, formatDateIN, formatPersonName } from './formatter.js?v=1.8.218';
-import { todayISO } from './session-rules.js?v=1.8.218';
-import { computeKidsStudentDues } from './school-billing.js?v=1.8.218';
-import { downloadCsv } from '../services/report.service.js?v=1.8.218';
+} from '../components/student-action-modal.js?v=1.8.219';
+import { formatINR, formatDateIN, formatPersonName } from './formatter.js?v=1.8.219';
+import { todayISO } from './session-rules.js?v=1.8.219';
+import { computeKidsStudentDues } from './school-billing.js?v=1.8.219';
+import { downloadCsv } from '../services/report.service.js?v=1.8.219';
 
 export const ACTIVITY_FILTER_OPTIONS = [
   { value: 'all', label: 'All activity', icon: 'activity' },
@@ -281,6 +281,7 @@ export async function collectStudentPurgeSnapshot(db, student, ctx = 'youth') {
   const subcols = ['docs', 'payment', 'aadhaar', 'activity'];
   const subRefs = [];
   const docsMetadata = [];
+  const storagePaths = [];
   const subPaymentDocs = [];
 
   for (const sc of subcols) {
@@ -291,6 +292,9 @@ export async function collectStudentPurgeSnapshot(db, student, ctx = 'youth') {
         const data = d.data() || {};
         if (sc === 'docs') {
           const { data: rawDataUrl, ...rest } = data;
+          if (typeof rest.storagePath === 'string' && rest.storagePath.trim()) {
+            storagePaths.push(rest.storagePath.trim());
+          }
           docsMetadata.push({
             id: d.id,
             ...rest,
@@ -347,12 +351,40 @@ export async function collectStudentPurgeSnapshot(db, student, ctx = 'youth') {
     } catch (_) { /* non-fatal */ }
   }
 
+  // Compute exact non-waiver payments count & rupee total removed from reports upon deletion
+  const nonWaiverDocs = rootRecords.payments.filter((p) => {
+    const t = String(p.type || '').toUpperCase().trim();
+    if (t === 'WA' || t === 'WAIVER') return false;
+    const amt = Number(p.totalAmount ?? p.actualAmountReceived ?? p.amount ?? 0);
+    if (p.waived === true && amt <= 0) return false;
+    return amt > 0;
+  });
+  let removedPaymentsCount = nonWaiverDocs.length;
+  let removedPaymentsTotal = nonWaiverDocs.reduce((sum, p) => (
+    sum + Number(p.totalAmount ?? p.actualAmountReceived ?? p.amount ?? 0)
+  ), 0);
+  if (isSchool && subPaymentDocs.length === 0) {
+    const hasExplicitAdmDoc = nonWaiverDocs.some((p) => {
+      const t = String(p.type || '').toUpperCase().trim();
+      return t === 'AD' || t === 'FULL' || t === 'ADMISSION';
+    });
+    const inlineAdmAmt = Number(s.actualAmountReceived ?? s.receivedTotal ?? s.admissionFee ?? 0);
+    const pMode = String(s.paymentMode || '').toLowerCase().trim();
+    if (!hasExplicitAdmDoc && inlineAdmAmt > 0 && pMode !== 'none' && (s.receiptNo || s.paymentMode)) {
+      removedPaymentsCount += 1;
+      removedPaymentsTotal += inlineAdmAmt;
+    }
+  }
+
   return {
     student: { ...s },
     docsMetadata,
+    storagePaths,
     rootRecords,
     subRefs,
-    rootRefs
+    rootRefs,
+    removedPaymentsCount,
+    removedPaymentsTotal: Math.round(removedPaymentsTotal * 100) / 100
   };
 }
 
@@ -426,7 +458,7 @@ export function downloadBackupBundle(snapshots = [], ctx = 'youth') {
   return { jsonFilename, csvFilename };
 }
 
-async function deleteStudentStoragePaths(storage, s) {
+async function deleteStudentStoragePaths(storage, s, extraPaths = []) {
   if (!storage || !s || !s.id) return;
   const paths = [
     `students/${s.id}/photo`,
@@ -440,6 +472,9 @@ async function deleteStudentStoragePaths(storage, s) {
   ];
   if (s.studentId && s.studentId !== s.id) {
     paths.push(`students/${s.studentId}/photo`, `students/${s.studentId}/signature`);
+  }
+  for (const ep of (extraPaths || [])) {
+    if (ep && !paths.includes(ep)) paths.push(ep);
   }
   await Promise.allSettled(paths.map(async (p) => {
     try {
@@ -485,7 +520,7 @@ export async function purgeCollectedStudent({
   }
 
   try {
-    await deleteStudentStoragePaths(storage, s);
+    await deleteStudentStoragePaths(storage, s, snapshot.storagePaths || []);
   } catch (_) { /* non-blocking */ }
 
   for (let i = 0; i < allRefs.length; i += 400) {
@@ -689,16 +724,18 @@ export async function openDeleteStudentsModal({
     ));
   }
 
-  const totalPayments = snapshots.reduce((sum, sn) => sum + (sn.rootRecords.payments?.length || 0), 0);
+  const totalPayments = snapshots.reduce((sum, sn) => sum + Number(sn.removedPaymentsCount ?? sn.rootRecords.payments?.length ?? 0), 0);
+  const totalPaymentsAmount = Math.round(snapshots.reduce((sum, sn) => sum + Number(sn.removedPaymentsTotal || 0), 0) * 100) / 100;
   const totalBills = snapshots.reduce((sum, sn) => sum + (sn.rootRecords.bills?.length || 0), 0);
   const totalBreaks = snapshots.reduce((sum, sn) => sum + (sn.rootRecords.breaks?.length || 0), 0);
   const totalDocs = snapshots.reduce((sum, sn) => sum + (sn.docsMetadata?.length || 0), 0);
+  const formattedRs = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(totalPaymentsAmount);
 
   c.appendChild(smAlert(
-    `Permanent deletion removes <strong>${list.length}</strong> student${list.length === 1 ? '' : 's'}, ` +
-    `${totalPayments} payment${totalPayments === 1 ? '' : 's'}, ${totalBills} bill${totalBills === 1 ? '' : 's'}, ` +
-    `${totalBreaks} break${totalBreaks === 1 ? '' : 's'}, ${totalDocs} doc record${totalDocs === 1 ? '' : 's'}, subcollections &amp; Storage files. ` +
-    `<strong>A local JSON + CSV backup auto-downloads before anything is deleted.</strong>`,
+    `<strong>This also removes ${totalPayments} ${totalPayments === 1 ? 'payment' : 'payments'} totalling Rs ${formattedRs} from all reports. A backup file is downloaded first.</strong><br>` +
+    `Permanent deletion also removes <strong>${list.length}</strong> student${list.length === 1 ? '' : 's'}, ` +
+    `${totalBills} bill${totalBills === 1 ? '' : 's'}, ${totalBreaks} break${totalBreaks === 1 ? '' : 's'}, ` +
+    `${totalDocs} doc record${totalDocs === 1 ? '' : 's'}, subcollections &amp; Storage files.`,
     { tone: 'danger' }
   ));
 

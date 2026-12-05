@@ -39,6 +39,29 @@
 
 ---
 
+### [2026-12-05 23:20] Version 1.8.219 — Fix-Ups for v1.8.218 (Rules, Legacy E2E Suite, Delete Impact, Profile Layout & Kids Extra Items Reconciliation)
+
+**What was built / changed:**
+- **Updated All Failing Legacy Emulator Suites (`9/9` Passing):** Fixed outdated DOM/filter/action selectors in scratch suites `verify-v18210`, `verify-v18209`, `verify-v18201`, `verify-kids-break-v196`, `verify-v18217`, and `verify-v18216` so `run-emu-suite.mjs` passes `9/9` cleanly with `exit 0` and zero "expected failures".
+- **Rules Audit & Live Permission Verification (`firestore.rules` + `storage.rules`):** Added `match /students/{studentId}/{allPaths=**} { allow read, delete: if isSuperAdmin(); }` in `storage.rules`, and split `students/{id}/aadhaar/{aadhaarId}` in `firestore.rules` into `allow create, update` + `allow delete: if maintenanceOpen() && isSuperAdmin();` while leaving Super Admin email untouched everywhere. Verified live on both Firestore Emulator and Storage Emulator (`200/204` Super Admin, `403` for `branch_head` & `school_head`).
+- **Delete Warning & Safe Cleanup (`student-cleanup.js`):** Collected `docs/*` `storagePath` values into `deleteStudentStoragePaths`, computed exact non-waiver `removedPaymentsCount` and `removedPaymentsTotal`, and added `"This also removes N payment(s) totalling Rs X from all reports. A backup file is downloaded first."` to `openDeleteStudentsModal`. Verified post-delete drops across Dashboard, Payment History, and Daily Cash Report plus monotonic receipt counter non-reuse (`UK26MN-HO-0003` deleted -> next `UK26MN-HO-0004`).
+- **Youth Student Profile Hero & Unmount Guard (`student-profile.css`, `payment-receipt.page.js`):** Added `.sp-kids-actions[hidden] { display: none !important; }` and `<=640px` wrapping on `.sp-meta-inline` (`360px` full course wrap with `0` horizontal overflow), plus `mountSeq` + `unmount()` guard in `payment-receipt.page.js`.
+- **Kids Extra Items Reconciliation (`school-billing.js`, `payments.page.js`, `dashboard.page.js`):** Saved optional `courseId`/`courseName` on new Kids `payments` docs, added `· Incl. ₹X items` KPI subtext on Payment History, updated Dashboard Kids Collected chip dynamically (`Admission, monthly + extra items`), confirmed zero payment edit/reverse/cancel flows exist, and verified exact rupee parity across Receipt, Payment History (+ Mode filter), Dashboard, `report.service.js` helpers, Daily Cash Print Sheet, CSV, and `BILL_ALL` (counted once across 4 open bills).
+- **Documentation & Version Bump (`v1.8.219`):** Wrote `docs/reports/v1.8.219-report.md`, `docs/reports/v1.8.219-changes.txt`, captured BEFORE/AFTER Youth Profile PNGs in `docs/reports/v1.8.219-screens/`, and bumped version strings (`tools/bump-version.js 1.8.219`).
+
+**Files touched:**
+- RULES (`2`): `firestore.rules`, `storage.rules` (Super Admin email untouched)
+- CODE / CSS (`6` + `56` version-bumped files): `public/css/pages/student-profile.css`, `public/js/pages/payment-receipt.page.js`, `public/js/utils/student-cleanup.js`, `public/js/utils/school-billing.js`, `public/js/pages/payments.page.js`, `public/js/pages/dashboard.page.js`
+- DOCS / SCREENS: `docs/02-PROGRESS-LOG.md`, `docs/reports/v1.8.219-report.md`, `docs/reports/v1.8.219-changes.txt`, `docs/reports/v1.8.219-screens/*.png`
+
+**Tested on:**
+- `tools/check-imports.js` (`124` files, `517` imports, `502` exports, `0` errors), `run-tests.mjs`, `run-emu-suite.mjs` (`9/9` passed), `verify-v18216`, `verify-v18217`, `verify-v18218`, `verify-dashboard`, `verify-v18219`, `verify-storage-rules` (`0` errors): ✅ ALL PASSED.
+
+**Next task:**
+- Awaiting owner approval for rules-first deploy order: `firebase deploy --only firestore:rules,storage:rules` followed by `firebase deploy --only hosting`.
+
+---
+
 ### [2026-12-05 18:55] Version 1.8.218 — UI Alignment Fixes + Kids Extra Items + Course History + Inactive Clean-Up
 
 **What was built / changed:**

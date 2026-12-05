@@ -2,20 +2,20 @@
 // Matches reference-templates/monthly-payment-receipt (2).html and monthly-payment-receipt-late-fine (1).html
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { inWords } from '../utils/admission-receipt.js?v=1.8.218';
-import { showToast } from '../components/toast.js?v=1.8.218';
-import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.218';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.218';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.218';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.218';
-import { dueDateForMonth, formatShortMonthYear, formatExtraItemTypeLabel, normalizeExtraItems, sumExtraItemsTotal } from '../utils/school-billing.js?v=1.8.218';
-import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.218';
+import { inWords } from '../utils/admission-receipt.js?v=1.8.219';
+import { showToast } from '../components/toast.js?v=1.8.219';
+import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.219';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.219';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.219';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.219';
+import { dueDateForMonth, formatShortMonthYear, formatExtraItemTypeLabel, normalizeExtraItems, sumExtraItemsTotal } from '../utils/school-billing.js?v=1.8.219';
+import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.219';
 import {
   fetchStudentPayments,
   isInstallmentPaid,
   installmentCourseFee,
   installmentBalanceDue
-} from '../services/payment.service.js?v=1.8.218';
+} from '../services/payment.service.js?v=1.8.219';
 
 function $(id) {
   return document.getElementById(id);
@@ -43,6 +43,11 @@ let fromParam = '';
 let autoPrint = false;
 let currentUserProfile = null;
 let loadedStudentCtx = '';
+let mountSeq = 0;
+
+export function unmount() {
+  mountSeq += 1;
+}
 
 async function waitForReceiptAssets(root) {
   try {
@@ -64,6 +69,7 @@ async function waitForReceiptAssets(root) {
 }
 
 export async function mount({ container, profile, ctx }) {
+  const token = ++mountSeq;
   currentUserProfile = profile || null;
   loadedStudentCtx = ctx || '';
   const isSuper = profile && profile.role === 'superadmin';
@@ -97,7 +103,7 @@ export async function mount({ container, profile, ctx }) {
   }
 
   bindActions();
-  await loadAndRenderReceipt();
+  await loadAndRenderReceipt(token);
 }
 
 function bindActions() {
@@ -145,11 +151,13 @@ function bindActions() {
   }
 }
 
-async function loadAndRenderReceipt() {
+async function loadAndRenderReceipt(token = mountSeq) {
+  const isStale = () => token !== mountSeq || !$('mpr-sheet')?.isConnected;
   const loading = $('mpr-loading');
   const notfound = $('mpr-notfound');
   const stage = $('mpr-stage');
   const sheet = $('mpr-sheet');
+  if (!loading || !notfound || !stage || !sheet) return;
 
   loading.hidden = false;
   notfound.hidden = true;
@@ -158,6 +166,7 @@ async function loadAndRenderReceipt() {
   try {
     // 1. Fetch student doc
     const studentSnap = await getDoc(doc(db, 'students', studentDocId));
+    if (isStale()) return;
     if (!studentSnap.exists()) {
       loading.hidden = true;
       notfound.hidden = false;
@@ -194,7 +203,8 @@ async function loadAndRenderReceipt() {
         }
         list.sort((a, b) => String(b.receivedDate || b.date || '').localeCompare(String(a.receivedDate || a.date || '')));
         payment = list[0] || null;
-        if (!payment) {
+        if (isStale()) return;
+    if (!payment) {
           const subPayments = await fetchStudentPayments(studentDocId).catch(() => []);
           payment = subPayments[0] || null;
         }
@@ -207,7 +217,8 @@ async function loadAndRenderReceipt() {
             (student.studentId && (pData.studentId === student.studentId || pData.studentCode === student.studentId));
           if (belongs) payment = Object.assign({ id: rootSnap.id }, pData);
         }
-        if (!payment) {
+        if (isStale()) return;
+    if (!payment) {
           const pSnap = await getDoc(doc(db, 'students', studentDocId, 'payment', paymentId)).catch(() => null);
           if (pSnap && pSnap.exists()) payment = Object.assign({ id: pSnap.id }, pSnap.data());
         }
@@ -222,6 +233,7 @@ async function loadAndRenderReceipt() {
       }
     }
 
+    if (isStale()) return;
     if (!payment) {
       loading.hidden = true;
       notfound.hidden = false;
@@ -286,6 +298,7 @@ async function loadAndRenderReceipt() {
       } catch (_) { }
     }
 
+    if (isStale()) return;
     if (isKids) {
       renderKidsReceiptHTML({
         student,
@@ -317,6 +330,7 @@ async function loadAndRenderReceipt() {
       window.print();
     }
   } catch (err) {
+    if (isStale()) return;
     console.error('[payment-receipt] load error', err);
     loading.hidden = true;
     notfound.hidden = false;

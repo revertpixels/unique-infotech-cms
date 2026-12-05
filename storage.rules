@@ -85,6 +85,12 @@ service firebase.storage {
                     && fileName.matches('incoming-[A-Fa-f0-9-]+\\.json');
     }
 
+    // ---------- STUDENT ADMISSION FILES CLEANUP ----------
+    // Only Super Admin permanent student delete removes legacy student document objects.
+    match /students/{studentId}/{allPaths=**} {
+      allow read, delete: if isSuperAdmin();
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

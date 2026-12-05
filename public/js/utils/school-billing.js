@@ -529,8 +529,10 @@ export async function recordPayment(tx, {
       updatedAt: serverTimestamp()
     });
 
-    allocations.push({ billId: bill.id, month: bill.month, amount: rupees(payThis),
-      lateFeeCovered: rupees(lateCovered), feeCovered: rupees(feeCovered) });
+    allocations.push({
+      billId: bill.id, month: bill.month, amount: rupees(payThis),
+      lateFeeCovered: rupees(lateCovered), feeCovered: rupees(feeCovered)
+    });
     remaining = rupees(remaining - payThis);
   }
 
@@ -642,6 +644,8 @@ export async function recordKidsBillPayment({
       studentId: studentDoc.id,
       studentDocId: studentDoc.id,
       ...(studentDoc.studentId ? { studentCode: studentDoc.studentId } : {}),
+      ...(liveBill.courseId || studentDoc.courseId ? { courseId: liveBill.courseId || studentDoc.courseId } : {}),
+      ...(liveBill.courseLevelName || liveBill.courseName || studentDoc.courseName ? { courseName: liveBill.courseLevelName || liveBill.courseName || studentDoc.courseName } : {}),
       billId: liveBill.id,
       month: liveBill.month || '',
       receiptNo: rc.receiptNo,
@@ -857,6 +861,8 @@ export async function recordKidsAllBillsPayment({
       studentId: studentDoc.id,
       studentDocId: studentDoc.id,
       ...(studentDoc.studentId ? { studentCode: studentDoc.studentId } : {}),
+      ...(liveBills[0]?.courseId || studentDoc.courseId ? { courseId: liveBills[0]?.courseId || studentDoc.courseId } : {}),
+      ...(liveBills[0]?.courseLevelName || liveBills[0]?.courseName || studentDoc.courseName ? { courseName: liveBills[0]?.courseLevelName || liveBills[0]?.courseName || studentDoc.courseName } : {}),
       billIds: liveBills.map((lb) => lb.id),
       months,
       allocations,

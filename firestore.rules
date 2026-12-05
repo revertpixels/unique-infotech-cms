@@ -293,10 +293,11 @@ service cloud.firestore {
         || (isBranchHead()
             && get(/databases/$(database)/documents/students/$(studentId)).data.ctx == 'youth'
             && get(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()));
-      allow write: if maintenanceOpen() && (isSuperAdmin()
+      allow create, update: if maintenanceOpen() && (isSuperAdmin()
         || (isBranchHead()
             && getAfter(/databases/$(database)/documents/students/$(studentId)).data.ctx == 'youth'
             && getAfter(/databases/$(database)/documents/students/$(studentId)).data.branchId == myBranchId()));
+      allow delete: if maintenanceOpen() && isSuperAdmin();
     }
 
     match /counters/{counterId} {

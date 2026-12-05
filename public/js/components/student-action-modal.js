@@ -1,8 +1,8 @@
 // Shared modal UI helpers for all Student 3-dot action pop-ups (Youth + Unique Kids).
 // Matches Payment pop-up width/header, enforces unified Title Case subtitle, exact field/row spacing,
 // 6px semantic alerts & hints, full-width min-88px textareas, and permanently pinned modal footer.
-import { openPopup } from './modal.js?v=1.8.218';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.218';
+import { openPopup } from './modal.js?v=1.8.219';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.219';
 
 function elMk(tag, cls, text) {
   const e = document.createElement(tag);

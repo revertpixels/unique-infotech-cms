@@ -1,0 +1,53 @@
+v1.8.219 - Fix-Ups for v1.8.218 (Rules Audit, Legacy Test Fixes, Delete Impact, Profile Layout & Kids Extra Items Reconciliation)
+
+NEW FILES / ARTIFACTS:
+- docs/reports/v1.8.219-report.md
+- docs/reports/v1.8.219-changes.txt
+- docs/reports/v1.8.219-screens/{before,after}-profile-youth-{1366,360}.png
+
+SECURITY RULES CHANGES (deploy before hosting; Super Admin email untouched):
+- firestore.rules
+    Split students/{studentId}/aadhaar/{aadhaarId} allow write into allow create, update
+    (Super Admin or own-branch branch_head) + allow delete: if maintenanceOpen() && isSuperAdmin()
+    so branch_head retains docs/* removal for admission editing but cannot delete Aadhaar records.
+- storage.rules
+    Added minimal rule for students/{studentId}/{allPaths=**} allowing read and delete for
+    isSuperAdmin() only (needed by permanent student delete Storage cleanup; denied for branch_head
+    and school_head; client writes denied).
+
+MODIFIED CODE / CSS (6 functional files + 56 ?v=1.8.219 version bump files):
+- public/css/pages/student-profile.css
+    Added .sp-kids-actions[hidden] { display: none !important; } to eliminate flex gap on Youth
+    profiles; added <=640px mobile wrapping on .sp-hero-info, .sp-meta-inline-row, .sp-branch-row,
+    and .sp-meta-inline so long course names wrap cleanly at 360px without horizontal overflow.
+- public/js/pages/payment-receipt.page.js
+    Added mountSeq stale-mount token guard and exported unmount() to cancel in-flight async loads
+    when navigating away from a receipt before DOM destruction.
+- public/js/utils/student-cleanup.js
+    Collected docs/* storagePath values into deleteStudentStoragePaths; computed exact non-waiver
+    payment count and rupee total (including inline Kids admission fees); added exact impact warning
+    in openDeleteStudentsModal: "This also removes N payment(s) totalling Rs X from all reports. A
+    backup file is downloaded first."
+- public/js/utils/school-billing.js
+    Saved optional courseId and courseName onto newly created Kids payments/{id} docs in both
+    recordKidsBillPayment() and recordKidsAllBillsPayment().
+- public/js/pages/payments.page.js
+    Added "+ ₹X items" breakdown info in #payh-kpi-total-sub and tooltip when Kids extraItemsTotal > 0.
+- public/js/pages/dashboard.page.js
+    Dynamically updated #dash-kids-collected chip to "Admission, monthly + extra items" when Kids
+    ledger includes extraItemsTotal > 0.
+- docs/02-PROGRESS-LOG.md
+    Prepended v1.8.219 changelog entry.
+- Version bump (node tools/bump-version.js 1.8.219):
+    Updated APP_VERSION, window.__BUILD__, public/index.html, batches.html, login.html,
+    public/js/core/app.js, and 57 ES modules to ?v=1.8.219 (56 version-bump-only files across public/).
+
+VERIFICATION SUMMARY (ALL PASSED, EXIT 0, 0 CONSOLE ERRORS):
+- node tools/check-imports.js (124 files, 517 imports, 502 exports)
+- run-tests.mjs (all unit tests through Section 20)
+- run-emu-suite.mjs (9/9 suites: v18211, v18210, v18209, v18208, v18205, v18204-pagination,
+  v18201, kids-break-v196, emulator-runner)
+- verify-v18216.mjs, verify-v18217.mjs, verify-v18218.mjs, verify-dashboard.mjs
+- verify-v18219.mjs (Firestore rules + Youth Hero 1366/360 + Kids extra items across 6 surfaces
+  + BILL_ALL single-count across 4 bills + Delete warning/drop/counter gap UK26MN-HO-0003->0004)
+- verify-storage-rules.mjs (Firebase Auth + Storage Emulator live rule test)

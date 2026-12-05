@@ -1,14 +1,14 @@
 // payments.page.js — Payment History page for Youth Centre (#/payments) & Unique Kids (#/school-payments).
 // Follows Rule 1 (global toolbar session only, plain-text subtitle) & Rule 2 (shared [ Branch -> Batch ] box).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.218';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.218';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.218';
-import { openPopup } from '../components/modal.js?v=1.8.218';
-import { showToast } from '../components/toast.js?v=1.8.218';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.218';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.218';
-import { mountFrKpiStrip } from '../utils/fr-kpis.js?v=1.8.218';
+import { createSelect } from '../components/ui-select.js?v=1.8.219';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.219';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.219';
+import { openPopup } from '../components/modal.js?v=1.8.219';
+import { showToast } from '../components/toast.js?v=1.8.219';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.219';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.219';
+import { mountFrKpiStrip } from '../utils/fr-kpis.js?v=1.8.219';
 import {
   formatCourseOption,
   formatCourseCell,
@@ -16,13 +16,13 @@ import {
   formatBranchCell,
   formatBatchOption,
   formatCollectorLabel
-} from '../utils/entity-labels.js?v=1.8.218';
+} from '../utils/entity-labels.js?v=1.8.219';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.218';
+} from '../core/sessions.js?v=1.8.219';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -53,10 +53,10 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.218';
-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.218';
-import { kidsPaymentPillClass, formatExtraItemsSummary } from '../utils/school-billing.js?v=1.8.218';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.218';
+} from '../services/report.service.js?v=1.8.219';
+import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.219';
+import { kidsPaymentPillClass, formatExtraItemsSummary } from '../utils/school-billing.js?v=1.8.219';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.219';
 
 let state = null;
 let sessionListener = null;
@@ -845,8 +845,13 @@ function updateSummaryUi(summary) {
 
   $('payh-kpi-total').textContent = formatINR(summary.totalCollected);
   const totalSub = $('payh-kpi-total-sub');
-  totalSub.textContent = `${summary.moneyReceipts} ${rcptWord(summary.moneyReceipts)}`;
-  totalSub.title = `${summary.moneyReceipts} ${rcptWord(summary.moneyReceipts)} (waivers excluded)`;
+  const extTot = Number(summary.extraItemsTotal || 0);
+  totalSub.textContent = isSchool && extTot > 0
+    ? `${summary.moneyReceipts} ${rcptWord(summary.moneyReceipts)} · Incl. ${formatINR(extTot)} items`
+    : `${summary.moneyReceipts} ${rcptWord(summary.moneyReceipts)}`;
+  totalSub.title = isSchool && extTot > 0
+    ? `${summary.moneyReceipts} ${rcptWord(summary.moneyReceipts)} (includes ${formatINR(extTot)} in optional extra items; waivers excluded)`
+    : `${summary.moneyReceipts} ${rcptWord(summary.moneyReceipts)} (waivers excluded)`;
 
   $('payh-kpi-admission').textContent = formatINR(admBucket.amount);
   $('payh-kpi-admission-sub').textContent = `${admBucket.count} ${rcptWord(admBucket.count)}`;

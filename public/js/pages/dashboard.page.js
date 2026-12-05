@@ -1,24 +1,24 @@
 // dashboard.page.js — Read-only Youth Centre Dashboard (#/dashboard) + preserved Unique Kids placeholder.
 
-import { ROUTES } from '../core/router.js?v=1.8.218';
+import { ROUTES } from '../core/router.js?v=1.8.219';
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.218';
+import { createSelect } from '../components/ui-select.js?v=1.8.219';
 import {
   renderDonutChart,
   renderBarChart,
   renderStackedBarChart,
   renderLineChart
-} from '../components/charts.js?v=1.8.218';
-import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.218';
-import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.218';
-import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.218';
-import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.218';
-import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.218';
-import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.218';
-import { formatBranchOption } from '../utils/entity-labels.js?v=1.8.218';
-import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.218';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.218';
+} from '../components/charts.js?v=1.8.219';
+import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.219';
+import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.219';
+import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.219';
+import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.219';
+import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.219';
+import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.219';
+import { formatBranchOption } from '../utils/entity-labels.js?v=1.8.219';
+import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.219';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.219';
 import {
   isBreakOverdueReturn,
   summarizeKidsBreaks,
@@ -26,9 +26,9 @@ import {
   formatShortMonthYear,
   evaluateKidsPendingBills,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.218';
-import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.218';
-import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.218';
+} from '../utils/school-billing.js?v=1.8.219';
+import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.219';
+import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.219';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -55,7 +55,7 @@ import {
   modeDisplayMeta,
   formatINR,
   fmtDate
-} from '../services/report.service.js?v=1.8.218';
+} from '../services/report.service.js?v=1.8.219';
 
 let state = null;
 let profileListener = null;
@@ -1096,6 +1096,7 @@ export function mount({ profile, ctx } = {}) {
 
       const overdueCount = breakSummary.notRejoinedCount;
       const collectedTotal = (histRes?.entries || []).reduce((a, e) => a + Number(e.totalReceived || 0), 0);
+      const extraItemsCollected = (histRes?.entries || []).reduce((a, e) => a + Number(e.extraItemsTotal || 0), 0);
       const pendingItems = evaluateKidsPendingBills({ students, bills, breaks, asOfDate: today })
         .filter((it) => it.status === 'due' || it.status === 'overdue');
       const pendingTotal = pendingItems.reduce((a, it) => a + Number(it.totalPayable || 0), 0);
@@ -1106,7 +1107,15 @@ export function mount({ profile, ctx } = {}) {
       setTxtEl('dash-kids-break', String(breakSummary.onBreakCount));
       setTxtEl('dash-kids-break-sub', breakSummary.onBreakCount ? `${breakSummary.onBreakCount} paused (₹0 bills)` : 'None on break');
       setTxtEl('dash-kids-break-overdue', String(overdueCount));
-      if (histRes) setTxtEl('dash-kids-collected', formatINR(collectedTotal));
+      if (histRes) {
+        setTxtEl('dash-kids-collected', formatINR(collectedTotal));
+        const colCardChip = $('dash-kids-collected')?.parentElement?.querySelector('.rc-chip');
+        if (colCardChip) {
+          colCardChip.textContent = extraItemsCollected > 0
+            ? 'Admission, monthly + extra items'
+            : 'Admission + monthly fees';
+        }
+      }
       emitPendingBadgeCount('school', countUniquePendingStudents(pendingItems));
       setTxtEl('dash-kids-dues', formatINR(pendingTotal));
       setTxtEl('dash-kids-overdue', formatINR(overdueTotal));

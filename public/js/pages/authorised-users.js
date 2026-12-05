@@ -1,21 +1,21 @@
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { openPopup } from '../components/modal.js?v=1.8.212';
-import { showToast } from '../components/toast.js?v=1.8.212';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.212';
-import { openMenu } from '../components/ui-menu.js?v=1.8.212';
-import { PAGE_SIZE, renderPager } from '../components/list-page.js?v=1.8.212';
-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.212';
-import { formatEntityTitle } from '../utils/entity-labels.js?v=1.8.212';
-import { sendResetEmailForUser, mapAuthError } from '../core/auth.js?v=1.8.212';
-import { openPhotoCropModal, openChangePasswordModal } from '../components/profile-modal.js?v=1.8.212';
+import { openPopup } from '../components/modal.js?v=1.8.213';
+import { showToast } from '../components/toast.js?v=1.8.213';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.213';
+import { openMenu } from '../components/ui-menu.js?v=1.8.213';
+import { PAGE_SIZE, renderPager } from '../components/list-page.js?v=1.8.213';
+import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.213';
+import { formatEntityTitle } from '../utils/entity-labels.js?v=1.8.213';
+import { sendResetEmailForUser, mapAuthError } from '../core/auth.js?v=1.8.213';
+import { openPhotoCropModal, openChangePasswordModal } from '../components/profile-modal.js?v=1.8.213';
 import {
   getRoleTitle,
   getRolePluralTitle,
   loadUsersDirectory,
   resolveUserDisplay,
   saveUserFields
-} from '../services/user-directory.service.js?v=1.8.212';
+} from '../services/user-directory.service.js?v=1.8.213';
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);

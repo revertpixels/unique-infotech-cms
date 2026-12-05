@@ -1,24 +1,24 @@
 // dashboard.page.js — Read-only Youth Centre Dashboard (#/dashboard) + preserved Unique Kids placeholder.
 
-import { ROUTES } from '../core/router.js?v=1.8.212';
+import { ROUTES } from '../core/router.js?v=1.8.213';
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.212';
+import { createSelect } from '../components/ui-select.js?v=1.8.213';
 import {
   renderDonutChart,
   renderBarChart,
   renderStackedBarChart,
   renderLineChart
-} from '../components/charts.js?v=1.8.212';
-import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.212';
-import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.212';
-import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.212';
-import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.212';
-import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.212';
-import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.212';
-import { formatBranchOption } from '../utils/entity-labels.js?v=1.8.212';
-import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.212';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.212';
+} from '../components/charts.js?v=1.8.213';
+import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.213';
+import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.213';
+import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.213';
+import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.213';
+import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.213';
+import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.213';
+import { formatBranchOption } from '../utils/entity-labels.js?v=1.8.213';
+import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.213';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.213';
 import {
   isBreakOverdueReturn,
   summarizeKidsBreaks,
@@ -26,8 +26,9 @@ import {
   formatShortMonthYear,
   evaluateKidsPendingBills,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.212';
-import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.212';
+} from '../utils/school-billing.js?v=1.8.213';
+import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.213';
+import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.213';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -54,7 +55,7 @@ import {
   modeDisplayMeta,
   formatINR,
   fmtDate
-} from '../services/report.service.js?v=1.8.212';
+} from '../services/report.service.js?v=1.8.213';
 
 let state = null;
 let profileListener = null;
@@ -1067,6 +1068,7 @@ export function mount({ profile, ctx } = {}) {
 
     const isSuper = profile?.role === 'superadmin';
     const setTxtEl = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+    setTxtEl('dash-kids-overdue-chip', `Past ${KIDS_BILLING_RULES.dueDayOrdinal} due date \u2192`);
 
     function paintKidsAggregates(agg) {
       if (!agg || kidsDashDestroyed) return;

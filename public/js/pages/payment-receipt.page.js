@@ -2,19 +2,20 @@
 // Matches reference-templates/monthly-payment-receipt (2).html and monthly-payment-receipt-late-fine (1).html
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { inWords } from '../utils/admission-receipt.js?v=1.8.212';
-import { showToast } from '../components/toast.js?v=1.8.212';
-import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.212';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.212';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.212';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.212';
-import { dueDateForMonth, formatShortMonthYear, getKidsLateFineConfig, formatDayOrdinal } from '../utils/school-billing.js?v=1.8.212';
+import { inWords } from '../utils/admission-receipt.js?v=1.8.213';
+import { showToast } from '../components/toast.js?v=1.8.213';
+import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.213';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.213';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.213';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.213';
+import { dueDateForMonth, formatShortMonthYear } from '../utils/school-billing.js?v=1.8.213';
+import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.213';
 import {
   fetchStudentPayments,
   isInstallmentPaid,
   installmentCourseFee,
   installmentBalanceDue
-} from '../services/payment.service.js?v=1.8.212';
+} from '../services/payment.service.js?v=1.8.213';
 
 function $(id) {
   return document.getElementById(id);
@@ -608,8 +609,7 @@ function renderKidsReceiptHTML({ student, payment, org, orgLogo, bills, photoUrl
     : (batchMonths.length > 1
       ? `Monthly Fees (${formatShortMonthYear(batchMonths[0])} – ${formatShortMonthYear(batchMonths[batchMonths.length - 1])}, ${batchMonths.length} months)`
       : (monthStr ? `Monthly Fee (${formatShortMonthYear(monthStr)})` : 'Monthly Tuition Fee'));
-  const { dueDay } = getKidsLateFineConfig();
-  const dueOrdinal = formatDayOrdinal(dueDay);
+  const dueOrdinal = KIDS_BILLING_RULES.dueDayOrdinal;
   const dueDateText = isUpgrade
     ? 'At Upgrade'
     : (batchMonths.length > 1
@@ -786,7 +786,7 @@ function renderKidsReceiptHTML({ student, payment, org, orgLogo, bills, photoUrl
     <div class="mpr-sec">
       <ol class="mpr-terms">
         <li>Fees once paid are not refundable or transferable.</li>
-        <li>Monthly bills open on the 1st and are due by the ${escapeHtml(dueOrdinal)} of each month.</li>
+        <li>Monthly bills open on the ${escapeHtml(KIDS_BILLING_RULES.billOpenOrdinal)} and are due by the ${escapeHtml(dueOrdinal)} of each month.</li>
         <li>Please keep this receipt safe. It is computer-generated and valid with the authorised signature.</li>
       </ol>
     </div>

@@ -1,27 +1,27 @@
 // pending.page.js — Shared Overdue Payments view for Youth Centre (#/pending) & Unique Kids (#/school-pending).
 // Matches payments.page.js layout (no inner scroll, shared 10-row pagination bar, short codes, icon actions, details popup).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.212';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.212';
-import { openPopup } from '../components/modal.js?v=1.8.212';
-import { showToast } from '../components/toast.js?v=1.8.212';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.212';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.212';
-import { mountFrKpiStrip, setFrKpiDanger } from '../utils/fr-kpis.js?v=1.8.212';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.212';
+import { createSelect } from '../components/ui-select.js?v=1.8.213';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.213';
+import { openPopup } from '../components/modal.js?v=1.8.213';
+import { showToast } from '../components/toast.js?v=1.8.213';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.213';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.213';
+import { mountFrKpiStrip, setFrKpiDanger } from '../utils/fr-kpis.js?v=1.8.213';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.213';
 import {
   formatCourseOption,
   formatCourseCell,
   formatBranchOption,
   formatBranchCell,
   formatBatchOption
-} from '../utils/entity-labels.js?v=1.8.212';
+} from '../utils/entity-labels.js?v=1.8.213';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.212';
+} from '../core/sessions.js?v=1.8.213';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -52,16 +52,16 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.212';
-import { initials } from '../utils/formatter.js?v=1.8.212';
-import { formatKidsLateFineRuleText, formatKidsBillPillLabel } from '../utils/school-billing.js?v=1.8.212';
+} from '../services/report.service.js?v=1.8.213';
+import { initials } from '../utils/formatter.js?v=1.8.213';
+import { formatKidsBillPillLabel } from '../utils/school-billing.js?v=1.8.213';
+import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.213';
 
 let state = null;
 let sessionListener = null;
 let sessionsLoadedListener = null;
 let sessionsChangedListener = null;
 let dataMutatedListener = null;
-let orgUpdatedListener = null;
 let lastMountedCtx = null;
 let collectingStudentDocId = '';
 
@@ -451,12 +451,6 @@ function bindEvents() {
     bootstrapData({ forceRefresh: state.ctx === 'school', deltaRefresh: state.ctx === 'youth', background: true }).catch(() => {});
   };
   window.addEventListener('uic:data-mutated', dataMutatedListener);
-  orgUpdatedListener = () => {
-    if (!state || state.destroyed || state.ctx !== 'school') return;
-    updateSubtitle(null);
-    bootstrapData({ forceRefresh: true, background: false }).catch(() => {});
-  };
-  window.addEventListener('uic:org-updated', orgUpdatedListener);
 }
 
 function resetAllFilters({ skipRender = false } = {}) {
@@ -1453,7 +1447,7 @@ function handlePrint() {
     : '0 days';
   const ok = openPrintSheet({
     title: `${isSchool ? 'Unique Kids — Pending & Overdue' : 'Youth Centre — Overdue Payments Report'}`,
-    subtitle: `Scope: ${sessionName} · Items: ${list.length}`,
+    subtitle: `Scope: ${sessionName} · Items: ${list.length}${isSchool ? ' · ' + formatKidsLateFineRuleText() : ''}`,
     summaryPairs: [
       { label: isSchool ? 'Pending Students' : 'Overdue Students', value: String(studentCount) },
       { label: isSchool ? 'Unpaid Amount' : 'Overdue Amount', value: formatINR(principalTotal) },
@@ -1515,10 +1509,6 @@ export function unmount() {
   if (dataMutatedListener) {
     window.removeEventListener('uic:data-mutated', dataMutatedListener);
     dataMutatedListener = null;
-  }
-  if (orgUpdatedListener) {
-    window.removeEventListener('uic:org-updated', orgUpdatedListener);
-    orgUpdatedListener = null;
   }
   state = null;
 }

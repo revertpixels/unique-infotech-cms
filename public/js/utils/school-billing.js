@@ -2,7 +2,7 @@
 // for Unique Kids (ongoing, session-independent billing).
 //
 // Canonical bill identity: studentId + month (YYYY-MM). Idempotent generation.
-// Late fee: Rs 1/day from the 11th (configured org timezone, not browser UTC).
+// Fixed billing rules come strictly from KIDS_BILLING_RULES (monthly, due 10th, Rs 1/day late fine).
 //
 // Money: rupees with 2 decimals; integer paise for comparisons.
 
@@ -11,12 +11,17 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, writeBatch, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.212';
-import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.212';
-import { firstMonthlyMonth } from './school-receipt.js?v=1.8.212';
-import { fineFor } from './session-rules.js?v=1.8.212';
-import { validateCourseUpgrade } from './course-rank.js?v=1.8.212';
-import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.212';
+import { showToast } from '../components/toast.js?v=1.8.213';
+import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.213';
+import { firstMonthlyMonth } from './school-receipt.js?v=1.8.213';
+import { fineFor } from './session-rules.js?v=1.8.213';
+import { validateCourseUpgrade } from './course-rank.js?v=1.8.213';
+import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.213';
+import {
+  KIDS_BILLING_RULES,
+  formatKidsLateFineRuleText,
+  fixedKidsDueDateForMonth
+} from './kids-billing-rules.js?v=1.8.213';
 
 const BILLS_COL = 'bills';
 const PAYMENTS_COL = 'payments';
@@ -25,39 +30,10 @@ const BREAKS_COL = 'breaks';
 const ENROLMENTS_COL = 'enrolments';
 const STUDENTS_COL = 'students';
 const COURSES_COL = 'courses';
-export const DEFAULT_KIDS_LATE_FINE_PER_DAY = 1;
-export const DEFAULT_KIDS_DUE_DAY = 10;
+
+export { KIDS_BILLING_RULES, formatKidsLateFineRuleText };
 
 function rupees(n) { return Math.round(Number(n || 0) * 100) / 100; }
-
-export function getKidsLateFineConfig(orgConfig = null) {
-  const src = orgConfig || (typeof window !== 'undefined' && window.APP_CACHE && window.APP_CACHE.org) || {};
-  const rawRate = src.kidsLateFinePerDay;
-  const parsedRate = (rawRate === '' || rawRate == null) ? DEFAULT_KIDS_LATE_FINE_PER_DAY : Number(rawRate);
-  const lateFinePerDay = (Number.isFinite(parsedRate) && parsedRate >= 0) ? rupees(parsedRate) : DEFAULT_KIDS_LATE_FINE_PER_DAY;
-  const rawDay = src.kidsDueDay;
-  const parsedDay = (rawDay === '' || rawDay == null) ? DEFAULT_KIDS_DUE_DAY : parseInt(rawDay, 10);
-  const dueDay = (Number.isInteger(parsedDay) && parsedDay >= 1 && parsedDay <= 28) ? parsedDay : DEFAULT_KIDS_DUE_DAY;
-  return { lateFinePerDay, dueDay };
-}
-
-export function formatDayOrdinal(day) {
-  const d = parseInt(day, 10) || DEFAULT_KIDS_DUE_DAY;
-  const mod100 = d % 100;
-  if (mod100 >= 11 && mod100 <= 13) return `${d}th`;
-  switch (d % 10) {
-    case 1: return `${d}st`;
-    case 2: return `${d}nd`;
-    case 3: return `${d}rd`;
-    default: return `${d}th`;
-  }
-}
-
-export function formatKidsLateFineRuleText(orgConfig = null) {
-  const { lateFinePerDay, dueDay } = getKidsLateFineConfig(orgConfig);
-  const rateStr = Number.isInteger(lateFinePerDay) ? String(lateFinePerDay) : lateFinePerDay.toFixed(2);
-  return `Late fine ₹${rateStr}/day after the ${formatDayOrdinal(dueDay)}`;
-}
 
 // ---------- calendar YYYY-MM helpers ----------
 
@@ -381,11 +357,9 @@ export function monthIsOpen(monthISO) {
   return monthSeq(monthISO) <= monthSeq(today);
 }
 
-// Due date for a month: YYYY-MM-<dueDay> (configured dynamically in org settings, default 10th)
-export function dueDateForMonth(monthISO, orgConfig = null) {
-  if (!monthISO) return '';
-  const { dueDay } = getKidsLateFineConfig(orgConfig);
-  return `${String(monthISO).slice(0, 7)}-${String(dueDay).padStart(2, '0')}`;
+// Due date for a month: fixed via KIDS_BILLING_RULES (YYYY-MM-10)
+export function dueDateForMonth(monthISO) {
+  return fixedKidsDueDateForMonth(monthISO);
 }
 
 function fmtMonthLabel(monthISO) {
@@ -397,11 +371,11 @@ function fmtMonthLabel(monthISO) {
 }
 
 // Days late for a given month (as of asOfDate or today in org timezone).
-// 0 = on or before the configured due day; 1+ = calendar days after due day.
-export function daysLate(monthISO, asOfDate, orgConfig = null) {
+// 0 = on or before KIDS_BILLING_RULES.dueDay (10th); 1+ = calendar days after due day.
+export function daysLate(monthISO, asOfDate) {
   if (!monthISO) return 0;
   const today = asOfDate || localToday();
-  const due = dueDateForMonth(monthISO, orgConfig);
+  const due = dueDateForMonth(monthISO);
   return fineFor(due, today);
 }
 
@@ -452,13 +426,13 @@ export async function generateStudentBills(tx, {
 }
 
 // Compute late fee for an unpaid or partial bill as of today (0 for paid/stopped/break-waived).
-export function computeLateFee(bill, asOfDate, orgConfig = null) {
+export function computeLateFee(bill, asOfDate) {
   if (!bill) return 0;
   const st = String(bill.status || 'unpaid').toLowerCase();
   if (st !== 'unpaid' && st !== 'partial') return 0;
-  const { lateFinePerDay } = getKidsLateFineConfig(orgConfig);
+  const lateFinePerDay = KIDS_BILLING_RULES.lateFinePerDay;
   if (lateFinePerDay <= 0) return 0;
-  const dl = daysLate(bill.month, asOfDate, orgConfig);
+  const dl = daysLate(bill.month, asOfDate);
   return dl > 0 ? rupees(dl * lateFinePerDay) : 0;
 }
 
@@ -1861,7 +1835,7 @@ export async function upgradeKidsPackage({
   };
 }
 
-export function evaluateKidsPendingBills({ students = [], bills = [], breaks = [], asOfDate, orgConfig = null } = {}) {
+export function evaluateKidsPendingBills({ students = [], bills = [], breaks = [], asOfDate } = {}) {
   const today = asOfDate || localToday();
   const currentMonth = today.slice(0, 7);
   const byDocId = new Map();
@@ -1885,13 +1859,13 @@ export function evaluateKidsPendingBills({ students = [], bills = [], breaks = [
     const breakSet = breakMap.get(student.id) || breakMap.get(student.studentId);
     if (breakSet && breakSet.has(bill.month)) continue;
 
-    const dueDate = dueDateForMonth(bill.month, orgConfig);
+    const dueDate = dueDateForMonth(bill.month);
     const feeTotal = rupees(bill.monthlyFee || 0);
     const paidAmt = rupees(bill.paidAmount || 0);
     const waivedAmt = rupees(bill.waivedAmount || 0);
     const baseRemaining = Math.max(0, rupees(feeTotal - paidAmt - waivedAmt));
-    const dl = daysLate(bill.month, today, orgConfig);
-    const lf = computeLateFee(bill, today, orgConfig);
+    const dl = daysLate(bill.month, today);
+    const lf = computeLateFee(bill, today);
 
     if (baseRemaining <= 0 && lf <= 0) continue;
 

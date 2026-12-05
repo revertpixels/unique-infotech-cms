@@ -145,7 +145,12 @@ service cloud.firestore {
 
     match /settings/{docId} {
       allow read: if readsOpen() && (isSuperAdmin() || isActiveHead());
-      allow write: if maintenanceOpen() && isSuperAdmin();
+      // Legacy kidsLateFinePerDay/kidsDueDay values on existing docs stay untouched; disallow new/modified writes to those removed settings.
+      allow create: if maintenanceOpen() && isSuperAdmin()
+        && !request.resource.data.keys().hasAny(['kidsLateFinePerDay', 'kidsDueDay']);
+      allow update: if maintenanceOpen() && isSuperAdmin()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['kidsLateFinePerDay', 'kidsDueDay']);
+      allow delete: if maintenanceOpen() && isSuperAdmin();
     }
 
     match /branches/{branchId} {

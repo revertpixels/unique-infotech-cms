@@ -4,31 +4,29 @@
 
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.212';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.212';
-import { formatINR, formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.212';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.212';
-import { localToday, monthSeq } from '../utils/school-lifecycle.js?v=1.8.212';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.212';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.212';
-import { markRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.212';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.212';
+import { showToast } from '../components/toast.js?v=1.8.213';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.213';
+import { formatINR, formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.213';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.213';
+import { localToday, monthSeq } from '../utils/school-lifecycle.js?v=1.8.213';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.213';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.213';
+import { markRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.213';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.213';
 import {
   addMonthsYM,
   ymRange,
   daysLate,
   dueDateForMonth,
   computeLateFee,
-  getKidsLateFineConfig,
-  formatDayOrdinal,
-  formatKidsLateFineRuleText,
   formatShortMonthYear,
   formatBreakPeriod,
   formatBreakStatusText,
   isBreakOverdueReturn,
   resolveEffectiveBreakMonthRange,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.212';
+} from '../utils/school-billing.js?v=1.8.213';
+import { formatKidsLateFineRuleText, formatKidsBillingScheduleBadge } from '../utils/kids-billing-rules.js?v=1.8.213';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -40,7 +38,7 @@ import {
   patchKidsStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.212';
+} from '../services/report.service.js?v=1.8.213';
 
 let cleanupPage = null;
 export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }
@@ -136,10 +134,9 @@ export async function mount({ container, profile, ctx }) {
   let selfRefreshingStudentId = '';
 
   function paintLateRuleText() {
-    const { dueDay } = getKidsLateFineConfig();
     const ruleTxt = formatKidsLateFineRuleText();
     const badge = $('sf-billing-badge');
-    if (badge) badge.textContent = `Monthly (1st open · due ${formatDayOrdinal(dueDay)})`;
+    if (badge) badge.textContent = formatKidsBillingScheduleBadge();
     const ruleBadge = $('sf-late-rule-badge');
     if (ruleBadge) ruleBadge.textContent = ruleTxt;
     const ruleSub = $('sf-late-rule-sub');
@@ -929,18 +926,10 @@ export async function mount({ container, profile, ctx }) {
     });
   }
 
-  const onOrgUpdated = () => {
-    if (!alive) return;
-    paintLateRuleText();
-    if (currentStudent) renderStudentPanel();
-  };
-  window.addEventListener('uic:org-updated', onOrgUpdated);
-
   cleanupPage = () => {
     alive = false;
     window.removeEventListener('uic:data-mutated', onMutated);
     window.removeEventListener('uic:meta-mutated', onMutated);
-    window.removeEventListener('uic:org-updated', onOrgUpdated);
     document.removeEventListener('click', onOutsideClick);
   };
 

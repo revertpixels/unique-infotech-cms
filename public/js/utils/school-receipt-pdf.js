@@ -2,7 +2,8 @@
 // using pdfmake. Loaded dynamically on demand. Produces real, selectable,
 // searchable text with exact 2-page layout matching reference-templates/uk.html.
 
-import { fmtRs } from './school-receipt.js?v=1.8.212';
+import { fmtRs } from './school-receipt.js?v=1.8.213';
+import { KIDS_BILLING_RULES } from './kids-billing-rules.js?v=1.8.213';
 
 const INK = '#1D1A3A';
 const MUTED = '#5B5F85';
@@ -247,7 +248,7 @@ export function buildSchoolReceiptPdfDefinition(d, logoDataUrl) {
     [lbl('Level'), { colSpan: 2, ...val(d.level) }, {}],
     [lbl('Batch'), { colSpan: 2, ...val(d.batch) }, {}],
     [lbl('First monthly bill'), { colSpan: 2, ...val(d.firstMonthlyMonthFormatted) }, {}],
-    [lbl('Monthly fee due'), { colSpan: 2, ...val('By the 10th of every month') }, {}],
+    [lbl('Monthly fee due'), { colSpan: 2, ...val(`By the ${KIDS_BILLING_RULES.dueDayOrdinal} of every month`) }, {}],
     [lbl('Centre'), { colSpan: 2, ...val(d.centreName) }, {}],
     [lbl('Centre address'), { colSpan: 2, ...val(d.centreAddress) }, {}]
   ];
@@ -476,7 +477,7 @@ export function buildSchoolReceiptPdfDefinition(d, logoDataUrl) {
               {
                 text: [
                   { text: fmtRs(d.monthlyFee), fontSize: 13, bold: true, color: WHITE },
-                  { text: '  per month, due by the 10th', fontSize: 7.2, color: '#C5CBE1' }
+                  { text: `  per month, due by the ${KIDS_BILLING_RULES.dueDayOrdinal}`, fontSize: 7.2, color: '#C5CBE1' }
                 ]
               }
             ],
@@ -506,7 +507,7 @@ export function buildSchoolReceiptPdfDefinition(d, logoDataUrl) {
               {
                 text: [
                   { text: 'Important - Monthly fee: ', bold: true, color: INK },
-                  'The monthly fee is not included in the amount received today. It must be paid on or before the 10th of every month. A late fine of Rs. 1 per day is charged after the 10th. First monthly bill starts from ' +
+                  `The monthly fee is not included in the amount received today. It must be paid on or before the ${KIDS_BILLING_RULES.dueDayOrdinal} of every month. A late fine of Rs. ${KIDS_BILLING_RULES.lateFinePerDay} per day is charged after the ${KIDS_BILLING_RULES.dueDayOrdinal}. First monthly bill starts from ` +
                     (d.firstMonthlyMonthFormatted || '-') +
                     '.'
                 ],
@@ -540,7 +541,7 @@ export function buildSchoolReceiptPdfDefinition(d, logoDataUrl) {
   content.push({
     ol: [
       'Eligibility: no prior computer knowledge is required for this programme.',
-      'The monthly fee must be paid on or before the 10th of every month. A late fine of Rs. 1 per day will be charged after the 10th.',
+      `The monthly fee must be paid on or before the ${KIDS_BILLING_RULES.dueDayOrdinal} of every month. A late fine of Rs. ${KIDS_BILLING_RULES.lateFinePerDay} per day will be charged after the ${KIDS_BILLING_RULES.dueDayOrdinal}.`,
       'Fees once paid are not refundable or transferable.',
       'Study material, once issued, is not returnable.',
       'Keep this receipt safe. It is required for all future payments. Please remember your Student ID (' + (d.studentId || '') + '), as it is needed to pay the monthly fee in our system.',

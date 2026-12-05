@@ -3,12 +3,13 @@
 // Scope: Super Admin.
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.212';
-import { createSelect } from '../components/ui-select.js?v=1.8.212';
-import { formatDateIN } from '../utils/formatter.js?v=1.8.212';
-import { buildSchoolReceiptData, fmtRs } from '../utils/school-receipt.js?v=1.8.212';
-import { downloadSchoolReceiptPdf } from '../utils/school-receipt-pdf.js?v=1.8.212';
-import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.212';
+import { showToast } from '../components/toast.js?v=1.8.213';
+import { createSelect } from '../components/ui-select.js?v=1.8.213';
+import { formatDateIN } from '../utils/formatter.js?v=1.8.213';
+import { buildSchoolReceiptData, fmtRs } from '../utils/school-receipt.js?v=1.8.213';
+import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.213';
+import { downloadSchoolReceiptPdf } from '../utils/school-receipt-pdf.js?v=1.8.213';
+import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.213';
 
 const COL = 'students';
 let studentDocId = '';
@@ -419,7 +420,7 @@ function renderReceipt(container, d) {
       </tr>
       <tr>
         <th>Monthly fee due</th>
-        <td colspan="2">By the 10th of every month</td>
+        <td colspan="2">By the ${escapeHtml(KIDS_BILLING_RULES.dueDayOrdinal)} of every month</td>
       </tr>
       <tr>
         <th>Centre</th>
@@ -533,12 +534,12 @@ function renderReceipt(container, d) {
       <div class="uk-pcell bal">
         <em>Monthly fee</em>
         <b>${fmtRs(d.monthlyFee)}</b>
-        <span class="w">per month, due by the 10th</span>
+        <span class="w">per month, due by the ${escapeHtml(KIDS_BILLING_RULES.dueDayOrdinal)}</span>
       </div>
     </div>
     <div class="uk-imp">
       <div>
-        <b>Important - Monthly fee:</b> The monthly fee is not included in the amount received today. It must be paid on or before the 10th of every month. A late fine of Rs. 1 per day is charged after the 10th. First monthly bill starts from ${escapeHtml(d.firstMonthlyMonthFormatted)}.
+        <b>Important - Monthly fee:</b> The monthly fee is not included in the amount received today. It must be paid on or before the ${escapeHtml(KIDS_BILLING_RULES.dueDayOrdinal)} of every month. A late fine of Rs. ${escapeHtml(KIDS_BILLING_RULES.lateFinePerDay)} per day is charged after the ${escapeHtml(KIDS_BILLING_RULES.dueDayOrdinal)}. First monthly bill starts from ${escapeHtml(d.firstMonthlyMonthFormatted)}.
       </div>
     </div>
   `;
@@ -555,7 +556,7 @@ function renderReceipt(container, d) {
     </h4>
     <ol class="uk-terms">
       <li>Eligibility: no prior computer knowledge is required for this programme.</li>
-      <li>The monthly fee must be paid on or before the 10th of every month. A late fine of Rs. 1 per day will be charged after the 10th.</li>
+      <li>The monthly fee must be paid on or before the ${escapeHtml(KIDS_BILLING_RULES.dueDayOrdinal)} of every month. A late fine of Rs. ${escapeHtml(KIDS_BILLING_RULES.lateFinePerDay)} per day will be charged after the ${escapeHtml(KIDS_BILLING_RULES.dueDayOrdinal)}.</li>
       <li>Fees once paid are not refundable or transferable.</li>
       <li>Study material, once issued, is not returnable.</li>
       <li>Keep this receipt safe. It is required for all future payments. Please remember your Student ID (${escapeHtml(d.studentId)}), as it is needed to pay the monthly fee in our system.</li>

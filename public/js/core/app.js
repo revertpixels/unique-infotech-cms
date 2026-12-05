@@ -1,6 +1,6 @@
 import { app } from '../config/firebase-config.js';
 
-export const APP_VERSION = '1.8.212';
+export const APP_VERSION = '1.8.213';
 
 export const APP_CACHE = {
   currentUser: null,

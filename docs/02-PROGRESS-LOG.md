@@ -39,6 +39,23 @@
 
 ---
 
+### [2026-12-05 11:30] Version 1.8.213 — Pre-Deploy Rules Audit + Fixed Kids Billing Rules
+
+**What was built / changed:**
+- **Part 1 — Real Backup `ctx` & Course Rule Verification (read-only audit + Emulator tests):** Audited all `244` real documents from the `2026-11-25` backup JSON in `Downloads`: `0/20` `students`, `0/15` `courses`, `0/11` `batches`, and `0/4` `sessions` lack `ctx`. Subcollections (`59/59` `payment`, `28/28` `docs`, `75/75` `activity`, `4/4` `aadhaar`) carry no `ctx` on the subdoc itself, while all live parent `students` (`18` Youth, `2` Kids; plus `29` orphaned `activity` subdocs whose parent student was already deleted) have explicit `ctx`, and all `57/57` Youth `payment` subdocs include `recordedAtBranchId`. No change was needed to the `ctx == 'youth'` or `validCourseLevelNumber()` rules.
+- **Part 2 — Fixed Kids Billing Rules (`public/js/utils/kids-billing-rules.js`):** Removed `#org-kidsLateFinePerDay` and `#org-kidsDueDay` from Organisation Details (`org-details.html`, `org-details.page.js`) and replaced all dynamic org late-fine/due-day lookups (`getKidsLateFineConfig`, `uic:org-updated`, hardcoded `"10th"` / `"Rs. 1"` copies across Kids code & HTML) with a single frozen constant `KIDS_BILLING_RULES` (`billingCycle: 'monthly'`, `billsPerMonth: 1`, `billOpenDay: 1`, `dueDay: 10`, `lateFinePerDay: 1`). Legacy saved fields in `settings/org_config` are ignored in code without modifying real data; monthly fee remains per-level in `Courses & Packages`.
+- **Settings Security Rule (`firestore.rules`):** Updated `match /settings/{docId}` so new/modified client writes cannot set `kidsLateFinePerDay` or `kidsDueDay` (`affectedKeys()` check on `update`, key check on `create`), while existing documents containing legacy fields still save safely via `merge: true` without deleting existing data. Super Admin email (`haranathsaha1@gmail.com`) left completely untouched across `firestore.rules`, `storage.rules`, and `functions/index.js`.
+- **Report & Version:** Bumped `APP_VERSION` / `?v=1.8.213` (`409` refs across `59` files) and added `docs/reports/v1.8.213-report.md` and `docs/reports/v1.8.213-changes.txt`. NOT deployed.
+
+**Files touched (created / modified):**
+- CREATED: `public/js/utils/kids-billing-rules.js`, `docs/reports/v1.8.213-report.md`, `docs/reports/v1.8.213-changes.txt`
+- MODIFIED: `firestore.rules`, `public/pages/org-details.html`, `public/js/pages/org-details.page.js`, `public/js/utils/school-billing.js`, `public/js/utils/school-lifecycle.js`, `public/pages/dashboard.html`, `public/js/pages/dashboard.page.js`, `public/pages/school-fees.html`, `public/js/pages/school-fees.page.js`, `public/pages/school-admissions.html`, `public/js/pages/school-admissions.page.js`, `public/js/pages/pending.page.js`, `public/js/pages/payment-receipt.page.js`, `public/js/pages/school-admission-receipt.page.js`, `public/js/utils/school-receipt-pdf.js`, `public/js/pages/student-profile.page.js`, plus `?v=1.8.213` version bump across `59` files.
+
+**Tested on:**
+- `tools/check-imports.js` (`122` files, `0` errors), `audit-static.mjs` (`0` BOMs, `409` `?v=1.8.213` refs), `run-tests.mjs`, `verify-v18213-part1-realdata.mjs` (`244` real backup docs in Firestore Emulator), `verify-v18213-fixed-billing.mjs` (`0` console errors; 10th `₹0` vs 15th `₹5` vs Collect all due + legacy ignore), `verify-v18212-roles-flows.mjs`, and `run-emu-suite.mjs` (`9/9` Chrome + Emulator suites): ✅ ALL PASSED.
+
+---
+
 ### [2026-12-05 00:40] Version 1.8.212 — Pre-Deploy Full Audit (`v1.8.199` – `v1.8.211`) & Bug Fixes
 
 **What was built / fixed:**

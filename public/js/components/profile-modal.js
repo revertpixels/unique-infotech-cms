@@ -1,17 +1,17 @@
 import { auth } from '../config/firebase-config.js';
-import { openPopup } from './modal.js?v=1.8.212';
-import { showToast } from './toast.js?v=1.8.212';
-import { confirmDialog } from './ui-confirm.js?v=1.8.212';
-import { cropSquareAvatarToBlob, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.212';
-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.212';
+import { openPopup } from './modal.js?v=1.8.213';
+import { showToast } from './toast.js?v=1.8.213';
+import { confirmDialog } from './ui-confirm.js?v=1.8.213';
+import { cropSquareAvatarToBlob, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.213';
+import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.213';
 import {
   getRoleTitle,
   getUserTitle,
   resolveUserDisplay,
   saveOwnPhoto,
   saveUserFields
-} from '../services/user-directory.service.js?v=1.8.212';
-import { changeSuperAdminPassword, mapAuthError } from '../core/auth.js?v=1.8.212';
+} from '../services/user-directory.service.js?v=1.8.213';
+import { changeSuperAdminPassword, mapAuthError } from '../core/auth.js?v=1.8.213';
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);

@@ -9,47 +9,46 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, deleteField, writeBatch, deleteDoc, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.212';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.212';
-import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.212';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.212';
-import { createSelect } from '../components/ui-select.js?v=1.8.212';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.212';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.212';
-import { openMenu } from '../components/ui-menu.js?v=1.8.212';
-import { openPopup } from '../components/modal.js?v=1.8.212';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.212';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.212';
+import { showToast } from '../components/toast.js?v=1.8.213';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.213';
+import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.213';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.213';
+import { createSelect } from '../components/ui-select.js?v=1.8.213';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.213';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.213';
+import { openMenu } from '../components/ui-menu.js?v=1.8.213';
+import { openPopup } from '../components/modal.js?v=1.8.213';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.213';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.213';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.212';
-import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.212';
-import { formatCourseOption, formatCourseCell, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.212';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.212';
-import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.212';
-import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.212';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.212';
-import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.212';
+} from '../utils/dom-scroll.js?v=1.8.213';
+import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.213';
+import { formatCourseOption, formatCourseCell, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.213';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.213';
+import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.213';
+import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.213';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.213';
+import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.213';
 import {
   formatBreakStatusText,
   isBreakOverdueReturn,
   computeKidsStudentDues,
-  getKidsLateFineConfig,
-  formatDayOrdinal,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.212';
+} from '../utils/school-billing.js?v=1.8.213';
+import { formatKidsPaymentWindow } from '../utils/kids-billing-rules.js?v=1.8.213';
 import {
   createBillingStartSelector,
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.212';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.212';
-import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.212';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.212';
+} from '../utils/school-break-modals.js?v=1.8.213';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.213';
+import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.213';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.213';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -61,8 +60,8 @@ import {
   scheduleDelayedSkeleton,
   loadStudentPhotos,
   getCachedStudentPhoto
-} from '../services/report.service.js?v=1.8.212';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.212';
+} from '../services/report.service.js?v=1.8.213';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.213';
 
 const COL = 'students';
 const GENDERS = [
@@ -402,22 +401,17 @@ export async function mount({ container, profile, ctx }) {
     if (reason.startsWith('youth') || reason === 'payment:record') return;
     load({ forceRefresh: false });
   };
+  const winInitEl = $('adm-monthly-window');
+  if (winInitEl) winInitEl.textContent = formatKidsPaymentWindow();
   const onKidsPatched = () => {
     if (!alive) return;
     const cachedMeta = getCachedReferenceData(profile);
     const cachedDs = getCachedKidsDataset();
     if (cachedMeta && cachedDs) applyLoadedData(cachedMeta, cachedDs);
   };
-  const onOrgUpdated = () => {
-    if (!alive) return;
-    const winEl = $('adm-monthly-window');
-    if (winEl) winEl.textContent = '1st–' + formatDayOrdinal(getKidsLateFineConfig().dueDay);
-    render();
-  };
   window.addEventListener('uic:data-mutated', onMutated);
   window.addEventListener('uic:meta-mutated', onMutated);
   window.addEventListener('uic:kids-cache-patched', onKidsPatched);
-  window.addEventListener('uic:org-updated', onOrgUpdated);
   cleanupPage = () => {
     closeReasonMenu();
     if (dateCtrl?.destroy) dateCtrl.destroy();
@@ -425,7 +419,6 @@ export async function mount({ container, profile, ctx }) {
     window.removeEventListener('uic:data-mutated', onMutated);
     window.removeEventListener('uic:meta-mutated', onMutated);
     window.removeEventListener('uic:kids-cache-patched', onKidsPatched);
-    window.removeEventListener('uic:org-updated', onOrgUpdated);
     DOC_KEYS.forEach((k) => uploadVersions[k]++);
   };
 
@@ -1619,7 +1612,7 @@ export async function mount({ container, profile, ctx }) {
     }
     monthlyFeeEl.textContent = c ? formatINR(editId ? Number(editRow.monthlyFee ?? monthly) : monthly) : '—';
     const winEl = $('adm-monthly-window');
-    if (winEl) winEl.textContent = '1st–' + formatDayOrdinal(getKidsLateFineConfig().dueDay);
+    if (winEl) winEl.textContent = formatKidsPaymentWindow();
     if (billingStartSel && !hydrating) {
       const admDateVal = $('adm-admissionDate').value || localToday();
       const feeNum = editId ? Number(editRow.monthlyFee ?? monthly) : monthly;

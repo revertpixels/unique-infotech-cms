@@ -39,6 +39,29 @@
 
 ---
 
+### [2026-12-05 14:15] Version 1.8.217 — Uniform Student Action Pop-ups + Drop Student Bug Fix
+
+**What was built / changed:**
+- **Part A — Drop Student Footer Bug Fix (Youth + Kids) & Post-Save Close/Refresh Fixes:**
+  - **Root Cause Fixed:** In `public/js/pages/admissions.page.js` (`removeStudentPopup`) and `public/js/pages/school-admissions.page.js` (`removeStudentPopup`), `reasonTa.addEventListener('input', check)` ran before `const check = () => { ... }` was initialized, throwing `ReferenceError: Cannot access 'check' before initialization` and aborting before `Type student ID`, `pButtons` (`.adm-view-foot` `[Cancel] [Drop Student]`), and `lucide.createIcons()` ran. Declared `check` up front (with `!okBtn` guard) so Drop renders its full form, icons, and disabled->valid danger footer cleanly on both Youth and Kids. (Existing E2E scripts never clicked Drop from `#/students` / `#/school-students`, which is why it slipped through; added full Drop execution coverage in `verify-v18217.mjs`.)
+  - Fixed pre-existing Kids `changeBatchPopup` and `completePopup` close bug (`popup.close()` blocked by `saving = true` -> now `saving = false; setSaving(false); popup.close(true);`) and added `uic:data-mutated` dispatch + `load({ forceRefresh: true })` so Kids Change Batch / Complete / Drop refresh the Students list immediately.
+  - Pinned `.adm-view-foot.sm-foot` as a direct flex child of `.ui-modal.sm-modal` (`popup.box`) below scrollable `.adm-view-body` so footer action buttons stay visible at `1280`, `1366`, `1920`, and `360px`.
+- **Parts B & C — Shared `.sm-modal` / `student-action-modal.js` System & Upgrade Preview:**
+  - Created `public/js/components/student-action-modal.js` (`openStudentActionModal`, `formatStudentActionSubtitle`, `smAlert`, `smSummaryBar`, `smSummaryGrid`, `smField`, `smFieldRow`, `smTextarea`, `smTypeConfirm`, `smHelp`, `smNote`, `smCheck`, `smButtons`), added optional `modalClass` + `subEl` to `public/js/components/modal.js`, removed a stray `}` in `public/css/components/list-page.css:519`, and refactored `admissions.page.js`, `school-admissions.page.js`, and `school-break-modals.js` onto the shared component.
+  - Matched Payment pop-up width (`680px` across all Student 3-dot pop-ups including Upgrade; `360px` bottom-sheet on phone), formatted Title Case subtitles (`<Name> • <ID> • <Course/Level> · <Batch>`, truncating only long `<Course/Level>` on desktop with full `title` tooltip and wrapping cleanly on `<= 560px`), enforced `16px` column / `20px` row / `6px` label & help gaps (`margin-top: 0` fix on `.sk-bill-start-preview` in `school-admissions.css`), made textareas full-width `>= 88px` below sibling fields without empty scrollbars, placed `.sm-alert` (`6px`) at the top above summaries, centered Mark Completed checkbox vertically, and hid Upgrade `"Monthly fee ₹0 will be billed from..."` until a level is selected (`createBillingStartSelector` in `school-break-modals.js`).
+- **Super Admin Email / Rules Check:** `firestore.rules`, `storage.rules`, and `functions/index.js` remain completely untouched (`git diff` empty).
+
+**Files touched (`64` app files + report/log):**
+- CREATED (`1`): `public/js/components/student-action-modal.js`
+- CODE / CSS / MARKUP / VERSION (`7`): `public/js/components/modal.js`, `public/css/components/list-page.css`, `public/css/pages/{school-admissions,school-break}.css`, `public/js/pages/{admissions,school-admissions}.page.js`, `public/js/utils/school-break-modals.js`
+- VERSION BUMP ONLY (`56`): `public/index.html`, `public/js/core/app.js`, `public/pages/{batches,login}.html` + `52` ES modules updated to `1.8.217`
+- REPORTS CREATED: `docs/reports/v1.8.217-report.md`, `docs/reports/v1.8.217-changes.txt`
+
+**Tested on:**
+- `tools/check-imports.js` (`123` files, `0` errors), `audit-static.mjs` (`0` BOMs, `412` `?v=1.8.217` refs), `run-tests.mjs`, `verify-dashboard.mjs`, `verify-v18216.mjs`, `verify-v18217.mjs` (all `10` pop-ups at `1366/1920/1280/360px` + Youth/Kids E2E Drop, Change Batch, Start Break, Resume, Upgrade, Complete, Delete, `0` console errors, `0` failed requests), and `run-emu-suite.mjs` (`9/9` Chrome + Emulator suites): ✅ ALL PASSED.
+
+---
+
 ### [2026-12-05 13:30] Version 1.8.216 — Scoped Table Column Alignment Across Payment History, Pending & Students
 
 **What was built / changed:**

@@ -1,13 +1,13 @@
 import { db } from '../config/firebase-config.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.216';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.217';
 import { collection, getDocs, query, where, doc, addDoc, updateDoc, deleteDoc, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { createSelect } from '../components/ui-select.js';
 import { openMenu } from '../components/ui-menu.js';
 import { confirmDialog } from '../components/ui-confirm.js';
 import { showToast } from '../components/toast.js';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.216';
-import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.216';
-import { isCourseActive } from '../utils/session-rules.js?v=1.8.216';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.217';
+import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.217';
+import { isCourseActive } from '../utils/session-rules.js?v=1.8.217';
 import {
   parseLevelNumber,
   hasValidLevelNumber,
@@ -16,14 +16,14 @@ import {
   formatMissingLevelNumberBanner,
   saveKidsLevelTx,
   deleteKidsLevelTx
-} from '../utils/course-rank.js?v=1.8.216';
+} from '../utils/course-rank.js?v=1.8.217';
 import {
   ensureReferenceData,
   getCachedReferenceData,
   scopeReferenceDataByCtx,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.216';
+} from '../services/report.service.js?v=1.8.217';
 
 const ENDED = ['ended', 'closed', 'completed', 'archived', 'cancelled'];
 const LOCK_FIELDS = { admission: 'Admission fee', installment: 'Installment amount', material: 'Material fee' };

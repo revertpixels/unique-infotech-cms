@@ -6,17 +6,27 @@
 
 import { db } from '../config/firebase-config.js';
 import { collection, doc, getDoc, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.216';
-import { openPopup } from '../components/modal.js?v=1.8.216';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.216';
-import { createSelect } from '../components/ui-select.js?v=1.8.216';
-import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.216';
-import { formatINR } from '../utils/formatter.js?v=1.8.216';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.216';
-import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.216';
-import { getUpgradeTargetCourses, validateCourseUpgrade } from './course-rank.js?v=1.8.216';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.216';
-import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.216';
+import { showToast } from '../components/toast.js?v=1.8.217';
+import {
+  openStudentActionModal,
+  smAlert,
+  smSummaryBar,
+  smField,
+  smFieldRow,
+  smTextarea,
+  smHelp,
+  smNote,
+  smButtons
+} from '../components/student-action-modal.js?v=1.8.217';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.217';
+import { createSelect } from '../components/ui-select.js?v=1.8.217';
+import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.217';
+import { formatINR } from '../utils/formatter.js?v=1.8.217';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.217';
+import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.217';
+import { getUpgradeTargetCourses, validateCourseUpgrade } from './course-rank.js?v=1.8.217';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.217';
+import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.217';
 import {
   addMonthsYM,
   ymRange,
@@ -31,77 +41,13 @@ import {
   extendKidsBreak,
   upgradeKidsPackage,
   isBreakOverdueReturn
-} from './school-billing.js?v=1.8.216';
+} from './school-billing.js?v=1.8.217';
 
 function mk(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text !== undefined) e.textContent = text;
   return e;
-}
-
-function pField(label, el, { half = false, required = false } = {}) {
-  const w = mk('div', 'ui-field ' + (half ? 'pk-field-half' : 'pk-field-full'));
-  const lr = mk('div', 'ui-label-row');
-  const lab = mk('label', null, label);
-  if (required) lab.appendChild(mk('em', null, ' *'));
-  lr.appendChild(lab);
-  w.append(lr, el);
-  return w;
-}
-
-function pFieldRow(f1, f2) {
-  const row = mk('div', 'pk-field-row-2');
-  row.append(f1, f2);
-  return row;
-}
-
-function pTextarea(placeholder = '') {
-  const wrap = mk('div', 'ui-input-wrap top');
-  const ic = document.createElement('i');
-  ic.setAttribute('data-lucide', 'file-text');
-  const ta = document.createElement('textarea');
-  ta.className = 'ui-input';
-  ta.rows = 2;
-  if (placeholder) ta.placeholder = placeholder;
-  wrap.append(ic, ta);
-  return { wrap, textarea: ta };
-}
-
-function pNote(text) {
-  const n = mk('div', 'pk-note');
-  const ic = document.createElement('i');
-  ic.setAttribute('data-lucide', 'info');
-  const sp = mk('span', null, text);
-  n.append(ic, sp);
-  return n;
-}
-
-function pButtons(popup, label, { icon = '', tone = 'default' } = {}) {
-  const foot = mk('div', 'adm-view-foot');
-  const cancelBtn = mk('button', 'ui-btn ghost', 'Cancel');
-  cancelBtn.type = 'button';
-  cancelBtn.addEventListener('click', () => popup.close());
-  const okBtn = mk('button', 'ui-btn ' + (tone === 'danger' ? 'danger' : (tone === 'success' ? 'success' : 'primary')));
-  okBtn.type = 'button';
-  okBtn.disabled = true;
-  const originalHtml = icon ? `<i data-lucide="${icon}"></i><span>${label}</span>` : `<span>${label}</span>`;
-  okBtn.innerHTML = originalHtml;
-  foot.append(cancelBtn, okBtn);
-  popup.container.appendChild(foot);
-  if (typeof lucide !== 'undefined') lucide.createIcons();
-  function setSaving(isSaving) {
-    if (isSaving) {
-      okBtn.disabled = true;
-      cancelBtn.disabled = true;
-      okBtn.innerHTML = '<i data-lucide="loader-2" class="spin"></i><span>Saving...</span>';
-    } else {
-      okBtn.innerHTML = originalHtml;
-      cancelBtn.disabled = false;
-    }
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-  }
-  return { cancelBtn, okBtn, setSaving };
 }
 
 /**
@@ -120,8 +66,9 @@ export function createBillingStartSelector(host, {
   onChange
 } = {}) {
   host.innerHTML = '';
+  host.classList.add('sm-bill-start-wrap');
   const pickerHost = mk('div', 'sk-bill-start-picker');
-  const previewEl = mk('div', 'sk-bill-start-preview');
+  const previewEl = mk('div', 'ui-help sm-help muted sk-bill-start-preview');
   host.append(pickerHost, previewEl);
 
   let curAnchor = anchorDate;
@@ -173,14 +120,20 @@ export function createBillingStartSelector(host, {
 
   function syncUI() {
     const st = getState();
-    const feeText = curFee > 0 ? formatINR(curFee) : '₹0';
-    if (st.value) {
-      previewEl.textContent = `Monthly fee ${feeText} will be billed from ${formatLongMonthYear(st.value)}`;
+    if (curFee > 0 && st.value) {
+      previewEl.className = 'ui-help sm-help info sk-bill-start-preview';
+      previewEl.textContent = `Monthly fee ${formatINR(curFee)} will be billed from ${formatLongMonthYear(st.value)}`;
       if (mode === 'upgrade') {
         const prevM = formatLongMonthYear(addMonthsYM(st.value, -1));
         previewEl.textContent += ` (previous package stops after ${prevM}).`;
       }
+    } else if (curFee <= 0) {
+      previewEl.className = 'ui-help sm-help muted sk-bill-start-preview';
+      previewEl.textContent = mode === 'upgrade'
+        ? 'Select a new level to preview monthly billing start.'
+        : 'Select a level / package to preview monthly billing.';
     } else {
+      previewEl.className = 'ui-help sm-help muted sk-bill-start-preview';
       previewEl.textContent = 'Select billing start month.';
     }
     const btn = pickerHost.querySelector('.ui-select-btn, button');
@@ -226,7 +179,7 @@ export function createBillingStartSelector(host, {
  * Supports both preselected `student` (Profile / Students kebab) and searchable
  * student picker (`student == null` + `students` list from `#/school-break`).
  */
-export async function openKidsStartBreakModal({ student = null, students = [], profile, onSuccess } = {}) {
+export async function openKidsStartBreakModal({ student = null, students = [], courseName = '', batchName = '', profile, onSuccess } = {}) {
   const activePool = (Array.isArray(students) ? students : [])
     .filter((s) => s && (s.status || 'active') === 'active')
     .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
@@ -238,11 +191,12 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
 
   let saving = false;
   let removeDocClick = null;
-  const popup = openPopup({
+  const popup = openStudentActionModal({
     title: 'Start Student Break',
-    subtitle: selectedStudent
-      ? `${selectedStudent.name || 'Student'} • ${selectedStudent.studentId || ''}`
-      : 'Search and select an active student to schedule a whole-month break',
+    student: selectedStudent,
+    courseName,
+    batchName,
+    subtitle: selectedStudent ? '' : 'Search and select an active student to schedule a whole-month break',
     icon: 'pause-circle',
     tone: 'amber',
     saving: () => saving,
@@ -253,18 +207,33 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
       }
     }
   });
-  const c = mk('div', 'sk-break-form');
-  popup.container.appendChild(c);
+  const c = popup.form;
+  c.classList.add('sk-break-form');
 
   const duesHost = mk('div');
   duesHost.hidden = true;
 
+  let okBtn = null;
+  let reasonTa = null;
+  let fromPicker = null;
+  let toPicker = null;
+  const today = localToday();
+  const ruleRange = computeStartBreakRange({ requestDate: today, today });
+  const check = () => {
+    if (!okBtn) return;
+    const fVal = (fromPicker && fromPicker.value) || '';
+    const tVal = (toPicker && toPicker.value) || '';
+    const rVal = (reasonTa && reasonTa.value.trim()) || '';
+    const minS = ruleRange.minStartMonth;
+    okBtn.disabled = saving || !selectedStudent || !fVal || !tVal || !rVal || fVal < minS || tVal < fVal;
+  };
+
   // If no student preselected, render live searchable student selector
   let pickerWrap = null;
   if (!selectedStudent) {
-    pickerWrap = mk('div', 'ui-field pk-field-full');
+    pickerWrap = mk('div', 'ui-field sm-field pk-field-full');
     const lr = mk('div', 'ui-label-row');
-    const lab = mk('label', null, 'Search student ');
+    const lab = mk('label', null, 'Search student');
     lab.appendChild(mk('em', null, '*'));
     lr.appendChild(lab);
 
@@ -282,9 +251,8 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
     clearSelBtn.style.marginLeft = '6px';
     searchWrap.append(ic, searchInp);
 
-    const pickedBadge = mk('div', 'pk-current-badge');
+    const pickedBadge = mk('div', 'sm-summary-bar');
     pickedBadge.hidden = true;
-    pickedBadge.style.marginTop = '6px';
     pickedBadge.style.justifyContent = 'space-between';
     pickedBadge.style.alignItems = 'center';
 
@@ -324,6 +292,7 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
             pickedBadge.style.display = 'flex';
             pickedBadge.hidden = false;
             clearSelBtn.hidden = false;
+            popup.setStudentSubtitle(st);
             checkDues(st);
             check();
           });
@@ -355,6 +324,7 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
       searchWrap.hidden = false;
       duesHost.innerHTML = '';
       duesHost.hidden = true;
+      popup.setStudentSubtitle(null);
       renderPickMatches(searchInp.value);
       searchInp.focus();
       check();
@@ -374,9 +344,10 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
     duesHost.innerHTML = '';
     duesHost.hidden = true;
     if (!stu || !stu.id) return;
-    const wait = pNote('Checking existing bills & unpaid dues...');
+    const wait = smNote('Checking existing bills & unpaid dues...', { tone: 'muted' });
     duesHost.appendChild(wait);
     duesHost.hidden = false;
+    popup.refreshIcons();
 
     const keys = [...new Set([stu.id, stu.studentId].filter(Boolean))];
     const bills = [];
@@ -396,29 +367,25 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
     if (seq !== duesReqSeq || !duesHost.isConnected) return;
     duesHost.innerHTML = '';
 
-    const today = localToday();
     const dues = computeKidsStudentDues(stu, bills, breaks, today);
     if (dues.totalDue > 0) {
-      const dueWarn = mk('div', 'pk-alert warning');
-      dueWarn.innerHTML = `<i data-lucide="alert-triangle"></i><span><strong>Unpaid dues warning:</strong> Student has <strong>${formatINR(dues.totalDue)}</strong> pending (${dues.billCount} unpaid bill${dues.billCount === 1 ? '' : 's'}). Existing dues stay payable; you can still start the break.</span>`;
-      duesHost.appendChild(dueWarn);
+      duesHost.appendChild(smAlert(
+        `<strong>Unpaid dues warning:</strong> Student has <strong>${formatINR(dues.totalDue)}</strong> pending (${dues.billCount} unpaid bill${dues.billCount === 1 ? '' : 's'}). Existing dues stay payable; you can still start the break.`,
+        { tone: 'warning' }
+      ));
       duesHost.hidden = false;
-      if (typeof lucide !== 'undefined') lucide.createIcons();
+      popup.refreshIcons();
     } else {
       duesHost.hidden = true;
     }
   }
 
-  if (selectedStudent) {
-    await checkDues(selectedStudent);
-  }
+  const footBtns = smButtons(popup, 'Start Break', { icon: 'pause-circle', tone: 'primary' });
+  okBtn = footBtns.okBtn;
+  const { setSaving } = footBtns;
 
-  const today = localToday();
-  const ruleRange = computeStartBreakRange({ requestDate: today, today });
-
-  // Request / Notice Date (helper text placed directly under this field)
   const reqHost = mk('div');
-  const ruleHelpEl = mk('div', 'ui-help sk-break-rule-help', ruleRange.notice);
+  const ruleHelpEl = smHelp(ruleRange.notice, { tone: 'primary', extraClass: 'sk-break-rule-help' });
   createDatePicker(reqHost, {
     value: today,
     min: today.slice(0, 7) + '-01',
@@ -439,13 +406,11 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
       check();
     }
   });
-  const noticeField = pField('Break notice / effective request date (full current month rule)', reqHost);
-  noticeField.appendChild(ruleHelpEl);
-  c.appendChild(noticeField);
+  c.appendChild(smField('Break notice / effective request date (full current month rule)', reqHost, { required: true, helpEl: ruleHelpEl }));
 
   const fromHost = mk('div');
   const toHost = mk('div');
-  const periodSummary = mk('div', 'ui-help sk-bill-start-preview');
+  const periodSummary = smHelp('', { tone: 'info', extraClass: 'sk-bill-start-preview' });
 
   function updatePeriodNote() {
     const fVal = fromPicker?.value || '';
@@ -458,7 +423,7 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
     }
   }
 
-  const fromPicker = createMonthPicker(fromHost, {
+  fromPicker = createMonthPicker(fromHost, {
     value: ruleRange.autoStartMonth,
     min: ruleRange.minStartMonth,
     ariaLabel: 'Break start month',
@@ -473,39 +438,36 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
       check();
     }
   });
-  const toPicker = createMonthPicker(toHost, {
+  toPicker = createMonthPicker(toHost, {
     value: ruleRange.autoStartMonth,
     min: ruleRange.autoStartMonth,
     ariaLabel: 'Planned end month',
     onChange: () => { updatePeriodNote(); check(); }
   });
 
-  const periodGroup = mk('div', 'sk-period-group');
-  periodGroup.appendChild(pFieldRow(
-    pField('Break start month (from next month)', fromHost, { half: true, required: true }),
-    pField('Planned end month (inclusive)', toHost, { half: true, required: true })
+  const periodGroup = mk('div', 'sm-period-group sk-period-group');
+  periodGroup.appendChild(smFieldRow(
+    smField('Break start month (from next month)', fromHost, { required: true }),
+    smField('Planned end month (inclusive)', toHost, { required: true })
   ));
   periodGroup.appendChild(periodSummary);
   c.appendChild(periodGroup);
   updatePeriodNote();
 
-  const { wrap: reasonWrap, textarea: reasonTa } = pTextarea('Enter reason for student break...');
-  const reasonField = pField('Reason for break', reasonWrap, { required: true });
-  reasonField.appendChild(mk('div', 'ui-help', 'Monthly bills will NOT be generated during break months and they will never appear overdue.'));
-  c.appendChild(reasonField);
+  const { wrap: reasonWrap, textarea } = smTextarea('Enter reason for student break...');
+  reasonTa = textarea;
+  c.appendChild(smField('Reason for break', reasonWrap, {
+    required: true,
+    help: 'Monthly bills will NOT be generated during break months and they will never appear overdue.',
+    helpTone: 'muted'
+  }));
 
-  const { okBtn, setSaving } = pButtons(popup, 'Start Break', { icon: 'pause-circle', tone: 'primary' });
-
-  const check = () => {
-    const fVal = fromPicker.value || '';
-    const tVal = toPicker.value || '';
-    const rVal = reasonTa.value.trim();
-    const minS = ruleRange.minStartMonth;
-    okBtn.disabled = saving || !selectedStudent || !fVal || !tVal || !rVal || fVal < minS || tVal < fVal;
-  };
   reasonTa.addEventListener('input', check);
+  popup.refreshIcons();
   check();
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  if (selectedStudent) {
+    await checkDues(selectedStudent);
+  }
 
   okBtn.addEventListener('click', async () => {
     if (!selectedStudent) return;
@@ -543,38 +505,35 @@ export async function openKidsStartBreakModal({ student = null, students = [], p
 /**
  * Shared Resume / Rejoin popup (Unique Kids only, Super Admin only).
  */
-export async function openKidsResumeBreakModal({ student, breakDoc = null, profile, onSuccess } = {}) {
+export async function openKidsResumeBreakModal({ student, breakDoc = null, courseName = '', batchName = '', profile, onSuccess } = {}) {
   if (!student || !student.id) return;
   let saving = false;
-  const popup = openPopup({
+  const popup = openStudentActionModal({
     title: 'Resume / Rejoin Student',
-    subtitle: `${student.name || 'Student'} • ${student.studentId || ''}`,
+    student,
+    courseName,
+    batchName,
     icon: 'play-circle',
     tone: 'default',
     saving: () => saving
   });
-  const c = popup.container;
+  const c = popup.form;
 
   const startYM = breakDoc?.startMonth || student.breakFrom || '';
   const plannedEndYM = breakDoc?.plannedEndMonth || breakDoc?.endMonth || student.breakTo || '';
   const reason = breakDoc?.reason || student.breakReason || 'No reason specified';
   const today = localToday();
 
-  const curRow = mk('div', 'pk-badge-row');
-  const curBadge = mk('div', 'pk-current-badge');
-  curBadge.innerHTML = `Break Period: <strong>${formatBreakPeriod(startYM, plannedEndYM)}</strong> — ${reason}`;
-  curRow.appendChild(curBadge);
-  c.appendChild(curRow);
-
   if (isBreakOverdueReturn(breakDoc || student, today)) {
-    const overdueAlert = mk('div', 'pk-alert warning');
-    overdueAlert.innerHTML = `<i data-lucide="clock"></i><span><strong>Planned break ended:</strong> Months while away stayed unbilled. Monthly billing will resume in full from the rejoin month.</span>`;
-    c.appendChild(overdueAlert);
+    c.appendChild(smAlert(
+      '<strong>Planned break ended:</strong> Months while away stayed unbilled. Monthly billing will resume in full from the rejoin month.',
+      { tone: 'warning', icon: 'clock' }
+    ));
   }
 
-  const previewNote = pNote('');
-  const previewSpan = previewNote.querySelector('span');
+  c.appendChild(smSummaryBar(`Break Period: <strong>${formatBreakPeriod(startYM, plannedEndYM)}</strong> — ${reason}`));
 
+  const previewEl = smHelp('', { tone: 'info' });
   const dateHost = mk('div');
   const dPicker = createDatePicker(dateHost, {
     value: today,
@@ -587,19 +546,18 @@ export async function openKidsResumeBreakModal({ student, breakDoc = null, profi
     const rejoinYM = dt.slice(0, 7);
     const rLabel = formatLongMonthYear(rejoinYM);
     if (plannedEndYM && monthSeq(rejoinYM) <= monthSeq(plannedEndYM)) {
-      previewSpan.textContent = `Early return: remaining planned break months are cancelled. ${rLabel} will be billed in FULL.`;
+      previewEl.textContent = `Early return: remaining planned break months are cancelled. ${rLabel} will be billed in FULL.`;
     } else {
-      previewSpan.textContent = `Normal billing continues in FULL from ${rLabel}.`;
+      previewEl.textContent = `Normal billing continues in FULL from ${rLabel}.`;
     }
   }
   syncPreview(today);
 
-  c.appendChild(pField('Rejoin date', dateHost, { required: true }));
-  c.appendChild(previewNote);
+  c.appendChild(smField('Rejoin date', dateHost, { required: true, helpEl: previewEl }));
 
-  const { okBtn, setSaving } = pButtons(popup, 'Resume / Rejoin', { icon: 'play-circle', tone: 'primary' });
+  const { okBtn, setSaving } = smButtons(popup, 'Resume / Rejoin', { icon: 'play-circle', tone: 'primary' });
   okBtn.disabled = false;
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  popup.refreshIcons();
 
   okBtn.addEventListener('click', async () => {
     saving = true;
@@ -636,7 +594,7 @@ export async function openKidsResumeBreakModal({ student, breakDoc = null, profi
 /**
  * Shared Extend Break popup (change planned end month, future months only).
  */
-export async function openKidsExtendBreakModal({ student, breakDoc = null, profile, onSuccess } = {}) {
+export async function openKidsExtendBreakModal({ student, breakDoc = null, courseName = '', batchName = '', profile, onSuccess } = {}) {
   if (!student || !student.id) return;
   let saving = false;
   const today = localToday();
@@ -651,37 +609,27 @@ export async function openKidsExtendBreakModal({ student, breakDoc = null, profi
   const anchorForDefault = (currentEndYM && monthSeq(currentEndYM) >= monthSeq(curYM)) ? currentEndYM : curYM;
   const defaultNewEnd = addMonthsYM(anchorForDefault, 1);
 
-  const popup = openPopup({
+  const popup = openStudentActionModal({
     title: 'Extend / Update Break',
-    subtitle: `${student.name || 'Student'} • ${student.studentId || ''}`,
+    student,
+    courseName,
+    batchName,
     icon: 'calendar-plus',
     tone: 'amber',
     saving: () => saving
   });
-  const c = popup.container;
+  const c = popup.form;
 
-  const curRow = mk('div', 'pk-badge-row');
-  const curBadge = mk('div', 'pk-current-badge');
   const curCnt = (startYM && currentEndYM) ? ymRange(startYM, currentEndYM).length : 0;
-  curBadge.innerHTML = `Current Break: <strong>${formatBreakPeriod(startYM, currentEndYM)}</strong>${curCnt ? ` (${curCnt} mo)` : ''} — ${reason}`;
-  curRow.appendChild(curBadge);
-  c.appendChild(curRow);
+  c.appendChild(smSummaryBar(`Current Break: <strong>${formatBreakPeriod(startYM, currentEndYM)}</strong>${curCnt ? ` (${curCnt} mo)` : ''} — ${reason}`));
 
-  c.appendChild(pNote(`Only future months (from ${formatLongMonthYear(minFutureYM)} onward) can be selected. Break months carry ₹0 monthly fee.`));
+  c.appendChild(smNote(`Only future months (from ${formatLongMonthYear(minFutureYM)} onward) can be selected. Break months carry ₹0 monthly fee.`, { tone: 'info' }));
 
   const endHost = mk('div');
-  const previewEl = mk('div', 'sk-bill-start-preview');
-  const endPicker = createMonthPicker(endHost, {
-    value: defaultNewEnd >= minAllowedYM ? defaultNewEnd : minAllowedYM,
-    min: minAllowedYM,
-    ariaLabel: 'New planned end month',
-    onChange: () => syncUI()
-  });
-
-  const { okBtn, setSaving } = pButtons(popup, 'Save Planned End Month', { icon: 'calendar-plus', tone: 'primary' });
-
+  const previewEl = smHelp('', { tone: 'info', extraClass: 'sk-bill-start-preview' });
+  let okBtn = null;
   function syncUI() {
-    const val = endPicker.value || '';
+    const val = (endPicker && endPicker.value) || '';
     const validFuture = Boolean(val) && monthSeq(val) >= monthSeq(minFutureYM) && (!startYM || monthSeq(val) >= monthSeq(startYM));
     const changed = !currentEndYM || val !== currentEndYM;
     if (validFuture && startYM) {
@@ -692,13 +640,23 @@ export async function openKidsExtendBreakModal({ student, breakDoc = null, profi
     } else {
       previewEl.textContent = '';
     }
-    okBtn.disabled = saving || !validFuture || !changed;
+    if (okBtn) okBtn.disabled = saving || !validFuture || !changed;
   }
 
-  c.insertBefore(pField('New planned end month (future months only)', endHost, { required: true }), okBtn.parentElement);
-  c.insertBefore(previewEl, okBtn.parentElement);
+  const endPicker = createMonthPicker(endHost, {
+    value: defaultNewEnd >= minAllowedYM ? defaultNewEnd : minAllowedYM,
+    min: minAllowedYM,
+    ariaLabel: 'New planned end month',
+    onChange: () => syncUI()
+  });
+
+  c.appendChild(smField('New planned end month (future months only)', endHost, { required: true, helpEl: previewEl }));
+
+  const footBtns = smButtons(popup, 'Save Planned End Month', { icon: 'calendar-plus', tone: 'primary' });
+  okBtn = footBtns.okBtn;
+  const { setSaving } = footBtns;
   syncUI();
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  popup.refreshIcons();
 
   okBtn.addEventListener('click', async () => {
     saving = true;
@@ -740,15 +698,15 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
   let saving = false;
   const today = localToday();
 
-  const popup = openPopup({
+  const popup = openStudentActionModal({
     title: 'Upgrade Course / Change Package',
-    subtitle: `${student.name || 'Student'} • ${student.studentId || ''}`,
+    student,
     icon: 'trending-up',
     tone: 'default',
-    wide: true,
     saving: () => saving
   });
-  const c = popup.container;
+  const c = popup.form;
+  const { okBtn, setSaving } = smButtons(popup, 'Upgrade Package', { icon: 'trending-up', tone: 'primary' });
 
   // Load metadata if omitted
   let allSchoolLevels = levels.filter((l) => (l.ctx === 'school'));
@@ -769,25 +727,27 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
       if (curSnap.exists()) currentCourse = { id: curSnap.id, ...curSnap.data() };
     } catch (_) { }
   }
+  const curBatchObj = useBatches.find((b) => b.id === student.batchId) || null;
+  popup.setStudentSubtitle(student, {
+    courseName: currentCourse?.name || student.courseLevelName || student.courseName || '',
+    batchName: curBatchObj?.name || student.batchName || ''
+  });
 
   const upgradePlan = getUpgradeTargetCourses({
     currentCourse,
     courses: useLevels
   });
 
-  const prevPaid = Number(student.actualAmountReceived ?? student.admissionFee ?? 0);
-  const curBadge = mk('div', 'pk-current-badge');
-  curBadge.innerHTML = `Current Level: <strong>${student.courseName || '-'}</strong> (${formatINR(Number(student.monthlyFee || 0))}/mo) · Prior Admission Paid: <strong>${formatINR(prevPaid)}</strong>`;
-  const badgeRow = mk('div', 'pk-badge-row');
-  badgeRow.appendChild(curBadge);
-  c.appendChild(badgeRow);
-
   if (!upgradePlan.allowed) {
-    const warnEl = mk('div', 'pk-alert warning');
-    warnEl.innerHTML = '<i data-lucide="alert-triangle"></i><span></span>';
-    warnEl.querySelector('span').textContent = upgradePlan.reason;
+    const warnEl = smAlert('', { tone: 'warning' });
+    warnEl.querySelector('.sm-alert-text').textContent = upgradePlan.reason;
     c.appendChild(warnEl);
   }
+
+  const prevPaid = Number(student.actualAmountReceived ?? student.admissionFee ?? 0);
+  c.appendChild(smSummaryBar(
+    `Current Level: <strong>${currentCourse?.name || student.courseName || '-'}</strong> (${formatINR(Number(student.monthlyFee || 0))}/mo) · Prior Admission Paid: <strong>${formatINR(prevPaid)}</strong>`
+  ));
 
   const lvlHost = mk('div');
   const batHost = mk('div');
@@ -852,14 +812,13 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
     }
   });
 
-  c.appendChild(pFieldRow(
-    pField('New level / package', lvlHost, { half: true, required: true }),
-    pField('New batch', batHost, { half: true, required: true })
+  c.appendChild(smFieldRow(
+    smField('New level / package', lvlHost, { required: true }),
+    smField('New batch', batHost, { required: true })
   ));
 
   const modeHost = mk('div');
-  const feeSummaryEl = pNote('');
-  const feeSummaryTxt = feeSummaryEl.querySelector('span');
+  const feeSummaryEl = smHelp('Select a new level to preview upgrade charges and monthly fee.', { tone: 'muted' });
   createSelect(modeHost, {
     options: [
       { value: 'difference', label: 'Difference payment (new admission - prior paid)', icon: 'credit-card' },
@@ -870,8 +829,7 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
     ariaLabel: 'Admission fee option',
     onChange: (v) => { paymentMode = v; syncBillingAndFee(); check(); }
   });
-  c.appendChild(pField('Upgrade admission fee option', modeHost, { required: true }));
-  c.appendChild(feeSummaryEl);
+  c.appendChild(smField('Upgrade admission fee option', modeHost, { required: true, helpEl: feeSummaryEl }));
 
   const startHost = mk('div');
   const billingSelector = createBillingStartSelector(startHost, {
@@ -882,9 +840,7 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
     ariaLabel: 'New package billing starts from',
     onChange: () => check()
   });
-  c.appendChild(pField('First monthly billing month (New package)', startHost, { required: true }));
-
-  const { okBtn, setSaving } = pButtons(popup, 'Upgrade Package', { icon: 'trending-up', tone: 'primary' });
+  c.appendChild(smField('First monthly billing month (New package)', startHost, { required: true }));
 
   function calcCharge() {
     const cr = useLevels.find((l) => l.id === selectedLevelId);
@@ -898,9 +854,13 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
   function syncBillingAndFee(explicitBillingStart) {
     const cr = useLevels.find((l) => l.id === selectedLevelId) || null;
     const chg = calcCharge();
-    feeSummaryTxt.textContent = cr
-      ? `New admission fee: ${formatINR(Number(cr.admissionFee || 0))} · Upgrade amount due now: ${formatINR(chg)}`
-      : 'Select a new level to preview upgrade charges and monthly fee.';
+    if (cr) {
+      feeSummaryEl.className = 'ui-help sm-help info';
+      feeSummaryEl.textContent = `New admission fee: ${formatINR(Number(cr.admissionFee || 0))} · Upgrade amount due now: ${formatINR(chg)}`;
+    } else {
+      feeSummaryEl.className = 'ui-help sm-help muted';
+      feeSummaryEl.textContent = 'Select a new level to preview upgrade charges and monthly fee.';
+    }
     billingSelector.setConfig({
       anchorDate: today,
       monthlyFee: cr ? Number(cr.monthlyFee || 0) : 0,
@@ -916,7 +876,7 @@ export async function openKidsUpgradePackageModal({ student, levels = [], batche
 
   syncBillingAndFee(draft?.billingStartMonth);
   check();
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  popup.refreshIcons();
 
   okBtn.addEventListener('click', async () => {
     const cr = eligibleLevels.find((l) => l.id === selectedLevelId);

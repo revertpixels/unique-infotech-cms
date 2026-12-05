@@ -11,13 +11,14 @@
 //   });
 //   popup.container.appendChild(myContentElement);
 //   popup.close();              // programmatically close
-export function openPopup({ title = '', subtitle = '', icon = '', tone = 'default', wide = false, onClose, saving } = {}) {
+export function openPopup({ title = '', subtitle = '', icon = '', tone = 'default', wide = false, modalClass = '', onClose, saving } = {}) {
   const prevFocus = document.activeElement;
 
   const back = document.createElement('div');
   back.className = 'ui-modal-back';
+  const extraClass = modalClass ? (' ' + String(modalClass).trim()) : '';
   const box = document.createElement('div');
-  box.className = 'ui-modal' + (wide ? ' wide' : '');
+  box.className = 'ui-modal' + (wide ? ' wide' : '') + extraClass;
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
   box.setAttribute('data-tone', tone || 'default');
@@ -44,8 +45,9 @@ export function openPopup({ title = '', subtitle = '', icon = '', tone = 'defaul
   titleEl.textContent = title;
   titles.appendChild(titleEl);
 
+  let subEl = null;
   if (subtitle) {
-    const subEl = document.createElement('p');
+    subEl = document.createElement('p');
     subEl.className = 'adm-view-subtitle';
     subEl.textContent = subtitle;
     titles.appendChild(subEl);
@@ -120,5 +122,5 @@ export function openPopup({ title = '', subtitle = '', icon = '', tone = 'defaul
     }
   });
 
-  return { el: box, box, head, actions: actionsWrap, close, container, backdrop: back };
+  return { el: box, box, head, subEl, actions: actionsWrap, close, container, backdrop: back };
 }

@@ -15,32 +15,43 @@ import {
   arrayUnion,
   addDoc
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.216';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.216';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.216';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.216';
-import { createSelect } from '../components/ui-select.js?v=1.8.216';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.216';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.216';
-import { openMenu } from '../components/ui-menu.js?v=1.8.216';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.216';
-import { openPopup } from '../components/modal.js?v=1.8.216';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.216';
-import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.216';
+import { showToast } from '../components/toast.js?v=1.8.217';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.217';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.217';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.217';
+import { createSelect } from '../components/ui-select.js?v=1.8.217';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.217';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.217';
+import { openMenu } from '../components/ui-menu.js?v=1.8.217';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.217';
+import {
+  openStudentActionModal,
+  smAlert,
+  smSummaryBar,
+  smField,
+  smFieldRow,
+  smTextarea,
+  smTypeConfirm,
+  smHelp,
+  smNote,
+  smButtons
+} from '../components/student-action-modal.js?v=1.8.217';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.217';
+import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.217';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.216';
-import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.216';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.216';
-import { formatCourseOption, formatCourseCell, formatBranchOption, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.216';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.216';
-import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.216';
-import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.216';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.216';
-import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.216';
+} from '../utils/dom-scroll.js?v=1.8.217';
+import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.217';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.217';
+import { formatCourseOption, formatCourseCell, formatBranchOption, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.217';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.217';
+import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.217';
+import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.217';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.217';
+import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.217';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -51,11 +62,11 @@ import {
   scheduleDelayedSkeleton,
   loadStudentPhotos,
   getCachedStudentPhoto
-} from '../services/report.service.js?v=1.8.216';
-import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.216';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.216';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.216';
-import { APP_CACHE } from '../core/app.js?v=1.8.216';
+} from '../services/report.service.js?v=1.8.217';
+import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.217';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.217';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.217';
+import { APP_CACHE } from '../core/app.js?v=1.8.217';
 
 const COL = 'students';
 
@@ -2647,129 +2658,14 @@ export async function mount({ container, profile, ctx }) {
     return c.name || s.courseName || c.courseCode || c.code || s.courseCode || s.courseId || '-';
   }
 
-  function studentSub(s) {
-    return `${s.name || 'Student'} - ${s.studentId || '-'} - ${courseNameOf(s)} / ${s.batchName || 'Batch'} / ${s.sessionName || 'Session'}`;
+  function batchNameOf(s) {
+    const b = (batches && batches.find ? batches.find(x => x.id === s.batchId) : null) || {};
+    return b.name || s.batchName || '';
   }
 
   function formatTiming(b) {
     if (!b) return '';
     return b.timing || b.time || b.slot || b.schedule || '';
-  }
-
-  function pField(label, el, { half = false, required = false } = {}) {
-    const w = mk('div', 'pk-field' + (half ? ' half' : ''));
-    const lr = mk('div', 'pk-label-row');
-    const lab = mk('label', null, label);
-    if (required) {
-      const em = mk('span', 'pk-req', '*');
-      em.style.color = 'var(--danger)';
-      em.style.marginLeft = '4px';
-      lab.appendChild(em);
-    }
-    lr.appendChild(lab);
-    w.appendChild(lr);
-    w.appendChild(el);
-    return w;
-  }
-
-  function pFieldRow(f1, f2) {
-    const row = mk('div', 'pk-field-row-2');
-    row.appendChild(f1);
-    row.appendChild(f2);
-    return row;
-  }
-
-  function pTextarea(placeholder = '') {
-    const wrap = mk('div', 'ui-input-wrap top');
-    const ic = document.createElement('i');
-    ic.setAttribute('data-lucide', 'file-text');
-    wrap.appendChild(ic);
-    const ta = document.createElement('textarea');
-    ta.className = 'ui-input';
-    ta.rows = 2;
-    if (placeholder) ta.placeholder = placeholder;
-    wrap.appendChild(ta);
-    return { wrap, textarea: ta };
-  }
-
-  function pTypeConfirm(targetId) {
-    const wrap = mk('div', 'ui-input-wrap');
-    const ic = document.createElement('i');
-    ic.setAttribute('data-lucide', 'key-round');
-    wrap.appendChild(ic);
-    const inp = document.createElement('input');
-    inp.type = 'text';
-    inp.className = 'ui-input pk-confirm-id';
-    inp.placeholder = targetId || '';
-    inp.autocomplete = 'off';
-    inp.addEventListener('input', () => {
-      if (inp.value.trim() === String(targetId || '')) {
-        inp.classList.add('matched');
-      } else {
-        inp.classList.remove('matched');
-      }
-    });
-    wrap.appendChild(inp);
-    return { wrap, input: inp };
-  }
-
-  function pInfoGrid3(rows) {
-    const g = mk('div', 'pk-info-grid pk-info-grid-3');
-    rows.forEach(([label, value]) => {
-      const cell = mk('div', 'pk-info-cell');
-      cell.appendChild(mk('div', 'pk-info-label', label));
-      cell.appendChild(mk('div', 'pk-info-value', String(value ?? '-')));
-      g.appendChild(cell);
-    });
-    return g;
-  }
-
-  function pWarn(text) {
-    const w = mk('div', 'pk-warn');
-    w.innerHTML = `<i data-lucide="alert-triangle"></i><span>${text}</span>`;
-    return w;
-  }
-
-  function pNote(text) {
-    const n = mk('div', 'pk-note');
-    n.innerHTML = `<i data-lucide="info"></i><span>${text}</span>`;
-    return n;
-  }
-
-  function pButtons(popup, label, { icon = '', tone = 'default' } = {}) {
-    const foot = mk('div', 'adm-view-foot');
-    const c = mk('button', 'ui-btn ghost', 'Cancel');
-    c.type = 'button';
-    c.addEventListener('click', () => popup.close());
-    const ok = mk('button', 'ui-btn ' + (tone === 'danger' ? 'danger' : (tone === 'success' ? 'success' : 'primary')));
-    ok.type = 'button';
-    ok.disabled = true;
-    let originalHtml = '';
-    if (icon) {
-      originalHtml = `<i data-lucide="${icon}"></i><span>${label}</span>`;
-    } else {
-      originalHtml = `<span>${label}</span>`;
-    }
-    ok.innerHTML = originalHtml;
-    foot.appendChild(c);
-    foot.appendChild(ok);
-    popup.container.appendChild(foot);
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-
-    function setSaving(isSaving) {
-      if (isSaving) {
-        ok.disabled = true;
-        c.disabled = true;
-        ok.innerHTML = '<i data-lucide="loader-2" class="spin"></i><span>Saving...</span>';
-        if (typeof lucide !== 'undefined') lucide.createIcons();
-      } else {
-        ok.innerHTML = originalHtml;
-        c.disabled = false;
-        if (typeof lucide !== 'undefined') lucide.createIcons();
-      }
-    }
-
-    return { cancelBtn: c, okBtn: ok, setSaving };
   }
 
   // ---------- popup: change batch ----------
@@ -2793,23 +2689,19 @@ export async function mount({ container, profile, ctx }) {
     const curTiming = formatTiming(curBatch);
 
     let saving = false;
-    const popup = openPopup({
+    const popup = openStudentActionModal({
       title: 'Change Batch',
-      subtitle: studentSub(s),
+      student: s,
+      courseName: courseNameOf(s),
+      batchName: curBatch.name || s.batchName || '',
       icon: 'shuffle',
       tone: 'default',
       saving: () => saving
     });
-    const c = popup.container;
+    const c = popup.form;
 
-    // Subtle current batch indicator
-    const curRow = mk('div', 'pk-badge-row');
-    const curBadge = mk('div', 'pk-current-badge');
-    curBadge.innerHTML = `Current Batch: <strong>${curBatch.name || s.batchName || 'None'}</strong>${curTiming ? ' (' + curTiming + ')' : ''}`;
-    curRow.appendChild(curBadge);
-    c.appendChild(curRow);
+    c.appendChild(smSummaryBar(`Current Batch: <strong>${curBatch.name || s.batchName || 'None'}</strong>${curTiming ? ' (' + curTiming + ')' : ''}`));
 
-    // Target batch dropdown using createSelect
     const batchSelectHost = document.createElement('div');
     const batchOpts = [{ value: '', label: 'Select destination batch' }].concat(
       eligibleBatches.map((b) => {
@@ -2824,7 +2716,15 @@ export async function mount({ container, profile, ctx }) {
     );
 
     let selectedBatchId = '';
-    const capInfo = mk('div', 'pk-cap-info');
+    let okBtn = null;
+    let reasonTa = null;
+    let dPicker = null;
+    const check = () => {
+      if (!okBtn) return;
+      okBtn.disabled = saving || !selectedBatchId || !(reasonTa && reasonTa.value.trim()) || !(dPicker && dPicker.value);
+    };
+
+    const capInfo = smHelp('', { tone: 'muted' });
     createSelect(batchSelectHost, {
       options: batchOpts,
       value: '',
@@ -2839,11 +2739,9 @@ export async function mount({ container, profile, ctx }) {
               (st.status === 'active' || st.status === 'break')
           ).length;
           const cap = Number(targetB.capacity || targetB.maxStudents || 0);
-          if (cap > 0) {
-            capInfo.textContent = `Batch capacity: ${activeCount} / ${cap} seats filled`;
-          } else {
-            capInfo.textContent = `Active students: ${activeCount}`;
-          }
+          capInfo.textContent = cap > 0
+            ? `Batch capacity: ${activeCount} / ${cap} seats filled`
+            : `Active students: ${activeCount}`;
         } else {
           capInfo.textContent = '';
         }
@@ -2852,28 +2750,24 @@ export async function mount({ container, profile, ctx }) {
     });
 
     const dateHost = document.createElement('div');
-    const dPicker = createDatePicker(dateHost, { value: todayISO(), ariaLabel: 'Effective date', onChange: () => check() });
+    dPicker = createDatePicker(dateHost, { value: todayISO(), ariaLabel: 'Effective date', onChange: () => check() });
 
-    const fBatch = pField('New destination batch', batchSelectHost, { required: true });
-    fBatch.appendChild(capInfo);
-    const fDate = pField('Effective transfer date', dateHost, { required: true });
-    c.appendChild(pFieldRow(fBatch, fDate));
+    const fBatch = smField('New destination batch', batchSelectHost, { required: true, helpEl: capInfo });
+    const fDate = smField('Effective transfer date', dateHost, { required: true });
+    c.appendChild(smFieldRow(fBatch, fDate));
 
-    // Reason
-    const { wrap: reasonWrap, textarea: reasonTa } = pTextarea('Enter reason for batch change...');
-    const fReason = pField('Reason for batch change', reasonWrap, { required: true });
-    c.appendChild(fReason);
+    const { wrap: reasonWrap, textarea } = smTextarea('Enter reason for batch change...');
+    reasonTa = textarea;
+    c.appendChild(smField('Reason for batch change', reasonWrap, { required: true }));
 
-    // Reassurance note
-    c.appendChild(pNote('Past payments and receipts remain intact. Only the batch assignment and class schedule will change.'));
+    c.appendChild(smNote('Past payments and receipts remain intact. Only the batch assignment and class schedule will change.', { tone: 'info' }));
 
-    // Footer buttons
-    const { cancelBtn, okBtn, setSaving } = pButtons(popup, 'Change Batch', { icon: 'shuffle', tone: 'default' });
+    const footBtns = smButtons(popup, 'Change Batch', { icon: 'shuffle', tone: 'default' });
+    okBtn = footBtns.okBtn;
+    const { setSaving } = footBtns;
 
-    const check = () => {
-      okBtn.disabled = saving || !selectedBatchId || !reasonTa.value.trim() || !dPicker.value;
-    };
     reasonTa.addEventListener('input', check);
+    popup.refreshIcons();
     check();
 
     okBtn.addEventListener('click', async () => {
@@ -3033,28 +2927,44 @@ export async function mount({ container, profile, ctx }) {
   async function removeStudentPopup(s, mode) {
     const isDrop = mode === 'drop';
     let saving = false;
-    const popup = openPopup({
+    const popup = openStudentActionModal({
       title: isDrop ? 'Drop Student' : 'Delete Permanently',
-      subtitle: studentSub(s),
+      student: s,
+      courseName: courseNameOf(s),
+      batchName: batchNameOf(s),
       icon: isDrop ? 'user-x' : 'trash-2',
       tone: 'danger',
       saving: () => saving
     });
-    const c = popup.container;
+    const c = popup.form;
 
-    // Single-sentence alert notice
     if (isDrop) {
-      const alert = mk('div', 'pk-alert warning');
-      alert.innerHTML = `<i data-lucide="alert-triangle"></i><span>Dropping marks student as Dropped for <strong>${s.sessionName || 'current'}</strong> session only. Future billing stops; historical payments remain preserved.</span>`;
-      c.appendChild(alert);
+      c.appendChild(smAlert(
+        `Dropping marks student as Dropped for <strong>${s.sessionName || 'current'}</strong> session only. Future billing stops; historical payments remain preserved.`,
+        { tone: 'warning' }
+      ));
     } else {
-      const alert = mk('div', 'pk-alert danger');
-      alert.innerHTML = `<i data-lucide="alert-octagon"></i><span>Permanent deletion completely removes this admission and all fee records for <strong>${s.sessionName || 'current'}</strong> session only. This action cannot be undone.</span>`;
-      c.appendChild(alert);
+      c.appendChild(smAlert(
+        `Permanent deletion completely removes this admission and all fee records for <strong>${s.sessionName || 'current'}</strong> session only. This action cannot be undone.`,
+        { tone: 'danger' }
+      ));
     }
 
     let reasonTa = null;
     let lastDayPicker = null;
+    let confirmInp = null;
+    let okBtn = null;
+    const check = () => {
+      if (!okBtn) return;
+      const idOk = !!(confirmInp && confirmInp.value.trim() === String(s.studentId || ''));
+      if (isDrop) {
+        const reasonOk = !!(reasonTa && reasonTa.value.trim());
+        const dateOk = !!(lastDayPicker && lastDayPicker.value);
+        okBtn.disabled = saving || !idOk || !reasonOk || !dateOk;
+      } else {
+        okBtn.disabled = saving || !idOk;
+      }
+    };
 
     if (isDrop) {
       const lastDayHost = document.createElement('div');
@@ -3064,38 +2974,28 @@ export async function mount({ container, profile, ctx }) {
         ariaLabel: 'Last day of attendance',
         onChange: () => check()
       });
-      const fLast = pField('Last day attended', lastDayHost, { required: true });
+      c.appendChild(smField('Last day attended', lastDayHost, { required: true }));
 
-      const { wrap: reasonWrap, textarea } = pTextarea('Explain reason for dropping student...');
+      const { wrap: reasonWrap, textarea } = smTextarea('Explain reason for dropping student...');
       reasonTa = textarea;
-      const fReason = pField('Reason for dropping', reasonWrap, { required: true });
-
-      c.appendChild(pFieldRow(fLast, fReason));
+      c.appendChild(smField('Reason for dropping', reasonWrap, { required: true }));
       reasonTa.addEventListener('input', check);
     }
 
-    // Type student ID to confirm
-    const { wrap: confirmWrap, input: confirmInp } = pTypeConfirm(s.studentId);
-    const fConfirm = pField(`Type student ID (${s.studentId || ''}) to confirm`, confirmWrap, { required: true });
-    c.appendChild(fConfirm);
+    const { wrap: confirmWrap, input } = smTypeConfirm(s.studentId);
+    confirmInp = input;
+    c.appendChild(smField(`Type student ID (${s.studentId || ''}) to confirm`, confirmWrap, { required: true }));
 
-    const { cancelBtn, okBtn, setSaving } = pButtons(
+    const footBtns = smButtons(
       popup,
       isDrop ? 'Drop Student' : 'Delete Permanently',
       { icon: isDrop ? 'user-x' : 'trash-2', tone: 'danger' }
     );
+    okBtn = footBtns.okBtn;
+    const { setSaving } = footBtns;
 
-    const check = () => {
-      const idOk = confirmInp.value.trim() === String(s.studentId || '');
-      if (isDrop) {
-        const reasonOk = !!(reasonTa && reasonTa.value.trim());
-        const dateOk = !!(lastDayPicker && lastDayPicker.value);
-        okBtn.disabled = saving || !idOk || !reasonOk || !dateOk;
-      } else {
-        okBtn.disabled = saving || !idOk;
-      }
-    };
     confirmInp.addEventListener('input', check);
+    popup.refreshIcons();
     check();
 
     okBtn.addEventListener('click', async () => {

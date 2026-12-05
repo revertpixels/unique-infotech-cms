@@ -1,0 +1,55 @@
+v1.8.217 — Uniform Student Action Pop-ups + Drop Student Bug Fix
+=====================================================================
+
+CREATED (1):
+- public/js/components/student-action-modal.js
+  Shared Student 3-dot modal UI helper (openStudentActionModal, formatStudentActionSubtitle,
+  setModalStudentSubtitle, smAlert, smSummaryBar, smSummaryGrid, smField, smFieldRow,
+  smTextarea, smTypeConfirm, smHelp, smNote, smCheck, smButtons) unifying modal width (680px),
+  Title Case subtitle (truncating only course/level on desktop with full tooltip), 16px/20px/6px
+  grid & field spacing, 88px full-width textareas, 6px semantic alerts & hints, centered
+  checkboxes, and pinned .adm-view-foot.sm-foot modal footer across Youth and Kids.
+
+MODIFIED — CODE & STYLES (7):
+- public/js/components/modal.js
+  Added optional `modalClass` parameter to openPopup() and returned `subEl` reference.
+- public/css/components/list-page.css
+  Removed stray `}` on line 519; added `.ui-modal.sm-modal` (680px desktop, responsive 360px),
+  `.sm-sub` truncation/mobile wrap, `.sm-form` / `.sm-row-2` / `.sm-field` spacing, 88px textarea
+  rules, `.sm-alert` (6px), `.sm-summary-bar`, `.sm-summary-grid`, `.sm-help`, `.sm-note-box`,
+  `.sm-check-row`, and pinned `.adm-view-foot.sm-foot`.
+- public/css/pages/school-break.css
+  Aligned `.sk-break-form` vertical gap (20px) and removed conflicting `.ui-help` margin rule.
+- public/css/pages/school-admissions.css
+  Removed duplicate `.sk-bill-start-preview` top margin (margin-top: 0) and hardcoded color override.
+- public/js/pages/admissions.page.js
+  Replaced local p* helpers with student-action-modal.js helpers; unified Youth Change Batch,
+  Drop Student, and Delete Permanently; fixed Drop Student ReferenceError TDZ bug (check declared
+  before listeners), moved Reason for dropping full-width below Last day attended, added
+  refreshIcons() & Title Case Student • ID • Course · Batch subtitle.
+- public/js/pages/school-admissions.page.js
+  Replaced local p* helpers with student-action-modal.js helpers; unified Kids Change Batch,
+  Mark Course Completed (alert moved to top above summary grid, vertically centered checkbox),
+  Drop Student, and Delete Permanently; fixed Drop Student TDZ crash; moved Reason full-width
+  below Last day attended; fixed post-save modal close bug (saving = false; popup.close(true);)
+  in Kids Change Batch & Mark Completed plus cache-invalidating forceRefresh reloads.
+- public/js/utils/school-break-modals.js
+  Replaced local p* helpers with student-action-modal.js helpers across Start Break, Resume/Rejoin,
+  Extend/Update Break, and Upgrade Course / Change Package; unified modal width to 680px; moved
+  overdue/unallowed alerts above summary bars; removed fragile insertBefore in Extend Break;
+  updated createBillingStartSelector so Upgrade hides "Monthly fee ₹0 will be billed from..."
+  until a level is chosen and renders a neutral muted hint with consistent spacing.
+
+VERSION BUMP (56 + index.html + app.js):
+- public/index.html (window.__BUILD__ = '1.8.217', ?v=1.8.217)
+- public/js/core/app.js (APP_VERSION = '1.8.217')
+- public/pages/batches.html, public/pages/login.html, and 52 other public/js/**/*.js modules
+  updated from ?v=1.8.216 to ?v=1.8.217.
+
+DOCS (3):
+- docs/reports/v1.8.217-report.md
+- docs/reports/v1.8.217-changes.txt
+- docs/02-PROGRESS-LOG.md
+
+UNTOUCHED RULES / BACKEND / SUPER ADMIN CONFIG:
+- firestore.rules, storage.rules, functions/index.js (git diff completely empty)

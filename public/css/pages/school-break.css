@@ -74,7 +74,7 @@
 .sk-break-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
 }
 .sk-break-form .ui-field,
 .sk-break-form .pk-field-full,
@@ -82,27 +82,12 @@
 .sk-break-form .pk-field-row-2 {
   margin: 0;
 }
-.sk-break-form .ui-help {
-  margin-top: 6px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--text-mute);
-}
-.sk-break-form .sk-break-rule-help {
-  color: var(--primary);
-  font-weight: 600;
-}
 .sk-break-form .sk-period-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.sk-break-form .sk-bill-start-preview {
-  margin-top: 0;
-}
-.sk-break-form .pk-note {
-  margin: 0;
-}
+.sk-break-form .pk-note,
 .sk-break-form .pk-dues-warn {
   margin: 0;
 }

@@ -135,10 +135,9 @@
   justify-content: flex-start;
 }
 .sk-bill-start-preview {
-  margin-top: 6px;
+  margin-top: 0;
   font-size: 12px;
   font-weight: 500;
-  color: var(--primary, #0f766e);
 }
 .sk-bill-start-warn {
   margin-top: 8px;

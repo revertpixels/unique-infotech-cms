@@ -2,20 +2,20 @@
 // Matches reference-templates/monthly-payment-receipt (2).html and monthly-payment-receipt-late-fine (1).html
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { inWords } from '../utils/admission-receipt.js?v=1.8.216';
-import { showToast } from '../components/toast.js?v=1.8.216';
-import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.216';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.216';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.216';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.216';
-import { dueDateForMonth, formatShortMonthYear } from '../utils/school-billing.js?v=1.8.216';
-import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.216';
+import { inWords } from '../utils/admission-receipt.js?v=1.8.217';
+import { showToast } from '../components/toast.js?v=1.8.217';
+import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.217';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.217';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.217';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.217';
+import { dueDateForMonth, formatShortMonthYear } from '../utils/school-billing.js?v=1.8.217';
+import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.217';
 import {
   fetchStudentPayments,
   isInstallmentPaid,
   installmentCourseFee,
   installmentBalanceDue
-} from '../services/payment.service.js?v=1.8.216';
+} from '../services/payment.service.js?v=1.8.217';
 
 function $(id) {
   return document.getElementById(id);

@@ -39,6 +39,25 @@
 
 ---
 
+### [2026-12-05 13:30] Version 1.8.216 — Scoped Table Column Alignment Across Payment History, Pending & Students
+
+**What was built / changed:**
+- **Table Alignment Only (`6` Tables — Youth + Kids, Scoped Desktop `@media (min-width: 901px)`):**
+  - **Payment History (`#/payments` & `#/school-payments`, `#payh-table`):** Updated Col 3 (`COURSE & BRANCH` on Youth, `LEVEL` on Kids — incl. course code + branch chip + batch subtitle) to LEFT-aligned in `public/css/pages/financial-reports.css`; kept `DATE` and `STUDENT` left, `PAYMENT FOR` (`Full course fee + Study material` unclipped), `MODE`, `FEE / LATE`, `RECEIVED`, and `RECEIPT` center, and `ACTION` right.
+  - **Pending & Overdue (`#/pending` & `#/school-pending`, `#pend-table`):** Aligned `STUDENT`, `COURSE, BRANCH & BATCH` / `LEVEL & BATCH`, `INSTALLMENT` (Youth), and `DUE DATE` LEFT; aligned `BILL` (Kids, `.fr-col-p-item`), `FEE`, `LATE FEE`, and sortable `TOTAL DUE` CENTER (widened Kids Col 7 `9%` -> `12%` to prevent header wrap/overflow at `1280px`); aligned `ACTION` RIGHT.
+  - **All Students (`#/students` `#adm-students-table` & `#/school-students` `#sk-students-table`):** Added per-column alignment classes (`.col-left`, `.col-center`, `.col-right`) across `admissions.html`, `admissions.page.js`, `school-admissions.html`, `school-admissions.page.js`, and scoped rules in `public/css/pages/admissions.css` so `STUDENT ID`, `STUDENT`, and `COURSE & BATCH` / `LEVEL & BATCH` align LEFT, `PHONE`, `ADMISSION DATE`, and `STATUS` (`Active` chip + single-line `Due ₹x / Fees paid / No dues` subtitle) align CENTER, and `ACTIONS` (header + kebab button) align RIGHT. Preserved all existing batch/guardian/collector lines, CSVs, `6px` radii, and shared/mobile layouts.
+- **Super Admin Email Check:** `firestore.rules`, `storage.rules`, and `functions/index.js` remain completely untouched (`git diff` empty).
+
+**Files touched (`63` app files + report/log):**
+- CODE / MARKUP / CSS / VERSION (`9`): `public/css/pages/{admissions,financial-reports}.css`, `public/pages/{admissions,school-admissions}.html`, `public/js/pages/{admissions,pending,school-admissions}.page.js`, `public/index.html`, `public/js/core/app.js`
+- VERSION BUMP ONLY (`54`): `public/pages/{batches,login}.html` + `52` ES modules bumped from `?v=1.8.215` to `?v=1.8.216`
+- REPORTS CREATED: `docs/reports/v1.8.216-report.md`, `docs/reports/v1.8.216-changes.txt`
+
+**Tested on:**
+- `tools/check-imports.js` (`122` files, `0` errors), `audit-static.mjs` (`0` BOMs, `409` `?v=1.8.216` refs), `run-tests.mjs` (`SECTION 19` + `SECTION 20` + all unit suites), `verify-v18216.mjs` (all `6` tables across `1280/1366/1920/360px`, `0` overflow, `0` clipping, `0` console errors), `verify-v18215.mjs`, `verify-dashboard.mjs`, and `run-emu-suite.mjs` (`9/9` Chrome + Emulator suites): ✅ ALL PASSED.
+
+---
+
 ### [2026-12-05 13:15] Version 1.8.215 — Payment History Column Layout, Batch Restoration + Step 2 Verification Fixes
 
 **What was built / changed:**

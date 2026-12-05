@@ -1,27 +1,27 @@
 // pending.page.js — Shared Overdue Payments view for Youth Centre (#/pending) & Unique Kids (#/school-pending).
 // Matches payments.page.js layout (no inner scroll, shared 10-row pagination bar, short codes, icon actions, details popup).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.215';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.215';
-import { openPopup } from '../components/modal.js?v=1.8.215';
-import { showToast } from '../components/toast.js?v=1.8.215';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.215';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.215';
-import { mountFrKpiStrip, setFrKpiDanger } from '../utils/fr-kpis.js?v=1.8.215';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.215';
+import { createSelect } from '../components/ui-select.js?v=1.8.216';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.216';
+import { openPopup } from '../components/modal.js?v=1.8.216';
+import { showToast } from '../components/toast.js?v=1.8.216';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.216';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.216';
+import { mountFrKpiStrip, setFrKpiDanger } from '../utils/fr-kpis.js?v=1.8.216';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.216';
 import {
   formatCourseOption,
   formatCourseCell,
   formatBranchOption,
   formatBranchCell,
   formatBatchOption
-} from '../utils/entity-labels.js?v=1.8.215';
+} from '../utils/entity-labels.js?v=1.8.216';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.215';
+} from '../core/sessions.js?v=1.8.216';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -52,10 +52,10 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.215';
-import { initials } from '../utils/formatter.js?v=1.8.215';
-import { formatKidsBillPillLabel } from '../utils/school-billing.js?v=1.8.215';
-import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.215';
+} from '../services/report.service.js?v=1.8.216';
+import { initials } from '../utils/formatter.js?v=1.8.216';
+import { formatKidsBillPillLabel } from '../utils/school-billing.js?v=1.8.216';
+import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.216';
 
 let state = null;
 let sessionListener = null;
@@ -970,7 +970,7 @@ function buildPendingRow(item) {
   tdCourse.appendChild(cbWrap);
 
   // 3. Installment / Bill (Youth: "Installment 3" + Session; Kids: single pill e.g. "Monthly fee - Nov 2026")
-  const tdDueItem = document.createElement('td');
+  const tdDueItem = mk('td', 'fr-col-p-item');
   tdDueItem.dataset.label = isSchool ? 'Bill' : 'Installment';
   const dueWrap = document.createElement('div');
   if (isSchool) {

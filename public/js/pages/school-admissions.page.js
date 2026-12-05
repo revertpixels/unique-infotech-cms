@@ -9,46 +9,46 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, deleteField, writeBatch, deleteDoc, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.215';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.215';
-import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.215';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.215';
-import { createSelect } from '../components/ui-select.js?v=1.8.215';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.215';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.215';
-import { openMenu } from '../components/ui-menu.js?v=1.8.215';
-import { openPopup } from '../components/modal.js?v=1.8.215';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.215';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.215';
+import { showToast } from '../components/toast.js?v=1.8.216';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.216';
+import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.216';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.216';
+import { createSelect } from '../components/ui-select.js?v=1.8.216';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.216';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.216';
+import { openMenu } from '../components/ui-menu.js?v=1.8.216';
+import { openPopup } from '../components/modal.js?v=1.8.216';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.216';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.216';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.215';
-import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.215';
-import { formatCourseOption, formatCourseCell, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.215';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.215';
-import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.215';
-import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.215';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.215';
-import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.215';
+} from '../utils/dom-scroll.js?v=1.8.216';
+import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.216';
+import { formatCourseOption, formatCourseCell, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.216';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.216';
+import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.216';
+import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.216';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.216';
+import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.216';
 import {
   formatBreakStatusText,
   isBreakOverdueReturn,
   computeKidsStudentDues,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.215';
-import { formatKidsPaymentWindow } from '../utils/kids-billing-rules.js?v=1.8.215';
+} from '../utils/school-billing.js?v=1.8.216';
+import { formatKidsPaymentWindow } from '../utils/kids-billing-rules.js?v=1.8.216';
 import {
   createBillingStartSelector,
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.215';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.215';
-import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.215';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.215';
+} from '../utils/school-break-modals.js?v=1.8.216';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.216';
+import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.216';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.216';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -60,8 +60,8 @@ import {
   scheduleDelayedSkeleton,
   loadStudentPhotos,
   getCachedStudentPhoto
-} from '../services/report.service.js?v=1.8.215';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.215';
+} from '../services/report.service.js?v=1.8.216';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.216';
 
 const COL = 'students';
 const GENDERS = [
@@ -624,8 +624,8 @@ export async function mount({ container, profile, ctx }) {
           : `<span class="fr-avatar-fallback fr-avatar-slot" data-sid="${escHtml(s.id || '')}">${escHtml(initials(stNameDisp || 'ST'))}</span>`;
         const tr = document.createElement('tr');
         tr.innerHTML =
-          '<td>' + escHtml(s.studentId || '-') + '</td>' +
-          '<td>' +
+          '<td class="col-left">' + escHtml(s.studentId || '-') + '</td>' +
+          '<td class="col-left">' +
           '<div class="fr-student-cell">' +
           avatarHtml +
           '<div class="fr-student-meta">' +
@@ -634,16 +634,16 @@ export async function mount({ container, profile, ctx }) {
           '</div>' +
           '</div>' +
           '</td>' +
-          '<td class="hide-sm">' + escHtml(s.phone || '-') + '</td>' +
-          '<td>' +
+          '<td class="hide-sm col-center">' + escHtml(s.phone || '-') + '</td>' +
+          '<td class="col-left">' +
           (crCell.hasCode
             ? '<strong title="' + courseTip + '">' + crCell.primaryText + '</strong>'
             : '<span title="' + courseTip + '">' + crCell.primaryText + '</span>') + '<br>' +
           '<span class="adm-sub" title="' + batchTip + '">' + (bCell.name || '-') + '</span>' +
           '</td>' +
-          '<td class="hide-sm">' + formatDateIN(s.admissionDate) + '</td>' +
-          '<td class="hide-md">' + statusPill(s.status || 'active', s) + feeSubHtml + '</td>';
-        const tdAct = mk('td', 'adm-actions');
+          '<td class="hide-sm col-center">' + formatDateIN(s.admissionDate) + '</td>' +
+          '<td class="hide-md col-center">' + statusPill(s.status || 'active', s) + feeSubHtml + '</td>';
+        const tdAct = mk('td', 'adm-actions col-right');
         const kebab = mk('button', 'ui-kebab');
         kebab.type = 'button';
         kebab.setAttribute('aria-label', 'Actions for ' + (s.name || 'student'));

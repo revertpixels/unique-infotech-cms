@@ -16,6 +16,46 @@
 .adm-table tbody tr:first-child td { border-top: 0; }
 .adm-table tbody tr:hover td { background: color-mix(in srgb, var(--primary) 4%, transparent); }
 .adm-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* All Students (Youth #adm-students-table + Kids #sk-students-table) scoped alignment (v1.8.216) */
+@media (min-width: 901px) {
+  .adm-students-table th.col-left,
+  .adm-students-table td.col-left {
+    text-align: left;
+  }
+  .adm-students-table th.col-center,
+  .adm-students-table td.col-center {
+    text-align: center;
+  }
+  .adm-students-table th.col-right,
+  .adm-students-table td.col-right {
+    text-align: right;
+  }
+  .adm-students-table td.col-left .fr-student-cell {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    text-align: left;
+  }
+  .adm-students-table td.col-left .fr-student-meta {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .adm-students-table td.col-center .adm-pill {
+    margin-inline: auto;
+  }
+  .adm-students-table td.col-center .adm-sub,
+  .adm-students-table td.col-center .adm-fee-sub {
+    text-align: center;
+  }
+  .adm-students-table td.col-center .adm-fee-sub {
+    white-space: nowrap;
+  }
+  .adm-students-table td.col-right .ui-kebab {
+    margin-left: auto;
+  }
+}
 #adm-foot.lp-card-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 480px) {
   .adm-table-card .lp-card-head { flex-wrap: wrap; gap: 8px; }

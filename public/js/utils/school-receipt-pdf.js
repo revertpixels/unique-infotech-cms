@@ -2,8 +2,8 @@
 // using pdfmake. Loaded dynamically on demand. Produces real, selectable,
 // searchable text with exact 2-page layout matching reference-templates/uk.html.
 
-import { fmtRs } from './school-receipt.js?v=1.8.215';
-import { KIDS_BILLING_RULES } from './kids-billing-rules.js?v=1.8.215';
+import { fmtRs } from './school-receipt.js?v=1.8.216';
+import { KIDS_BILLING_RULES } from './kids-billing-rules.js?v=1.8.216';
 
 const INK = '#1D1A3A';
 const MUTED = '#5B5F85';

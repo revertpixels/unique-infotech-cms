@@ -11,17 +11,17 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, writeBatch, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.215';
-import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.215';
-import { firstMonthlyMonth } from './school-receipt.js?v=1.8.215';
-import { fineFor } from './session-rules.js?v=1.8.215';
-import { validateCourseUpgrade } from './course-rank.js?v=1.8.215';
-import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.215';
+import { showToast } from '../components/toast.js?v=1.8.216';
+import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.216';
+import { firstMonthlyMonth } from './school-receipt.js?v=1.8.216';
+import { fineFor } from './session-rules.js?v=1.8.216';
+import { validateCourseUpgrade } from './course-rank.js?v=1.8.216';
+import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.216';
 import {
   KIDS_BILLING_RULES,
   formatKidsLateFineRuleText,
   fixedKidsDueDateForMonth
-} from './kids-billing-rules.js?v=1.8.215';
+} from './kids-billing-rules.js?v=1.8.216';
 
 const BILLS_COL = 'bills';
 const PAYMENTS_COL = 'payments';

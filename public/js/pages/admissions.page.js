@@ -15,32 +15,32 @@ import {
   arrayUnion,
   addDoc
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.215';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.215';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.215';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.215';
-import { createSelect } from '../components/ui-select.js?v=1.8.215';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.215';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.215';
-import { openMenu } from '../components/ui-menu.js?v=1.8.215';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.215';
-import { openPopup } from '../components/modal.js?v=1.8.215';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.215';
-import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.215';
+import { showToast } from '../components/toast.js?v=1.8.216';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.216';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.216';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.216';
+import { createSelect } from '../components/ui-select.js?v=1.8.216';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.216';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.216';
+import { openMenu } from '../components/ui-menu.js?v=1.8.216';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.216';
+import { openPopup } from '../components/modal.js?v=1.8.216';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.216';
+import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.216';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.215';
-import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.215';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.215';
-import { formatCourseOption, formatCourseCell, formatBranchOption, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.215';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.215';
-import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.215';
-import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.215';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.215';
-import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.215';
+} from '../utils/dom-scroll.js?v=1.8.216';
+import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.216';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.216';
+import { formatCourseOption, formatCourseCell, formatBranchOption, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.216';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.216';
+import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.216';
+import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.216';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.216';
+import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.216';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -51,11 +51,11 @@ import {
   scheduleDelayedSkeleton,
   loadStudentPhotos,
   getCachedStudentPhoto
-} from '../services/report.service.js?v=1.8.215';
-import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.215';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.215';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.215';
-import { APP_CACHE } from '../core/app.js?v=1.8.215';
+} from '../services/report.service.js?v=1.8.216';
+import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.216';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.216';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.216';
+import { APP_CACHE } from '../core/app.js?v=1.8.216';
 
 const COL = 'students';
 
@@ -1646,9 +1646,9 @@ export async function mount({ container, profile, ctx }) {
             const b = batchOf(s.batchId);
             const pill = STATUS_PILLS.find(x => x.value === s.status) || STATUS_PILLS[0];
 
-            tr.appendChild(mk('td', '', s.studentId || ' - '));
+            tr.appendChild(mk('td', 'col-left', s.studentId || ' - '));
 
-            const tdSt = mk('td');
+            const tdSt = mk('td', 'col-left');
             const stNameDisp = formatPersonName(s.name || '') || ' - ';
             const guardDisp = formatPersonName(s.guardianName || '') || '-';
             const stCell = mk('div', 'fr-student-cell');
@@ -1677,9 +1677,9 @@ export async function mount({ container, profile, ctx }) {
             tdSt.appendChild(stCell);
             tr.appendChild(tdSt);
 
-            tr.appendChild(mk('td', 'hide-sm', s.phone || ' - '));
+            tr.appendChild(mk('td', 'hide-sm col-center', s.phone || ' - '));
 
-            const tdCb = mk('td');
+            const tdCb = mk('td', 'col-left');
             const crCell = formatCourseCell({ courseCode: c.courseCode || c.code || '', name: c.name || '' }, '-');
             if (crCell.hasCode) {
               const stEl = mk('strong', '', crCell.primaryText);
@@ -1698,9 +1698,9 @@ export async function mount({ container, profile, ctx }) {
             tdCb.appendChild(bSub);
             tr.appendChild(tdCb);
 
-            tr.appendChild(mk('td', 'hide-sm', formatDateIN(s.admissionDate)));
+            tr.appendChild(mk('td', 'hide-sm col-center', formatDateIN(s.admissionDate)));
 
-            const tdSt2 = mk('td', 'hide-md');
+            const tdSt2 = mk('td', 'hide-md col-center');
             tdSt2.appendChild(mk('span', 'adm-pill ' + pill.cls, pill.label));
             if (pill.value !== 'dropped' && pill.value !== 'archived') {
               const bal = Number.isFinite(Number(s.balanceDue))
@@ -1714,7 +1714,7 @@ export async function mount({ container, profile, ctx }) {
             }
             tr.appendChild(tdSt2);
 
-            const tdAct = mk('td', 'adm-actions');
+            const tdAct = mk('td', 'adm-actions col-right');
             const kebab = mk('button', 'ui-kebab');
             kebab.type = 'button';
             kebab.setAttribute('aria-label', 'Actions for ' + (s.name || 'student'));

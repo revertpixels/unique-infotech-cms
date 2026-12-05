@@ -11,17 +11,18 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, writeBatch, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.217';
-import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.217';
-import { firstMonthlyMonth } from './school-receipt.js?v=1.8.217';
-import { fineFor } from './session-rules.js?v=1.8.217';
-import { validateCourseUpgrade } from './course-rank.js?v=1.8.217';
-import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.217';
+import { showToast } from '../components/toast.js?v=1.8.218';
+import { formatINR } from '../utils/formatter.js?v=1.8.218';
+import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.218';
+import { firstMonthlyMonth } from './school-receipt.js?v=1.8.218';
+import { fineFor } from './session-rules.js?v=1.8.218';
+import { validateCourseUpgrade } from './course-rank.js?v=1.8.218';
+import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.218';
 import {
   KIDS_BILLING_RULES,
   formatKidsLateFineRuleText,
   fixedKidsDueDateForMonth
-} from './kids-billing-rules.js?v=1.8.217';
+} from './kids-billing-rules.js?v=1.8.218';
 
 const BILLS_COL = 'bills';
 const PAYMENTS_COL = 'payments';
@@ -107,7 +108,49 @@ export function formatKidsBillPillLabel(item = {}) {
   return ml ? `Monthly fee - ${ml}` : 'Monthly fee';
 }
 
-export function formatKidsPaymentForLabel({ type, month, months, allocations } = {}) {
+export const KIDS_EXTRA_ITEM_TYPES = [
+  { value: 'kit', label: 'Kit' },
+  { value: 'material', label: 'Study material' },
+  { value: 'other', label: 'Other' }
+];
+
+const EXTRA_ITEM_LABELS = {
+  kit: 'Kit',
+  material: 'Study material',
+  other: 'Other'
+};
+
+export function formatExtraItemTypeLabel(type) {
+  const key = String(type || 'other').toLowerCase().trim();
+  return EXTRA_ITEM_LABELS[key] || 'Other';
+}
+
+export function normalizeExtraItems(items = []) {
+  if (!Array.isArray(items)) return [];
+  const out = [];
+  for (const raw of items) {
+    if (!raw || typeof raw !== 'object') continue;
+    const rawType = String(raw.type || 'kit').toLowerCase().trim();
+    const type = EXTRA_ITEM_LABELS[rawType] ? rawType : 'other';
+    const name = String(raw.name || '').trim().slice(0, 80);
+    const amount = rupees(raw.amount || 0);
+    if (!name || !(amount > 0)) continue;
+    out.push({ type, name, amount });
+  }
+  return out;
+}
+
+export function sumExtraItemsTotal(items = []) {
+  return rupees(normalizeExtraItems(items).reduce((sum, it) => sum + rupees(it.amount), 0));
+}
+
+export function formatExtraItemsSummary(items = []) {
+  const clean = normalizeExtraItems(items);
+  if (!clean.length) return '';
+  return clean.map((it) => `${formatExtraItemTypeLabel(it.type)}: ${it.name} (${formatINR(it.amount)})`).join(', ');
+}
+
+export function formatKidsPaymentForLabel({ type, month, months, allocations, extraItems } = {}) {
   const t = String(type || '').toUpperCase().trim();
   const rawList = [];
   if (Array.isArray(months)) rawList.push(...months);
@@ -120,6 +163,10 @@ export function formatKidsPaymentForLabel({ type, month, months, allocations } =
   const validMonths = Array.from(new Set(
     rawList.map((m) => String(m || '').slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m))
   )).sort((a, b) => monthSeq(a) - monthSeq(b));
+  const cleanExtra = normalizeExtraItems(extraItems);
+  const extraCount = cleanExtra.length;
+  const extraSuffix = extraCount > 0 ? ` + ${extraCount} ${extraCount === 1 ? 'item' : 'items'}` : '';
+  const extraTipLines = cleanExtra.map((it) => `${formatExtraItemTypeLabel(it.type)} — ${it.name} (${formatINR(it.amount)})`);
 
   if (t === 'AD') {
     return { label: 'Admission fee', tooltip: 'Admission fee', pillClass: 'neutral', monthsList: validMonths };
@@ -137,35 +184,28 @@ export function formatKidsPaymentForLabel({ type, month, months, allocations } =
     };
   }
   if (t === 'KIDS_MONTHLY') {
+    let baseLabel = 'Monthly fee';
+    let baseTooltip = 'Monthly fee';
     if (validMonths.length === 1) {
       const mText = formatShortMonthYear(validMonths[0]);
-      return {
-        label: `Monthly fee - ${mText}`,
-        tooltip: `Monthly fee - ${mText}`,
-        pillClass: 'paid',
-        monthsList: validMonths
-      };
-    }
-    if (validMonths.length > 1) {
+      baseLabel = extraCount > 0 ? 'Monthly fee' : `Monthly fee - ${mText}`;
+      baseTooltip = `Monthly fee - ${mText}`;
+    } else if (validMonths.length > 1) {
       const fullList = validMonths.map(formatShortMonthYear).join(', ');
       const isContinuous = validMonths.every((m, idx) => idx === 0 || monthSeq(m) === monthSeq(validMonths[idx - 1]) + 1);
-      if (isContinuous) {
-        const rangeText = formatBreakPeriod(validMonths[0], validMonths[validMonths.length - 1]);
-        return {
-          label: `Monthly fee - ${rangeText}`,
-          tooltip: fullList,
-          pillClass: 'paid',
-          monthsList: validMonths
-        };
-      }
-      return {
-        label: `Monthly fee - ${validMonths.length} months`,
-        tooltip: fullList,
-        pillClass: 'paid',
-        monthsList: validMonths
-      };
+      baseLabel = isContinuous
+        ? (extraCount > 0 ? `Monthly fee (${validMonths.length} mo)` : `Monthly fee - ${formatBreakPeriod(validMonths[0], validMonths[validMonths.length - 1])}`)
+        : `Monthly fee - ${validMonths.length} months`;
+      baseTooltip = fullList;
     }
-    return { label: 'Monthly fee', tooltip: 'Monthly fee', pillClass: 'paid', monthsList: validMonths };
+    const label = `${baseLabel}${extraSuffix}`;
+    const tooltip = extraTipLines.length ? [baseTooltip, ...extraTipLines].join('\n') : baseTooltip;
+    return {
+      label,
+      tooltip,
+      pillClass: 'paid',
+      monthsList: validMonths
+    };
   }
   const fallback = t || 'Fee payment';
   return { label: fallback, tooltip: fallback, pillClass: 'sky', monthsList: validMonths };
@@ -542,6 +582,7 @@ export async function recordKidsBillPayment({
   remarks = '',
   waived = false,
   waiverReason = '',
+  extraItems = [],
   paymentDate,
   userEmail = '',
   userName = '',
@@ -551,6 +592,8 @@ export async function recordKidsBillPayment({
   if (!studentDoc || !studentDoc.id) throw new Error('Student record is required.');
   if (!bill || !bill.id) throw new Error('Select a monthly bill to pay.');
 
+  const cleanExtra = normalizeExtraItems(extraItems);
+  const extraItemsTotal = sumExtraItemsTotal(cleanExtra);
   const payDate = paymentDate || localToday();
   const cleanMode = String(mode || 'cash').toLowerCase().trim() || 'cash';
   const cleanTxn = cleanMode !== 'cash' ? String(txnId || '').trim() : '';
@@ -583,7 +626,8 @@ export async function recordKidsBillPayment({
     const computedLate = computeLateFee(liveBill, payDate);
     const waivedAmt = (waived && computedLate > 0) ? rupees(computedLate) : 0;
     const latePaid = (waived && computedLate > 0) ? 0 : rupees(computedLate);
-    const totalPaid = rupees(baseRemaining + latePaid);
+    const billPaidNow = rupees(baseRemaining + latePaid);
+    const totalPaid = rupees(billPaidNow + extraItemsTotal);
     if (totalPaid <= 0 && waivedAmt <= 0) {
       throw new Error('Nothing due for this monthly bill.');
     }
@@ -603,8 +647,10 @@ export async function recordKidsBillPayment({
       receiptNo: rc.receiptNo,
       receiptCentreCode: centreCode,
       amount: totalPaid,
+      totalAmount: totalPaid,
       feeCovered: baseRemaining,
       lateFeeCovered: latePaid,
+      ...(cleanExtra.length ? { extraItems: cleanExtra, extraItemsTotal } : {}),
       lateFeeWaived: waivedAmt,
       waived: waivedAmt > 0,
       waiverReason: cleanWaiverReason,
@@ -621,7 +667,7 @@ export async function recordKidsBillPayment({
 
     tx.update(billRef, {
       ctx: 'school',
-      paidAmount: rupees(priorPaid + totalPaid),
+      paidAmount: rupees(priorPaid + billPaidNow),
       lateFee: rupees(latePaid),
       ...(waivedAmt > 0 ? { lateFeeWaived: rupees((liveBill.lateFeeWaived || 0) + waivedAmt), waived: true, waiverReason: cleanWaiverReason } : {}),
       status: 'paid',
@@ -663,6 +709,8 @@ export async function recordKidsBillPayment({
       feeCovered: baseRemaining,
       lateFeePaid: latePaid,
       lateFeeWaived: waivedAmt,
+      extraItems: cleanExtra,
+      extraItemsTotal,
       totalPaid,
       mode: cleanMode,
       txnId: cleanTxn
@@ -682,6 +730,7 @@ export async function recordKidsAllBillsPayment({
   remarks = '',
   waived = false,
   waiverReason = '',
+  extraItems = [],
   paymentDate,
   userEmail = '',
   userName = '',
@@ -703,6 +752,7 @@ export async function recordKidsAllBillsPayment({
       remarks,
       waived,
       waiverReason,
+      extraItems,
       paymentDate,
       userEmail,
       userName,
@@ -712,6 +762,8 @@ export async function recordKidsAllBillsPayment({
     return { ...single, billIds: [single.billId], months: single.month ? [single.month] : [] };
   }
 
+  const cleanExtra = normalizeExtraItems(extraItems);
+  const extraItemsTotal = sumExtraItemsTotal(cleanExtra);
   const payDate = paymentDate || localToday();
   const cleanMode = String(mode || 'cash').toLowerCase().trim() || 'cash';
   const cleanTxn = cleanMode !== 'cash' ? String(txnId || '').trim() : '';
@@ -785,7 +837,7 @@ export async function recordKidsAllBillsPayment({
       }
     }
 
-    const totalPaid = rupees(totalFeeCovered + totalLatePaid);
+    const totalPaid = rupees(totalFeeCovered + totalLatePaid + extraItemsTotal);
     if (totalPaid <= 0 && totalLateWaived <= 0) {
       throw new Error('Nothing due for the selected monthly bills.');
     }
@@ -814,6 +866,7 @@ export async function recordKidsAllBillsPayment({
       totalAmount: totalPaid,
       feeCovered: totalFeeCovered,
       lateFeeCovered: totalLatePaid,
+      ...(cleanExtra.length ? { extraItems: cleanExtra, extraItemsTotal } : {}),
       lateFeeWaived: totalLateWaived,
       waived: totalLateWaived > 0,
       waiverReason: cleanWaiverReason,
@@ -1753,6 +1806,22 @@ export async function upgradeKidsPackage({
       });
     }
 
+    const prevCourseId = liveStudent.courseId || student.courseId || '';
+    const prevCourseName = liveStudent.courseName || liveStudent.courseLevelName || authCurCourse?.name || '';
+    const prevStartYM = liveStudent.firstMonthlyMonth || firstMonthlyMonth(liveStudent.admissionDate) || '';
+    const prevCourseBills = bills.filter((b) => {
+      if (b.courseId && prevCourseId) return b.courseId === prevCourseId;
+      if (prevStartYM && b.month && monthSeq(b.month) < monthSeq(billingStartMonth)) return true;
+      return false;
+    });
+    const prevBillsPaid = rupees(prevCourseBills.reduce((sum, b) => sum + rupees(b.paidAmount || 0), 0));
+    const prevBillsDue = rupees(prevCourseBills.reduce((sum, b) => {
+      const st = String(b.status || '').toLowerCase();
+      if (st !== 'unpaid' && st !== 'partial') return sum;
+      return sum + Math.max(0, rupees(b.monthlyFee || 0) - rupees(b.paidAmount || 0) - rupees(b.waivedAmount || 0));
+    }, 0));
+    const prevActiveEnrol = enrols.find((e) => String(e.status || '').toLowerCase() === 'active');
+
     writer.update(doc(targetDb, STUDENTS_COL, student.id), {
       ...(student.ctx ? {} : { ctx: 'school' }),
       ...(student.branchId ? {} : { branchId: 'HO', branchName: 'Head Office' }),
@@ -1769,6 +1838,24 @@ export async function upgradeKidsPackage({
       activeEnrolmentId: newEnrolRef.id,
       upgradeDifferencePaid: rupees(Number(student.upgradeDifferencePaid || 0) + charge),
       actualAmountReceived: rupees(prevPaid + charge),
+      courseHistory: arrayUnion({
+        courseId: prevCourseId,
+        courseName: prevCourseName,
+        levelNumber: authCurCourse?.levelNumber ?? liveStudent.levelNumber ?? null,
+        batchId: liveStudent.batchId || student.batchId || '',
+        batchName: liveStudent.batchName || student.batchName || '',
+        startDate: prevStartYM || liveStudent.admissionDate || '',
+        endDate: prevEndMonth || '',
+        monthlyFee: rupees(liveStudent.monthlyFee || authCurCourse?.monthlyFee || 0),
+        admissionFeePaid: prevPaid,
+        paidTotal: rupees(prevPaid + prevBillsPaid),
+        dueTotal: prevBillsDue,
+        reason: 'upgraded',
+        toCourseId: newCourse.id,
+        toCourseName: newCourse.name || newCourse.id,
+        enrolmentId: prevActiveEnrol?.id || liveStudent.activeEnrolmentId || '',
+        recordedAt: nowIso
+      }),
       packageHistory: arrayUnion({
         type: 'upgrade',
         fromCourseId: student.courseId || '',
@@ -1980,10 +2067,12 @@ export function buildKidsPaymentLedger({ students = [], admissionPayments = [], 
   for (const a of allocs) {
     const s = resolveStudent(a);
     if (!s) continue;
+    const extraItems = normalizeExtraItems(a.extraItems);
+    const extraItemsTotal = a.extraItemsTotal != null ? rupees(a.extraItemsTotal) : sumExtraItemsTotal(extraItems);
     const lfPaid = rupees(a.lateFeeCovered || 0);
-    const feePart = a.feeCovered != null ? rupees(a.feeCovered) : Math.max(0, rupees(Number(a.amount || 0) - lfPaid));
-    const totalAmt = a.amount != null ? rupees(a.amount) : rupees(feePart + lfPaid);
-    const singleMeta = formatKidsPaymentForLabel({ type: 'KIDS_MONTHLY', month: a.month || '' });
+    const totalAmt = a.amount != null ? rupees(a.amount) : rupees(Number(a.feeCovered || 0) + lfPaid + extraItemsTotal);
+    const feePart = a.feeCovered != null ? rupees(a.feeCovered) : Math.max(0, rupees(totalAmt - lfPaid - extraItemsTotal));
+    const singleMeta = formatKidsPaymentForLabel({ type: 'KIDS_MONTHLY', month: a.month || '', extraItems });
     entries.push({
       id: a.id,
       ctx: 'school',
@@ -2017,6 +2106,8 @@ export function buildKidsPaymentLedger({ students = [], admissionPayments = [], 
       mode: (a.mode || 'cash').toLowerCase(),
       txnId: a.txnId || '',
       amount: feePart,
+      extraItems,
+      extraItemsTotal,
       lateFeePaid: lfPaid,
       lateFeeWaived: 0,
       totalReceived: totalAmt,
@@ -2039,10 +2130,12 @@ export function buildKidsPaymentLedger({ students = [], admissionPayments = [], 
     if (!isUpgrade && !hasBatchMonths && allocKeys.has(`${p.studentId || ''}|${p.receivedDate || ''}`)) continue;
     const s = resolveStudent(p);
     if (!s) continue;
+    const extraItems = normalizeExtraItems(p.extraItems);
+    const extraItemsTotal = p.extraItemsTotal != null ? rupees(p.extraItemsTotal) : sumExtraItemsTotal(extraItems);
     const lfPaid = rupees(p.lateFeeCovered || 0);
     const waivedAmt = rupees(p.lateFeeWaived || 0);
     const totalAmt = rupees(p.totalAmount ?? p.amount ?? 0);
-    const feePart = p.feeCovered != null ? rupees(p.feeCovered) : Math.max(0, rupees(totalAmt - lfPaid));
+    const feePart = p.feeCovered != null ? rupees(p.feeCovered) : Math.max(0, rupees(totalAmt - lfPaid - extraItemsTotal));
     if (totalAmt <= 0 && waivedAmt <= 0) continue;
     const monthsList = Array.isArray(p.months) && p.months.length
       ? p.months
@@ -2054,7 +2147,8 @@ export function buildKidsPaymentLedger({ students = [], admissionPayments = [], 
     const batchMeta = formatKidsPaymentForLabel({
       type: isUpgrade ? 'UPGRADE' : 'KIDS_MONTHLY',
       months: sortedMonths,
-      allocations: Array.isArray(p.allocations) ? p.allocations : []
+      allocations: Array.isArray(p.allocations) ? p.allocations : [],
+      extraItems
     });
     entries.push({
       id: p.id,
@@ -2089,6 +2183,8 @@ export function buildKidsPaymentLedger({ students = [], admissionPayments = [], 
       mode: String(p.mode || p.paymentMethod || 'cash').toLowerCase(),
       txnId: p.txnId || '',
       amount: feePart,
+      extraItems,
+      extraItemsTotal,
       lateFeePaid: lfPaid,
       lateFeeWaived: waivedAmt,
       totalReceived: totalAmt,
@@ -2159,5 +2255,299 @@ export function buildKidsPaymentLedger({ students = [], admissionPayments = [], 
   }
 
   return entries;
+}
+
+/**
+ * Pure read-only reconstruction of a Unique Kids student's current and prior course records.
+ * Combines additive `student.courseHistory[]` (v1.8.218+) with legacy `enrolments`,
+ * `packageHistory[]` / `upgradeHistory[]`, and distinct `courseId` entries found in
+ * `bills` and `payments` — never mutating or rewriting database records.
+ */
+export function buildKidsCourseHistory({
+  student,
+  enrolments = [],
+  bills = [],
+  payments = [],
+  coursesById = {},
+  batchesById = {},
+  asOfDate = ''
+} = {}) {
+  if (!student) return { current: null, previous: [], all: [] };
+  const today = asOfDate || localToday();
+  const curCourseId = String(student.courseId || '').trim();
+  const curCourseObj = coursesById[curCourseId] || null;
+  const curBatchObj = batchesById[student.batchId] || null;
+  const curCourseName = student.courseName || student.courseLevelName || curCourseObj?.name || '-';
+  const curStart = student.firstMonthlyMonth || firstMonthlyMonth(student.admissionDate) || student.admissionDate || '';
+
+  const previousMap = new Map();
+  const upsertPrev = (raw = {}) => {
+    const cid = String(raw.courseId || '').trim();
+    const cname = String(raw.courseName || coursesById[cid]?.name || '').trim();
+    if (!cid && !cname) return;
+    // Skip exact duplicate of current unless explicitly recorded as an earlier historical entry
+    const startKey = String(raw.startDate || '').slice(0, 7);
+    const endKey = String(raw.endDate || '').slice(0, 7);
+    const key = cid ? `c:${cid}:${startKey || endKey || 'hist'}` : `n:${cname.toLowerCase()}:${startKey || endKey || 'hist'}`;
+    // Merge if same course represents the same enrolment stint across courseHistory / enrolments / packageHistory / bills
+    const existing = Array.from(previousMap.values()).find((x) => {
+      const sameCourse = cid ? (x.courseId === cid) : (!x.courseId && cname && x.courseName.toLowerCase() === cname.toLowerCase());
+      if (!sameCourse) return false;
+      const xStart = String(x.startDate || '').slice(0, 7);
+      const xEnd = String(x.endDate || '').slice(0, 7);
+      if (startKey && xStart && startKey === xStart) return true;
+      if (endKey && xEnd && endKey === xEnd) return true;
+      if (!startKey || !xStart) return true;
+      // Fallback layers (packageHistory=3, bills=4) should merge into explicit courseHistory/enrolments within the same range
+      if ((raw.sourcePriority || 5) > (x._prio || 99)) {
+        const hi = xEnd || '9999-99';
+        const lo = xStart || '0000-00';
+        const rLo = startKey || '0000-00';
+        const rHi = endKey || startKey || '9999-99';
+        if (rLo <= hi && rHi >= lo) return true;
+      }
+      return false;
+    });
+    if (existing) {
+      if (!existing.batchName && raw.batchName) existing.batchName = raw.batchName;
+      if (!existing.batchId && raw.batchId) existing.batchId = raw.batchId;
+      if (!existing.startDate && raw.startDate) existing.startDate = raw.startDate;
+      if (!existing.endDate && raw.endDate) existing.endDate = raw.endDate;
+      if (!existing.monthlyFee && raw.monthlyFee) existing.monthlyFee = rupees(raw.monthlyFee);
+      if (!existing.admissionFeePaid && raw.admissionFeePaid) existing.admissionFeePaid = rupees(raw.admissionFeePaid);
+      if (!existing.enrolmentId && raw.enrolmentId) existing.enrolmentId = raw.enrolmentId;
+      if (!existing.toCourseId && raw.toCourseId) existing.toCourseId = raw.toCourseId;
+      if (!existing.toCourseName && raw.toCourseName) existing.toCourseName = raw.toCourseName;
+      if (raw.sourcePriority && raw.sourcePriority < (existing._prio || 99)) {
+        existing._prio = raw.sourcePriority;
+      }
+      return;
+    }
+    const batchObj = raw.batchId ? (batchesById[raw.batchId] || null) : null;
+    previousMap.set(key, {
+      key,
+      courseId: cid,
+      courseName: cname || '-',
+      levelNumber: raw.levelNumber ?? coursesById[cid]?.levelNumber ?? null,
+      batchId: String(raw.batchId || '').trim(),
+      batchName: raw.batchName || batchObj?.name || '-',
+      startDate: raw.startDate || '',
+      endDate: raw.endDate || '',
+      monthlyFee: rupees(raw.monthlyFee ?? coursesById[cid]?.monthlyFee ?? 0),
+      admissionFeePaid: rupees(raw.admissionFeePaid || 0),
+      reason: raw.reason || 'upgraded',
+      toCourseId: raw.toCourseId || '',
+      toCourseName: raw.toCourseName || '',
+      enrolmentId: raw.enrolmentId || '',
+      recordedAt: raw.recordedAt || '',
+      statusLabel: raw.reason === 'completed' ? 'Completed' : 'Upgraded',
+      isCurrent: false,
+      bills: [],
+      payments: [],
+      _prio: raw.sourcePriority || 5
+    });
+  };
+
+  // 1. Explicit v1.8.218 courseHistory entries
+  if (Array.isArray(student.courseHistory)) {
+    for (const h of student.courseHistory) {
+      upsertPrev({ ...h, sourcePriority: 1 });
+    }
+  }
+
+  // 2. Historical enrolments (upgraded or different course)
+  const sortedEnrols = (enrolments || []).slice().sort((a, b) =>
+    String(a.billingFrom || a.createdAt || '').localeCompare(String(b.billingFrom || b.createdAt || ''))
+  );
+  for (const en of sortedEnrols) {
+    const st = String(en.status || '').toLowerCase();
+    if (st === 'upgraded' || (en.courseId && en.courseId !== curCourseId)) {
+      upsertPrev({
+        courseId: en.courseId || '',
+        courseName: en.courseLevelName || en.courseName || '',
+        batchId: en.batchId || '',
+        batchName: en.batchName || '',
+        startDate: en.billingFrom || student.admissionDate || '',
+        endDate: en.billingTo || '',
+        monthlyFee: en.monthlyFee,
+        enrolmentId: en.id || '',
+        reason: 'upgraded',
+        sourcePriority: 2
+      });
+    }
+  }
+
+  // 3. Legacy packageHistory / upgradeHistory entries
+  const legacyHist = Array.isArray(student.packageHistory) && student.packageHistory.length
+    ? student.packageHistory
+    : (Array.isArray(student.upgradeHistory) ? student.upgradeHistory : []);
+  legacyHist.forEach((h, idx) => {
+    if (!h) return;
+    const fromCid = h.fromCourseId || '';
+    const fromCname = h.fromCourseName || coursesById[fromCid]?.name || '';
+    if (!fromCid && !fromCname) return;
+    if (fromCid === curCourseId && !sortedEnrols.length && legacyHist.length === 1) return;
+    const startBillM = h.billingStartMonth || h.firstMonthlyMonth || '';
+    const endYM = /^\d{4}-\d{2}$/.test(startBillM) ? previousMonth(startBillM) : '';
+    const prevStep = idx > 0 ? legacyHist[idx - 1] : null;
+    upsertPrev({
+      courseId: fromCid,
+      courseName: fromCname,
+      batchId: prevStep?.toBatchId || '',
+      batchName: prevStep?.toBatchName || '',
+      startDate: prevStep?.billingStartMonth || (idx === 0 ? (student.admissionDate || '') : ''),
+      endDate: endYM,
+      monthlyFee: prevStep?.newMonthlyFee ?? coursesById[fromCid]?.monthlyFee ?? 0,
+      toCourseId: h.toCourseId || '',
+      toCourseName: h.toCourseName || '',
+      reason: 'upgraded',
+      recordedAt: h.at || '',
+      sourcePriority: 3
+    });
+  });
+
+  // 4. Distinct older courseIds preserved directly on bills
+  const prevBillsByCid = new Map();
+  for (const b of (bills || [])) {
+    if (!b || !b.courseId || b.courseId === curCourseId) continue;
+    if (!prevBillsByCid.has(b.courseId)) prevBillsByCid.set(b.courseId, []);
+    prevBillsByCid.get(b.courseId).push(b);
+  }
+  for (const [cid, list] of prevBillsByCid.entries()) {
+    const sorted = list.slice().sort((a, b) => String(a.month || '').localeCompare(String(b.month || '')));
+    const firstB = sorted[0] || {};
+    const lastB = sorted[sorted.length - 1] || {};
+    upsertPrev({
+      courseId: cid,
+      courseName: firstB.courseLevelName || firstB.courseName || coursesById[cid]?.name || cid,
+      batchId: firstB.batchId || '',
+      batchName: firstB.batchName || '',
+      startDate: firstB.month || '',
+      endDate: lastB.month || '',
+      monthlyFee: firstB.monthlyFee,
+      enrolmentId: firstB.enrolmentId || '',
+      reason: 'upgraded',
+      sourcePriority: 4
+    });
+  }
+
+  const previous = Array.from(previousMap.values()).sort((a, b) =>
+    String(a.startDate || a.recordedAt || '').localeCompare(String(b.startDate || b.recordedAt || ''))
+  );
+
+  const current = {
+    key: 'current',
+    courseId: curCourseId,
+    courseName: curCourseName,
+    levelNumber: curCourseObj?.levelNumber ?? student.levelNumber ?? null,
+    batchId: student.batchId || '',
+    batchName: student.batchName || curBatchObj?.name || '-',
+    startDate: curStart,
+    endDate: 'Ongoing',
+    monthlyFee: rupees(student.monthlyFee || curCourseObj?.monthlyFee || 0),
+    admissionFeePaid: rupees(student.actualAmountReceived ?? student.admissionFee ?? 0),
+    reason: String(student.status || 'active').toLowerCase(),
+    statusLabel: String(student.status || 'active').replace(/^./, (ch) => ch.toUpperCase()),
+    isCurrent: true,
+    bills: [],
+    payments: []
+  };
+
+  // Helper: determine which course bucket a bill belongs to
+  const assignBillBucket = (b) => {
+    if (!b) return current;
+    if (b.enrolmentId) {
+      const byEn = previous.find((p) => p.enrolmentId && p.enrolmentId === b.enrolmentId);
+      if (byEn) return byEn;
+      if (student.activeEnrolmentId && b.enrolmentId === student.activeEnrolmentId) return current;
+    }
+    if (b.courseId) {
+      const matchedPrev = previous.find((p) => p.courseId === b.courseId);
+      if (matchedPrev && b.courseId !== curCourseId) return matchedPrev;
+      if (b.courseId === curCourseId && (!b.month || !(/^\d{4}-\d{2}$/.test(curStart)) || monthSeq(b.month) >= monthSeq(curStart))) {
+        return current;
+      }
+      if (matchedPrev) return matchedPrev;
+    }
+    if (b.month && /^\d{4}-\d{2}$/.test(b.month)) {
+      const mSeq = monthSeq(b.month);
+      for (const p of previous) {
+        const sYM = String(p.startDate || '').slice(0, 7);
+        const eYM = String(p.endDate || '').slice(0, 7);
+        if (/^\d{4}-\d{2}$/.test(eYM) && mSeq <= monthSeq(eYM) && (!/^\d{4}-\d{2}$/.test(sYM) || mSeq >= monthSeq(sYM))) {
+          return p;
+        }
+      }
+    }
+    return current;
+  };
+
+  for (const b of (bills || [])) {
+    assignBillBucket(b).bills.push(b);
+  }
+
+  // Deduplicate root payments vs summary allocations before partitioning across courses
+  const seenPayIds = new Set();
+  const allPayments = [];
+  for (const p of (payments || [])) {
+    if (!p || !p.id) continue;
+    if (seenPayIds.has(p.id)) continue;
+    seenPayIds.add(p.id);
+    allPayments.push(p);
+  }
+
+  const allBuckets = [...previous, current];
+  const findBucketByBillId = (bid) => bid ? allBuckets.find((bk) => bk.bills.some((b) => b.id === bid)) : null;
+
+  for (const p of allPayments) {
+    let target = null;
+    if (p.billId) target = findBucketByBillId(p.billId);
+    if (!target && Array.isArray(p.billIds)) {
+      for (const bid of p.billIds) {
+        target = findBucketByBillId(bid);
+        if (target) break;
+      }
+    }
+    if (!target && p.courseId) {
+      target = previous.find((pr) => pr.courseId === p.courseId) || (p.courseId === curCourseId ? current : null);
+    }
+    if (!target && (p.id === 'payment' || String(p.type || '').toUpperCase() === 'AD')) {
+      target = previous.length ? previous[0] : current;
+    }
+    if (!target && p.month) {
+      target = allBuckets.find((bk) => bk.bills.some((b) => b.month === p.month)) || null;
+    }
+    (target || current).payments.push(p);
+  }
+
+  // Compute accurate paid & unpaid balance totals per course entry
+  for (const bk of allBuckets) {
+    bk.bills.sort((a, b) => String(b.month || '').localeCompare(String(a.month || '')));
+    bk.payments.sort((a, b) => String(b.receivedDate || b.date || '').localeCompare(String(a.receivedDate || a.date || '')));
+    const billsPaid = rupees(bk.bills.reduce((sum, b) => sum + rupees(b.paidAmount || 0), 0));
+    const billsDue = rupees(bk.bills.reduce((sum, b) => {
+      const st = String(b.status || '').toLowerCase();
+      if (st !== 'unpaid' && st !== 'partial') return sum;
+      const rem = Math.max(0, rupees(b.monthlyFee || 0) - rupees(b.paidAmount || 0) - rupees(b.waivedAmount || 0));
+      const lf = computeLateFee(b, today);
+      return sum + rem + lf;
+    }, 0));
+    const extraPaid = rupees(bk.payments.reduce((sum, p) => sum + rupees(p.extraItemsTotal ?? sumExtraItemsTotal(p.extraItems) ?? 0), 0));
+    const admPaid = bk === (previous.length ? previous[0] : current)
+      ? rupees(bk.admissionFeePaid || student.admissionFee || 0)
+      : 0;
+    const upgradePaid = rupees(bk.payments
+      .filter((p) => String(p.type || '').toUpperCase() === 'UPGRADE')
+      .reduce((sum, p) => sum + rupees(p.amount ?? p.totalAmount ?? 0), 0));
+    bk.paidTotal = rupees(billsPaid + extraPaid + admPaid + upgradePaid);
+    bk.dueTotal = billsDue;
+    bk.paidBillsCount = bk.bills.filter((b) => String(b.status || '').toLowerCase() === 'paid').length;
+    bk.openBillsCount = bk.bills.filter((b) => {
+      const st = String(b.status || '').toLowerCase();
+      return st === 'unpaid' || st === 'partial';
+    }).length;
+  }
+
+  return { current, previous, all: [current, ...previous] };
 }
 

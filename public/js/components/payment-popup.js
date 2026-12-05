@@ -1,14 +1,14 @@
 // payment-popup.js — Single Shared Payment Popup for Student Profile and Pay Fees
 import { auth } from '../config/firebase-config.js';
-import { openPopup } from './modal.js?v=1.8.217';
-import { createSelect } from './ui-select.js?v=1.8.217';
-import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.217';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.217';
-import { todayISO } from '../utils/session-rules.js?v=1.8.217';
-import { getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.217';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.217';
-import { showToast } from './toast.js?v=1.8.217';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.217';
+import { openPopup } from './modal.js?v=1.8.218';
+import { createSelect } from './ui-select.js?v=1.8.218';
+import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.218';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.218';
+import { todayISO } from '../utils/session-rules.js?v=1.8.218';
+import { getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.218';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.218';
+import { showToast } from './toast.js?v=1.8.218';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.218';
 import {
   recordPayment,
   recordAdmissionWithPayment,
@@ -18,14 +18,17 @@ import {
   isAdmissionFeePaid,
   isMaterialFeePaid,
   canCollectExamFee
-} from '../services/payment.service.js?v=1.8.217';
+} from '../services/payment.service.js?v=1.8.218';
 import {
   computeLateFee,
   formatShortMonthYear,
   fetchOpenKidsBillsForStudent,
   recordKidsBillPayment,
-  recordKidsAllBillsPayment
-} from '../utils/school-billing.js?v=1.8.217';
+  recordKidsAllBillsPayment,
+  formatExtraItemTypeLabel,
+  normalizeExtraItems,
+  sumExtraItemsTotal
+} from '../utils/school-billing.js?v=1.8.218';
 
 function formatDateTime(d) {
   const dt = d instanceof Date ? d : new Date(d);
@@ -52,6 +55,8 @@ export function promptOpenReceipt({
   forText,
   amount,
   lateFee,
+  extraItems = [],
+  extraItemsTotal = 0,
   totalPaid,
   mode,
   txnId,
@@ -151,6 +156,16 @@ export function promptOpenReceipt({
 
   // Scheduled amount
   addRow('Amount', `<span class="font-semibold">${formatINR(amount)}</span>`);
+
+  // Extra items (if any — Kids monthly bills only)
+  const cleanExtraSummary = normalizeExtraItems(extraItems);
+  const extraSumVal = Number(extraItemsTotal || sumExtraItemsTotal(cleanExtraSummary));
+  if (cleanExtraSummary.length) {
+    const itemsHtml = cleanExtraSummary
+      .map((it) => `<div style="font-size:12px;">${escapePopupHtml(formatExtraItemTypeLabel(it.type))} — ${escapePopupHtml(it.name)}: <strong>${formatINR(it.amount)}</strong></div>`)
+      .join('');
+    addRow(`Extra Items (${cleanExtraSummary.length})`, `<div>${itemsHtml}${cleanExtraSummary.length > 1 ? `<div style="font-size:12px; margin-top:2px;">Subtotal: <strong>${formatINR(extraSumVal)}</strong></div>` : ''}</div>`);
+  }
 
   // Late fee (if any)
   if (lateFee > 0) {
@@ -757,17 +772,137 @@ export async function openPaymentPopup({
   cellFine.innerHTML = '<span class="sp-kv-label">Late Fine</span><span class="sp-stat-val">Rs 0.00</span>';
   const fineValEl = cellFine.querySelector('.sp-stat-val');
 
+  const cellExtra = document.createElement('div');
+  cellExtra.className = 'sp-stat-col';
+  cellExtra.hidden = true;
+  cellExtra.innerHTML = '<span class="sp-kv-label">Extra Items</span><span class="sp-stat-val">Rs 0.00</span>';
+  const extraValEl = cellExtra.querySelector('.sp-stat-val');
+
   const cellTotal = document.createElement('div');
   cellTotal.className = 'sp-stat-col';
   cellTotal.innerHTML = '<span class="sp-kv-label">Total Payable</span><span class="sp-stat-val" style="font-weight:600;">Rs 0.00</span>';
   const totalValEl = cellTotal.querySelector('.sp-stat-val');
 
-  infoBox.append(cellSched, cellFine, cellTotal);
+  infoBox.append(cellSched, cellFine, cellExtra, cellTotal);
 
   const amtInput = document.createElement('input');
   amtInput.type = 'hidden';
   const lateInput = document.createElement('input');
   lateInput.type = 'hidden';
+
+  // Kids-only optional Extra Items builder (Kit / Study material / Other) on monthly bills
+  const extraRowsState = [];
+  const extraWrap = document.createElement('div');
+  extraWrap.id = 'pk-extra-items-wrap';
+  extraWrap.className = 'pk-extra-card';
+  extraWrap.hidden = true;
+
+  const extraHead = document.createElement('div');
+  extraHead.className = 'pk-extra-head';
+  const extraTitle = document.createElement('span');
+  extraTitle.className = 'ui-label';
+  extraTitle.innerHTML = 'Extra Items <span style="font-weight:500;color:var(--text-mute,#64748b);font-size:11.5px;">(Optional — Kit / Material)</span>';
+  const addExtraBtn = document.createElement('button');
+  addExtraBtn.type = 'button';
+  addExtraBtn.id = 'pk-add-extra-btn';
+  addExtraBtn.className = 'ui-btn ghost sm';
+  addExtraBtn.innerHTML = '<i data-lucide="plus"></i><span>Add item (kit / material)</span>';
+  extraHead.append(extraTitle, addExtraBtn);
+
+  const extraRowsHost = document.createElement('div');
+  extraRowsHost.id = 'pk-extra-rows';
+  extraRowsHost.className = 'pk-extra-rows';
+  const extraErr = document.createElement('div');
+  extraErr.id = 'pk-extra-err';
+  extraErr.className = 'ui-err';
+  extraWrap.append(extraHead, extraRowsHost, extraErr);
+
+  function addExtraItemRow() {
+    const row = document.createElement('div');
+    row.className = 'pk-extra-row';
+
+    const typeSelect = document.createElement('select');
+    typeSelect.className = 'ui-input pk-extra-type';
+    typeSelect.setAttribute('aria-label', 'Item type');
+    typeSelect.innerHTML = '<option value="kit">Kit</option><option value="material">Study material</option><option value="other">Other</option>';
+
+    const nameInp = document.createElement('input');
+    nameInp.type = 'text';
+    nameInp.className = 'ui-input pk-extra-name';
+    nameInp.maxLength = 80;
+    nameInp.placeholder = 'Item name (e.g. Abacus Kit)';
+    nameInp.setAttribute('aria-label', 'Item name');
+
+    const priceInp = document.createElement('input');
+    priceInp.type = 'number';
+    priceInp.min = '1';
+    priceInp.step = '1';
+    priceInp.className = 'ui-input pk-extra-amt';
+    priceInp.placeholder = 'Amount ₹';
+    priceInp.setAttribute('aria-label', 'Item amount');
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'ui-btn ghost sm pk-extra-del';
+    delBtn.title = 'Remove item';
+    delBtn.setAttribute('aria-label', 'Remove item');
+    delBtn.innerHTML = '<i data-lucide="trash-2"></i>';
+
+    const stateObj = { row, typeSelect, nameInp, priceInp };
+    extraRowsState.push(stateObj);
+    const onInput = () => {
+      nameInp.classList.remove('is-invalid');
+      priceInp.classList.remove('is-invalid');
+      extraErr.textContent = '';
+      recalculate();
+    };
+    typeSelect.addEventListener('change', onInput);
+    nameInp.addEventListener('input', onInput);
+    priceInp.addEventListener('input', onInput);
+    delBtn.addEventListener('click', () => {
+      const idx = extraRowsState.indexOf(stateObj);
+      if (idx >= 0) extraRowsState.splice(idx, 1);
+      row.remove();
+      extraErr.textContent = '';
+      recalculate();
+    });
+
+    row.append(typeSelect, nameInp, priceInp, delBtn);
+    extraRowsHost.appendChild(row);
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+    nameInp.focus();
+    recalculate();
+  }
+  addExtraBtn.addEventListener('click', () => addExtraItemRow());
+
+  function readAndValidateExtraItems() {
+    if (extraWrap.hidden || !extraRowsState.length) {
+      return { ok: true, items: [] };
+    }
+    const items = [];
+    for (const st of extraRowsState) {
+      const name = st.nameInp.value.trim();
+      const rawAmt = Number(st.priceInp.value);
+      const amt = Math.round(rawAmt * 100) / 100;
+      let bad = false;
+      if (!name) {
+        st.nameInp.classList.add('is-invalid');
+        bad = true;
+      }
+      if (!Number.isFinite(amt) || amt <= 0) {
+        st.priceInp.classList.add('is-invalid');
+        bad = true;
+      }
+      if (bad) {
+        extraErr.textContent = 'Enter a name and positive amount (> 0) for each extra item, or remove unused rows.';
+        if (!name) st.nameInp.focus();
+        else st.priceInp.focus();
+        return { ok: false, items: [] };
+      }
+      items.push({ type: st.typeSelect.value || 'kit', name, amount: amt });
+    }
+    return { ok: true, items };
+  }
 
   // Waive late fee option:
   // - Super Admin: Box is visible ONLY when late fine > 0. If fine == 0, hidden completely.
@@ -1088,9 +1223,21 @@ export async function openPaymentPopup({
       }
     }
 
+    const isKidsMonthlyChoice = Boolean(isKids && !isAdmission && !pendingAdmission && (val === 'BILL_ALL' || (val && val.startsWith('BILL_'))));
+    extraWrap.hidden = !isKidsMonthlyChoice;
+    const rawExtraSum = isKidsMonthlyChoice
+      ? extraRowsState.reduce((sum, r) => {
+        const v = Number(r.priceInp.value);
+        return sum + (Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0);
+      }, 0)
+      : 0;
+    cellExtra.hidden = !(isKidsMonthlyChoice && rawExtraSum > 0);
+    infoBox.classList.toggle('has-extra', !cellExtra.hidden);
+    extraValEl.textContent = formatINR(rawExtraSum);
+
     amtInput.value = baseAmt;
     lateInput.value = accruedFine;
-    totalValEl.textContent = formatINR(baseAmt + displayFine);
+    totalValEl.textContent = formatINR(baseAmt + displayFine + rawExtraSum);
     baseValEl.textContent = formatINR(baseAmt);
     fineValEl.textContent = formatINR(displayFine);
     if (displayFine > 0) {
@@ -1103,7 +1250,7 @@ export async function openPaymentPopup({
 
   recalculate();
 
-  form.append(typeGroup, infoBox, amtInput, lateInput);
+  form.append(typeGroup, infoBox, extraWrap, amtInput, lateInput);
   if (waiveGroup) form.appendChild(waiveGroup);
   form.append(modeTxnRow, dateGroup, remGroup);
 
@@ -1296,6 +1443,13 @@ export async function openPaymentPopup({
     }
 
     if (isKids && (val === 'BILL_ALL' || val.startsWith('BILL_'))) {
+      const extraCheck = readAndValidateExtraItems();
+      if (!extraCheck.ok) {
+        showToast({ type: 'error', message: extraErr.textContent || 'Check extra item fields.' });
+        return;
+      }
+      const cleanExtraItems = extraCheck.items;
+
       saveBtn.disabled = true;
       saveBtn.innerHTML = '<i data-lucide="loader-2" class="spin"></i> Processing...';
       if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -1316,6 +1470,7 @@ export async function openPaymentPopup({
             remarks: remInput.value.trim(),
             waived,
             waiverReason,
+            extraItems: cleanExtraItems,
             paymentDate: todayISO(),
             userEmail: authEmail,
             userName: userDisp.name || profile?.name || '',
@@ -1336,6 +1491,7 @@ export async function openPaymentPopup({
             remarks: remInput.value.trim(),
             waived,
             waiverReason,
+            extraItems: cleanExtraItems,
             paymentDate: todayISO(),
             userEmail: authEmail,
             userName: userDisp.name || profile?.name || '',
@@ -1344,6 +1500,9 @@ export async function openPaymentPopup({
           });
           const mText = formatShortMonthYear(kidsPayRes.month) || kidsPayRes.month || 'Monthly Fee';
           forText = `Monthly Fee (${mText})`;
+        }
+        if (cleanExtraItems.length) {
+          forText += ` + ${cleanExtraItems.length} ${cleanExtraItems.length === 1 ? 'item' : 'items'}`;
         }
         window.dispatchEvent(new CustomEvent('uic:data-mutated', {
           detail: {
@@ -1368,6 +1527,8 @@ export async function openPaymentPopup({
           forText,
           amount: kidsPayRes.feeCovered,
           lateFee: kidsPayRes.lateFeePaid,
+          extraItems: kidsPayRes.extraItems || [],
+          extraItemsTotal: kidsPayRes.extraItemsTotal || 0,
           totalPaid: kidsPayRes.totalPaid,
           mode: modeSel.value,
           txnId: txnInput.value.trim(),

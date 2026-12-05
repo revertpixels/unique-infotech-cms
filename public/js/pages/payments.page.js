@@ -1,14 +1,14 @@
 // payments.page.js — Payment History page for Youth Centre (#/payments) & Unique Kids (#/school-payments).
 // Follows Rule 1 (global toolbar session only, plain-text subtitle) & Rule 2 (shared [ Branch -> Batch ] box).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.217';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.217';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.217';
-import { openPopup } from '../components/modal.js?v=1.8.217';
-import { showToast } from '../components/toast.js?v=1.8.217';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.217';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.217';
-import { mountFrKpiStrip } from '../utils/fr-kpis.js?v=1.8.217';
+import { createSelect } from '../components/ui-select.js?v=1.8.218';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.218';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.218';
+import { openPopup } from '../components/modal.js?v=1.8.218';
+import { showToast } from '../components/toast.js?v=1.8.218';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.218';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.218';
+import { mountFrKpiStrip } from '../utils/fr-kpis.js?v=1.8.218';
 import {
   formatCourseOption,
   formatCourseCell,
@@ -16,13 +16,13 @@ import {
   formatBranchCell,
   formatBatchOption,
   formatCollectorLabel
-} from '../utils/entity-labels.js?v=1.8.217';
+} from '../utils/entity-labels.js?v=1.8.218';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.217';
+} from '../core/sessions.js?v=1.8.218';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -53,10 +53,10 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.217';
-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.217';
-import { kidsPaymentPillClass } from '../utils/school-billing.js?v=1.8.217';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.217';
+} from '../services/report.service.js?v=1.8.218';
+import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.218';
+import { kidsPaymentPillClass, formatExtraItemsSummary } from '../utils/school-billing.js?v=1.8.218';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.218';
 
 let state = null;
 let sessionListener = null;
@@ -1090,6 +1090,12 @@ function buildPaymentRow(entry) {
   tdFee.dataset.label = 'Fee / Late';
   const feeWrap = document.createElement('div');
   feeWrap.appendChild(mk('span', 'fr-money', formatINR(entry.amount || 0)));
+  if (Number(entry.extraItemsTotal || 0) > 0) {
+    const extEl = mk('span', 'lp-sub', `+ ${formatINR(entry.extraItemsTotal)} items`);
+    const extTip = formatExtraItemsSummary(entry.extraItems);
+    if (extTip) extEl.title = extTip;
+    feeWrap.appendChild(extEl);
+  }
   if (Number(entry.lateFeePaid || 0) > 0) {
     feeWrap.appendChild(mk('span', 'lp-sub', `+ ${formatINR(entry.lateFeePaid)} late`));
   } else if (Number(entry.lateFeeWaived || 0) > 0) {
@@ -1326,6 +1332,7 @@ function handleExportCsv() {
     'Type',
     isSchool ? 'Payment for' : 'Payment For',
     'Base Fee (INR)',
+    ...(isSchool ? ['Extra Items (INR)', 'Extra Item Details'] : []),
     'Late Fee Paid (INR)',
     isSchool ? 'Waived (INR)' : 'Late Fee Waived (INR)',
     'Total Received (INR)',
@@ -1345,6 +1352,7 @@ function handleExportCsv() {
     e.type || '',
     isSchool ? (e.typeLabel || e.type || '') : ((e.typeLabel || '') + (e.remarks ? ` (${e.remarks})` : '')),
     Number(e.amount || 0),
+    ...(isSchool ? [Number(e.extraItemsTotal || 0), formatExtraItemsSummary(e.extraItems)] : []),
     Number(e.lateFeePaid || 0),
     Number(e.lateFeeWaived || 0),
     Number(e.totalReceived || 0),
@@ -1373,6 +1381,7 @@ function handlePrintCashReport() {
       { label: 'Total Collected', value: formatINR(summary.totalCollected) },
       { label: 'Cash', value: `${formatINR(summary.cashTotal)} (${summary.cashCount})` },
       { label: 'UPI / Bank', value: `${formatINR(summary.upiTotal + summary.bankTotal)} (${summary.upiCount + summary.bankCount})` },
+      ...(isSchool && summary.extraItemsTotal > 0 ? [{ label: 'Extra Items Collected', value: formatINR(summary.extraItemsTotal) }] : []),
       { label: 'Late Fees Collected', value: formatINR(summary.lateFeesCollected) },
       { label: 'Late Fees Waived', value: formatINR(summary.lateFeesWaived) }
     ],
@@ -1381,6 +1390,7 @@ function handlePrintCashReport() {
       { label: 'Student' },
       { label: isSchool ? 'Level & Batch' : 'Course, Branch & Batch' },
       { label: isSchool ? 'Payment for' : 'Payment For' },
+      ...(isSchool ? [{ label: 'Extra Items' }] : []),
       { label: 'Mode' },
       { label: 'Transaction ID' },
       { label: 'Collected By' },
@@ -1396,6 +1406,7 @@ function handlePrintCashReport() {
         ? [formatCourseOption({ courseCode: '', name: e.courseLevelName || e.courseName }, ''), e.batchName].filter(Boolean).join(' · ')
         : [formatCourseAndBranch(e), e.batchName].filter(Boolean).join(' · ')) || '-',
       e.typeLabel || e.type || '-',
+      ...(isSchool ? [Number(e.extraItemsTotal || 0) > 0 ? `${formatINR(e.extraItemsTotal)} (${formatExtraItemsSummary(e.extraItems)})` : '—'] : []),
       modeDisplayMeta(e).label,
       e.txnId || '-',
       formatCollectorWithDesignation(e) || formatCollectorName(e.recordedByName, e.recordedBy, e.recordedByDesignation) || '-',

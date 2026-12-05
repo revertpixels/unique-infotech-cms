@@ -1,24 +1,24 @@
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, getDoc, query, where, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, deleteField } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.217';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.217';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.217';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.217';
-import { createSelect } from '../components/ui-select.js?v=1.8.217';
-import { createMultiSelect } from '../components/multi-select.js?v=1.8.217';
-import { openMenu } from '../components/ui-menu.js?v=1.8.217';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.217';
-import { loadSessions, getSelectedSessionId, getSelectedSession, getCachedSessions } from '../core/sessions.js?v=1.8.217';
-import { ensureReferenceData, loadAllYouthSessionsForCompare, getCachedReferenceData } from '../services/report.service.js?v=1.8.217';
-import { batchAllowsCourse, batchCourseLabel, batchCourseTooltip, isCourseActive } from '../utils/session-rules.js?v=1.8.217';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.217';
+import { showToast } from '../components/toast.js?v=1.8.218';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.218';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.218';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.218';
+import { createSelect } from '../components/ui-select.js?v=1.8.218';
+import { createMultiSelect } from '../components/multi-select.js?v=1.8.218';
+import { openMenu } from '../components/ui-menu.js?v=1.8.218';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.218';
+import { loadSessions, getSelectedSessionId, getSelectedSession, getCachedSessions } from '../core/sessions.js?v=1.8.218';
+import { ensureReferenceData, loadAllYouthSessionsForCompare, getCachedReferenceData } from '../services/report.service.js?v=1.8.218';
+import { batchAllowsCourse, batchCourseLabel, batchCourseTooltip, isCourseActive } from '../utils/session-rules.js?v=1.8.218';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.218';
 import {
   formatCourseOption,
   formatBranchOption,
   formatBranchCell,
   formatBatchesCourseSummary,
   formatSessionLabel
-} from '../utils/entity-labels.js?v=1.8.217';
+} from '../utils/entity-labels.js?v=1.8.218';
 // Batches Part 2A/2B: add/edit form, delete, student capacity
 
 const TEXT_KEYS = ['name', 'code', 'capacity'];
@@ -510,7 +510,7 @@ export async function mount({ profile, ctx }) {
       const c = courseOf(b);
       const tr = document.createElement('tr');
       const tdBatch = document.createElement('td');
-      tdBatch.className = 'bt-name';
+      tdBatch.className = 'bt-name col-left';
       tdBatch.textContent = b.name || '\u2014';
       if (b.code) {
         const chip = document.createElement('span');
@@ -521,7 +521,7 @@ export async function mount({ profile, ctx }) {
       tr.appendChild(tdBatch);
 
       const tdCourse = document.createElement('td');
-      tdCourse.className = 'bt-course';
+      tdCourse.className = 'bt-course col-center';
       const csSummary = formatBatchesCourseSummary(b, courses);
       if (csSummary.hasCodes) {
         tdCourse.appendChild(mk('strong', '', csSummary.text));
@@ -533,6 +533,7 @@ export async function mount({ profile, ctx }) {
 
       if (youth) {
         const tdSess = document.createElement('td');
+        tdSess.className = 'col-left';
         const s0 = sessions.find(x => x.id === b.sessionId);
         const sessLine = document.createElement('div');
         sessLine.className = 'bt-name';
@@ -550,7 +551,7 @@ export async function mount({ profile, ctx }) {
 
       if (youth) {
         const tdBr = document.createElement('td');
-        tdBr.className = 'hide-sm';
+        tdBr.className = 'hide-sm col-center';
         const brObj = branches.find(x => x.id === b.branchId) || { id: b.branchId, name: b.branchName };
         const brCell = formatBranchCell(brObj, '\u2014');
         if (brCell.hasCode) {
@@ -563,6 +564,7 @@ export async function mount({ profile, ctx }) {
       }
 
       const tdStu = document.createElement('td');
+      tdStu.className = 'col-center';
       const stu = b.studentCount || 0;
       const capSet = b.capacity !== null && b.capacity !== undefined && b.capacity !== '';
       if (capSet) {
@@ -574,6 +576,7 @@ export async function mount({ profile, ctx }) {
       tr.appendChild(tdStu);
 
       const tdStatus = document.createElement('td');
+      tdStatus.className = 'col-center';
       const pill = document.createElement('span');
       const st = batchStatus(b);
       pill.className = 'bt-pill ' + st;
@@ -582,7 +585,7 @@ export async function mount({ profile, ctx }) {
       tr.appendChild(tdStatus);
 
       const tdAct = document.createElement('td');
-      tdAct.className = 'bt-actions';
+      tdAct.className = 'bt-actions col-right';
       const kebab = mk('button', 'ui-kebab');
       kebab.type = 'button';
       kebab.setAttribute('aria-label', 'Actions for ' + (b.name || 'batch'));

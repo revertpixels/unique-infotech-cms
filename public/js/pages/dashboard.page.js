@@ -1,24 +1,24 @@
 // dashboard.page.js — Read-only Youth Centre Dashboard (#/dashboard) + preserved Unique Kids placeholder.
 
-import { ROUTES } from '../core/router.js?v=1.8.217';
+import { ROUTES } from '../core/router.js?v=1.8.218';
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.217';
+import { createSelect } from '../components/ui-select.js?v=1.8.218';
 import {
   renderDonutChart,
   renderBarChart,
   renderStackedBarChart,
   renderLineChart
-} from '../components/charts.js?v=1.8.217';
-import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.217';
-import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.217';
-import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.217';
-import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.217';
-import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.217';
-import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.217';
-import { formatBranchOption } from '../utils/entity-labels.js?v=1.8.217';
-import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.217';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.217';
+} from '../components/charts.js?v=1.8.218';
+import { openPaymentDetailsModal } from '../components/payment-details-modal.js?v=1.8.218';
+import { loadDashboardArchiveReminder, getCachedDashboardArchiveReminder } from '../services/archive.service.js?v=1.8.218';
+import { resolveUserDisplay, getRoleTitle } from '../services/user-directory.service.js?v=1.8.218';
+import { getCachedSessions, loadSessions, getSelectedSession, getSelectedSessionId, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.218';
+import { getOrgTimezone } from '../utils/session-rules.js?v=1.8.218';
+import { formatPersonName, initials, formatDateIN } from '../utils/formatter.js?v=1.8.218';
+import { formatBranchOption } from '../utils/entity-labels.js?v=1.8.218';
+import { buildYouthDashboardData } from '../services/dashboard.service.js?v=1.8.218';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.218';
 import {
   isBreakOverdueReturn,
   summarizeKidsBreaks,
@@ -26,9 +26,9 @@ import {
   formatShortMonthYear,
   evaluateKidsPendingBills,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.217';
-import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.217';
-import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.217';
+} from '../utils/school-billing.js?v=1.8.218';
+import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.218';
+import { openKidsResumeBreakModal } from '../utils/school-break-modals.js?v=1.8.218';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -55,7 +55,7 @@ import {
   modeDisplayMeta,
   formatINR,
   fmtDate
-} from '../services/report.service.js?v=1.8.217';
+} from '../services/report.service.js?v=1.8.218';
 
 let state = null;
 let profileListener = null;
@@ -1124,7 +1124,7 @@ export function mount({ profile, ctx } = {}) {
             const badge = r.overdue
               ? `<span class="adm-pill break-overdue">Ended - not rejoined (${escK(formatShortMonthYear(r.plannedEnd))})</span>`
               : `<span class="adm-pill break">On Break</span>`;
-            html += `<tr><td><b>${escK(s.studentId || '-')}</b></td><td><a href="#/students/${encodeURIComponent(s.id)}">${escK(formatPersonName(s.name || '') || '-')}</a></td><td><strong>${escK(period)}</strong></td><td>${badge}</td><td>${escK(r.reason)}</td><td class="act">${isSuper ? `<button type="button" class="ui-btn ghost sm dk-resume-btn" data-sid="${escK(s.id)}"><i data-lucide="play-circle"></i><span>Resume</span></button>` : `<a class="ui-btn ghost sm" href="#/students/${encodeURIComponent(s.id)}">Profile</a>`}</td></tr>`;
+            html += `<tr><td><b>${escK(s.studentId || '-')}</b></td><td><a class="fr-student-link" href="#/students/${encodeURIComponent(s.id)}">${escK(formatPersonName(s.name || '') || '-')}</a></td><td><strong>${escK(period)}</strong></td><td>${badge}</td><td>${escK(r.reason)}</td><td class="act">${isSuper ? `<button type="button" class="ui-btn ghost sm dk-resume-btn" data-sid="${escK(s.id)}"><i data-lucide="play-circle"></i><span>Resume</span></button>` : `<a class="ui-btn ghost sm" href="#/students/${encodeURIComponent(s.id)}">Profile</a>`}</td></tr>`;
           });
           html += '</tbody></table></div>';
           bodyEl.innerHTML = html;

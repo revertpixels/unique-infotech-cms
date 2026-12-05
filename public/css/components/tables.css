@@ -39,3 +39,116 @@
 .data-table th:last-child {
   text-align: right;
 }
+
+/* Shared clickable student link across all tables & fee panels (v1.8.218) */
+a.fr-student-link,
+button.fr-student-link {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  text-decoration: none;
+  display: inline-block;
+  max-width: 100%;
+  transition: color .15s ease;
+}
+a.fr-student-link:hover,
+button.fr-student-link:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+h3 a.fr-student-link,
+h3 button.fr-student-link {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* Shared table column alignment utilities (v1.8.218) */
+table th.col-left,
+table td.col-left,
+.lp-table th.col-left,
+.lp-table td.col-left,
+.adm-table th.col-left,
+.adm-table td.col-left,
+.sk-table th.col-left,
+.sk-table td.col-left,
+.br-table th.col-left,
+.br-table td.col-left,
+.bt-table th.col-left,
+.bt-table td.col-left {
+  text-align: left;
+}
+
+table th.col-center,
+table td.col-center,
+.lp-table th.col-center,
+.lp-table td.col-center,
+.adm-table th.col-center,
+.adm-table td.col-center,
+.sk-table th.col-center,
+.sk-table td.col-center,
+.br-table th.col-center,
+.br-table td.col-center,
+.bt-table th.col-center,
+.bt-table td.col-center,
+.uk-break-page .sk-table th.col-center,
+.uk-break-page .sk-table td.col-center {
+  text-align: center;
+}
+
+table th.col-right,
+table td.col-right,
+.lp-table th.col-right,
+.lp-table td.col-right,
+.adm-table th.col-right,
+.adm-table td.col-right,
+.sk-table th.col-right,
+.sk-table td.col-right,
+.br-table th.col-right,
+.br-table td.col-right,
+.bt-table th.col-right,
+.bt-table td.col-right,
+.uk-break-page .sk-table th.col-right,
+.uk-break-page .sk-table td.col-right {
+  text-align: right;
+}
+
+.lp-table td.col-center > .cs-lvl,
+.lp-table td.col-center > .cs-code,
+.lp-table td.col-center > .br-pill,
+.lp-table td.col-center > .br-code,
+.lp-table td.col-center > .bt-pill,
+.lp-table td.col-center > .pill,
+.sk-table td.col-center > .uk-pill,
+.sk-table td.col-center > .skb-months-badge {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.lp-table td.col-center > .cs-total-cell,
+.lp-table td.cs-total-cell.col-center small {
+  display: block;
+  text-align: center;
+}
+
+/* Uniform icon-only CSV / Print buttons across card headers and page headers (v1.8.218) */
+.ui-btn.rc-icon-btn {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+}
+.lp-head-actions .ui-btn.rc-icon-btn {
+  width: var(--ctrl-h, 42px);
+  min-width: var(--ctrl-h, 42px);
+  height: var(--ctrl-h, 42px);
+  padding: 0;
+}

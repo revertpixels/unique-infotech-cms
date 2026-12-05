@@ -11,15 +11,15 @@ import {
   runTransaction,
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.217';
-import { openPopup } from '../components/modal.js?v=1.8.217';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.217';
-import { showToast } from '../components/toast.js?v=1.8.217';
-import { getSelectedSessionId, getCachedSessions, loadSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.217';
-import { todayISO, fmtDate, examWindowOf, installmentSchedule } from '../utils/session-rules.js?v=1.8.217';
-import { formatCourseOption, formatBranchOption } from '../utils/entity-labels.js?v=1.8.217';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.217';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.217';
+import { createSelect } from '../components/ui-select.js?v=1.8.218';
+import { openPopup } from '../components/modal.js?v=1.8.218';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.218';
+import { showToast } from '../components/toast.js?v=1.8.218';
+import { getSelectedSessionId, getCachedSessions, loadSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.218';
+import { todayISO, fmtDate, examWindowOf, installmentSchedule } from '../utils/session-rules.js?v=1.8.218';
+import { formatCourseOption, formatBranchOption } from '../utils/entity-labels.js?v=1.8.218';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.218';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.218';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -28,7 +28,7 @@ import {
   getCachedYouthStudents,
   patchYouthStudentInWarmCaches,
   isCacheStale
-} from '../services/report.service.js?v=1.8.217';
+} from '../services/report.service.js?v=1.8.218';
 import {
   calculateLateFee,
   fetchStudentPayments,
@@ -40,7 +40,7 @@ import {
   courseBalanceWithoutExam,
   calculateStudentFinancials,
   repairStudentAdmissionPayment
-} from '../services/payment.service.js?v=1.8.217';
+} from '../services/payment.service.js?v=1.8.218';
 
 let currentUserProfile = null;
 let currentCtx = 'youth';
@@ -832,7 +832,21 @@ async function openStudentPanel(student) {
   panel.hidden = false;
 
   // Fill Header Data
-  $('pf-student-name').textContent = student.name || 'Unnamed';
+  const pfNameEl = $('pf-student-name');
+  if (pfNameEl) {
+    pfNameEl.textContent = '';
+    const profileKey = student.studentId || student.id;
+    if (profileKey) {
+      const link = document.createElement('a');
+      link.className = 'fr-student-link';
+      link.href = '#/students/' + encodeURIComponent(profileKey);
+      link.textContent = student.name || 'Unnamed';
+      link.title = 'Open student profile';
+      pfNameEl.appendChild(link);
+    } else {
+      pfNameEl.textContent = student.name || 'Unnamed';
+    }
+  }
   $('pf-student-id').textContent = student.studentId || '—';
   $('pf-course-name').textContent = formatCourseOption({ courseCode: student.courseCode, courseName: student.courseName }, '—');
   $('pf-batch-name').textContent = student.batchName || '—';

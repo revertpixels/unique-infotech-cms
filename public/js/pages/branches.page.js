@@ -4,10 +4,10 @@ import { createSelect } from '../components/ui-select.js';
 import { openMenu } from '../components/ui-menu.js';
 import { confirmDialog } from '../components/ui-confirm.js';
 import { showToast } from '../components/toast.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.217';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.217';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.217';
-import { getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.217';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.218';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.218';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.218';
+import { getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.218';
 
 let unbindBranchesBranding = null;
 
@@ -301,7 +301,7 @@ export async function mount({ profile }) {
     list.forEach((r) => {
       const tr = mk('tr');
       tr.appendChild(mk('td', 'br-name', r.name || ' - '));
-      const tdCode = mk('td');
+      const tdCode = mk('td', 'col-center');
       tdCode.appendChild(mk('span', 'br-code', r.code || ' - '));
       tr.appendChild(tdCode);
       tr.appendChild(headCell(r));
@@ -319,7 +319,7 @@ export async function mount({ profile }) {
         tdA.appendChild(a);
       }
       tr.appendChild(tdA);
-      const tdSt = mk('td');
+      const tdSt = mk('td', 'col-center');
       const active = (r.status || 'active') === 'active';
       tdSt.appendChild(mk('span', 'br-pill ' + (active ? 'on' : 'off'), active ? 'Active' : 'Inactive'));
       tr.appendChild(tdSt);

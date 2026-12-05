@@ -9,15 +9,15 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, deleteField, writeBatch, deleteDoc, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.217';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.217';
-import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.217';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.217';
-import { createSelect } from '../components/ui-select.js?v=1.8.217';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.217';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.217';
-import { openMenu } from '../components/ui-menu.js?v=1.8.217';
-import { openPopup } from '../components/modal.js?v=1.8.217';
+import { showToast } from '../components/toast.js?v=1.8.218';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.218';
+import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.218';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.218';
+import { createSelect } from '../components/ui-select.js?v=1.8.218';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.218';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.218';
+import { openMenu } from '../components/ui-menu.js?v=1.8.218';
+import { openPopup } from '../components/modal.js?v=1.8.218';
 import {
   openStudentActionModal,
   smAlert,
@@ -31,38 +31,38 @@ import {
   smNote,
   smCheck,
   smButtons
-} from '../components/student-action-modal.js?v=1.8.217';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.217';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.217';
+} from '../components/student-action-modal.js?v=1.8.218';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.218';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.218';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.217';
-import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.217';
-import { formatCourseOption, formatCourseCell, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.217';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.217';
-import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.217';
-import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.217';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.217';
-import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.217';
+} from '../utils/dom-scroll.js?v=1.8.218';
+import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.218';
+import { formatCourseOption, formatCourseCell, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.218';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.218';
+import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.218';
+import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.218';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.218';
+import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.218';
 import {
   formatBreakStatusText,
   isBreakOverdueReturn,
   computeKidsStudentDues,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.217';
-import { formatKidsPaymentWindow } from '../utils/kids-billing-rules.js?v=1.8.217';
+} from '../utils/school-billing.js?v=1.8.218';
+import { formatKidsPaymentWindow } from '../utils/kids-billing-rules.js?v=1.8.218';
 import {
   createBillingStartSelector,
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.217';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.217';
-import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.217';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.217';
+} from '../utils/school-break-modals.js?v=1.8.218';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.218';
+import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.218';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.218';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -73,9 +73,20 @@ import {
   isCacheStale,
   scheduleDelayedSkeleton,
   loadStudentPhotos,
-  getCachedStudentPhoto
-} from '../services/report.service.js?v=1.8.217';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.217';
+  getCachedStudentPhoto,
+  loadKidsPaymentHistory,
+  getCachedKidsHistory
+} from '../services/report.service.js?v=1.8.218';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.218';
+import {
+  ACTIVITY_FILTER_OPTIONS,
+  computeStudentLastActivity,
+  isStudentInactiveForBucket,
+  getStudentDueAmount,
+  exportStudentsSelectionCsv,
+  openBulkDropModal,
+  openDeleteStudentsModal
+} from '../utils/student-cleanup.js?v=1.8.218';
 
 const COL = 'students';
 const GENDERS = [
@@ -147,6 +158,9 @@ export async function mount({ container, profile, ctx }) {
   // ---------- list / filter state (declared first, before any use) ----------
   let students = [], datasetBills = [], datasetBreaks = [], levels = [], batches = [], coursesById = {};
   let page = 1;
+  const selectedIds = new Set();
+  let kidsPayHistory = [];
+  let kidsPayHistoryLoaded = false;
   let admDateFilter = 'all';   // 'all'|'today'|'last7'|'thismonth'|'lastmonth'|'last3months'|'thisyear'|'custom'
   let admDateFrom = '', admDateTo = '';
   let dateCtrl = null;
@@ -229,12 +243,13 @@ export async function mount({ container, profile, ctx }) {
         { value: 'completed', label: 'Completed' }
       ]
     },
-    { id: 'level', label: 'Level', options: [{ value: 'all', label: 'All levels', icon: 'book-open' }] }
+    { id: 'level', label: 'Level', options: [{ value: 'all', label: 'All levels', icon: 'book-open' }] },
+    { id: 'activity', label: 'Activity', options: ACTIVITY_FILTER_OPTIONS }
   ];
   const tb = buildToolbar({
     searchInput: $('adm-search'),
     refreshBtn: $('adm-refresh'),
-    gridCols: 5,
+    gridCols: 6,
     filters: tbFilters,
     onChange: () => { page = 1; render(); },
     onRefresh: () => load({ forceRefresh: true })
@@ -546,6 +561,38 @@ export async function mount({ container, profile, ctx }) {
       loadErrorEl.hidden = true;
 
       const f = tb.state;
+      const activityFilter = f.activity || 'all';
+      if (activityFilter !== 'all' && !kidsPayHistoryLoaded) {
+        const cachedKH = getCachedKidsHistory();
+        if (cachedKH?.entries) {
+          kidsPayHistory = cachedKH.entries;
+          kidsPayHistoryLoaded = true;
+        } else {
+          kidsPayHistoryLoaded = true;
+          loadKidsPaymentHistory({ profile, deltaRefresh: true })
+            .then((res) => {
+              if (res?.entries) { kidsPayHistory = res.entries; render(); }
+            })
+            .catch(() => {});
+        }
+      }
+      const thAct = $('adm-th-activity');
+      if (thAct) thAct.hidden = activityFilter === 'all';
+      const showActivityCol = activityFilter !== 'all';
+      const todayIso = localToday();
+      const activityCache = new Map();
+      const activityOf = (st) => {
+        if (!activityCache.has(st.id)) {
+          activityCache.set(st.id, computeStudentLastActivity(st, {
+            payments: kidsPayHistory,
+            bills: datasetBills,
+            breaks: datasetBreaks,
+            asOfDate: todayIso
+          }));
+        }
+        return activityCache.get(st.id);
+      };
+
       const dr = admDateRange();
       if (dateCtrl) dateCtrl.setError(dr.err || '');
       const bbVal = bbFilter ? bbFilter.getValue() : { branchId: 'HO', batchId: 'all' };
@@ -560,6 +607,7 @@ export async function mount({ container, profile, ctx }) {
           if (String(s.courseId || '') !== String(f.level)) return false;
         }
         if (bbVal.batchId && bbVal.batchId !== 'all' && s.batchId !== bbVal.batchId) return false;
+        if (activityFilter !== 'all' && !isStudentInactiveForBucket(activityOf(s), activityFilter, todayIso)) return false;
         const ad = s.admissionDate || '';
         if (dr.from && ad < dr.from) return false;
         if (dr.to && ad > dr.to) return false;
@@ -573,6 +621,70 @@ export async function mount({ container, profile, ctx }) {
         }
         return true;
       });
+      const visibleSet = new Set(list.map((s) => s.id));
+      Array.from(selectedIds).forEach((sid) => { if (!visibleSet.has(sid)) selectedIds.delete(sid); });
+
+      const refreshBulkBar = (pageListForBar = []) => {
+        const bulkBar = $('adm-bulk-bar');
+        const selAllCb = $('adm-select-all');
+        const pageSelectedCount = pageListForBar.filter((st) => selectedIds.has(st.id)).length;
+        if (selAllCb) {
+          selAllCb.disabled = pageListForBar.length === 0;
+          selAllCb.checked = pageListForBar.length > 0 && pageSelectedCount === pageListForBar.length;
+          selAllCb.indeterminate = pageSelectedCount > 0 && pageSelectedCount < pageListForBar.length;
+          selAllCb.onchange = () => {
+            if (selAllCb.checked) pageListForBar.forEach((st) => selectedIds.add(st.id));
+            else pageListForBar.forEach((st) => selectedIds.delete(st.id));
+            render();
+          };
+        }
+        if (!bulkBar) return;
+        const selStudents = list.filter((st) => selectedIds.has(st.id));
+        if (!selStudents.length) {
+          bulkBar.hidden = true;
+          bulkBar.textContent = '';
+          return;
+        }
+        bulkBar.hidden = false;
+        bulkBar.innerHTML =
+          `<div class="adm-bulk-info">` +
+          `<span>${selStudents.length} selected</span>` +
+          `<button type="button" id="adm-bulk-clear" class="ui-btn ghost sm">Clear</button>` +
+          `</div>` +
+          `<div class="adm-bulk-actions">` +
+          `<button type="button" id="adm-bulk-csv" class="ui-btn ghost sm"><i data-lucide="download"></i><span>Export CSV</span></button>` +
+          (isSuper ? `<button type="button" id="adm-bulk-drop" class="ui-btn ghost sm"><i data-lucide="user-x"></i><span>Drop</span></button>` : '') +
+          (isSuper ? `<button type="button" id="adm-bulk-delete" class="ui-btn danger sm"><i data-lucide="trash-2"></i><span>Delete permanently</span></button>` : '') +
+          `</div>`;
+        $('adm-bulk-clear').onclick = () => { selectedIds.clear(); render(); };
+        $('adm-bulk-csv').onclick = () => exportStudentsSelectionCsv({
+          studentsList: selStudents,
+          ctx: 'school',
+          courseNameOf: (st) => kidsCourseNameOf(st),
+          batchNameOf: (st) => kidsBatchNameOf(st),
+          branchOrSessionOf: () => 'Head Office (HO)',
+          activityOf,
+          dueOf: (st) => getStudentDueAmount(st, { bills: datasetBills, breaks: datasetBreaks, asOfDate: todayIso })
+        });
+        if (isSuper) {
+          $('adm-bulk-drop').onclick = () => openBulkDropModal({
+            students: selStudents,
+            ctx: 'school',
+            db,
+            actorEmail: who(),
+            onDone: async () => { selectedIds.clear(); await load({ forceRefresh: true }); }
+          });
+          $('adm-bulk-delete').onclick = () => openDeleteStudentsModal({
+            students: selStudents,
+            ctx: 'school',
+            db,
+            bills: datasetBills,
+            breaks: datasetBreaks,
+            actorEmail: who(),
+            onDone: async () => { selectedIds.clear(); await load({ forceRefresh: true }); }
+          });
+        }
+      };
 
       const countEl = $('adm-count');
       if (countEl) {
@@ -580,6 +692,7 @@ export async function mount({ container, profile, ctx }) {
       }
 
       if (students.length === 0) {
+        refreshBulkBar([]);
         emptyEl.hidden = false;
         renderPagination(footEl, { page: 1, pageSize: PAGINATION_PAGE_SIZE, totalItems: 0 });
         stats.update(0, 0, 'All records');
@@ -591,6 +704,7 @@ export async function mount({ container, profile, ctx }) {
       }
 
       if (!list.length) {
+        refreshBulkBar([]);
         noMatchEl.hidden = false;
         renderPagination(footEl, { page: 1, pageSize: PAGINATION_PAGE_SIZE, totalItems: 0 });
         stats.update(0, students.length, 'All records');
@@ -601,7 +715,7 @@ export async function mount({ container, profile, ctx }) {
         if (typeof lucide !== 'undefined') lucide.createIcons();
         const clearBtn = $('adm-no-match-clear');
         if (clearBtn) {
-          clearBtn.onclick = (ev) => { ev.preventDefault(); tb.clearSearch(); tb.setFilterValue('status', 'all'); tb.setFilterValue('level', 'all'); if (bbFilter) bbFilter.reset(); admDateFilter = 'all'; admDateFrom = ''; admDateTo = ''; if (dateCtrl) dateCtrl.setValue('all', '', ''); page = 1; render(); };
+          clearBtn.onclick = (ev) => { ev.preventDefault(); tb.clearSearch(); tb.setFilterValue('status', 'all'); tb.setFilterValue('level', 'all'); tb.setFilterValue('activity', 'all'); if (bbFilter) bbFilter.reset(); admDateFilter = 'all'; admDateFrom = ''; admDateTo = ''; if (dateCtrl) dateCtrl.setValue('all', '', ''); page = 1; render(); };
         }
         return;
       }
@@ -612,6 +726,7 @@ export async function mount({ container, profile, ctx }) {
       if (page < 1) page = 1;
       const start = (page - 1) * pageSize;
       const pageList = list.slice(start, start + pageSize);
+      refreshBulkBar(pageList);
 
       const todayStr = localToday();
       pageList.forEach((s) => {
@@ -632,18 +747,26 @@ export async function mount({ container, profile, ctx }) {
         const escHtml = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         const stNameDisp = formatPersonName(s.name || '') || '-';
         const guardDisp = formatPersonName(s.guardianName || '') || '-';
+        const actInfo = activityOf(s);
+        const actCellHtml = showActivityCol
+          ? ('<td class="col-center adm-col-activity" title="' + escHtml(actInfo.date ? `${actInfo.source}: ${formatDateIN(actInfo.date)}` : 'No activity recorded') + '">' +
+            '<span class="adm-act-date">' + escHtml(actInfo.date ? formatDateIN(actInfo.date) : '—') + '</span>' +
+            '<span class="adm-act-rel">' + escHtml(actInfo.relLabel || '') + '</span>' +
+            '</td>')
+          : '';
         const cachedPh = getCachedStudentPhoto(s.id) || getStudentPhotoSrc(s, null);
         const avatarHtml = cachedPh
           ? `<img class="fr-avatar" src="${escHtml(cachedPh)}" alt="${escHtml(stNameDisp)}">`
           : `<span class="fr-avatar-fallback fr-avatar-slot" data-sid="${escHtml(s.id || '')}">${escHtml(initials(stNameDisp || 'ST'))}</span>`;
         const tr = document.createElement('tr');
         tr.innerHTML =
+          '<td class="adm-col-check"><input type="checkbox" class="adm-row-check" data-sid="' + escHtml(s.id || '') + '" ' + (selectedIds.has(s.id) ? 'checked' : '') + ' aria-label="Select ' + escHtml(stNameDisp) + '"></td>' +
           '<td class="col-left">' + escHtml(s.studentId || '-') + '</td>' +
           '<td class="col-left">' +
           '<div class="fr-student-cell">' +
           avatarHtml +
           '<div class="fr-student-meta">' +
-          '<b>' + escHtml(stNameDisp) + '</b>' +
+          '<a href="#/students/' + encodeURIComponent(s.id) + '" class="fr-student-link" title="' + escHtml(stNameDisp) + '">' + escHtml(stNameDisp) + '</a>' +
           '<span class="adm-sub">' + escHtml(guardDisp) + '</span>' +
           '</div>' +
           '</div>' +
@@ -656,7 +779,17 @@ export async function mount({ container, profile, ctx }) {
           '<span class="adm-sub" title="' + batchTip + '">' + (bCell.name || '-') + '</span>' +
           '</td>' +
           '<td class="hide-sm col-center">' + formatDateIN(s.admissionDate) + '</td>' +
-          '<td class="hide-md col-center">' + statusPill(s.status || 'active', s) + feeSubHtml + '</td>';
+          '<td class="hide-md col-center"><span title="' + escHtml(actInfo.date ? `Last activity: ${formatDateIN(actInfo.date)} (${actInfo.source})` : '') + '">' + statusPill(s.status || 'active', s) + feeSubHtml + '</span></td>' +
+          actCellHtml;
+        const rowCb = tr.querySelector('.adm-row-check');
+        if (rowCb) {
+          rowCb.addEventListener('change', () => {
+            if (rowCb.checked) selectedIds.add(s.id);
+            else selectedIds.delete(s.id);
+            refreshBulkBar(pageList);
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+          });
+        }
         const tdAct = mk('td', 'adm-actions col-right');
         const kebab = mk('button', 'ui-kebab');
         kebab.type = 'button';
@@ -726,7 +859,7 @@ export async function mount({ container, profile, ctx }) {
               attachAvatarFallback(avImg, pageStudentsMap[sid]);
             }
           });
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       const activeN = students.filter((s) => (s.status || 'active') === 'active').length;
@@ -1324,7 +1457,22 @@ export async function mount({ container, profile, ctx }) {
 
   // ---------- popup: drop / delete ----------
   async function removeStudentPopup(s, mode) {
-    const isDrop = mode === 'drop';
+    if (mode !== 'drop') {
+      await openDeleteStudentsModal({
+        students: [s],
+        ctx: 'school',
+        db,
+        bills: datasetBills,
+        breaks: datasetBreaks,
+        actorEmail: who(),
+        onDone: async () => {
+          selectedIds.delete(s.id);
+          await load({ forceRefresh: true });
+        }
+      });
+      return;
+    }
+    const isDrop = true;
     let saving = false;
     const popup = openStudentActionModal({
       title: isDrop ? 'Drop Student' : 'Delete Permanently',

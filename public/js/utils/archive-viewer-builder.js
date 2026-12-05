@@ -1,5 +1,5 @@
-import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.217';
-import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.217';
+import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.218';
+import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.218';
 
 /**
  * Builds the static viewer files packed into each archive ZIP:
@@ -1846,7 +1846,7 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
       '<div class="fr-wrap">' +
         '<div class="lp-head-row">' +
           '<section class="pg-head"><div class="pg-crumbs">Fees / Youth Centre / <span>Payment History</span></div><h2>Payment History</h2><p>Collected admissions, installments, and exam fees for ' + esc(DATA.session && DATA.session.name || '') + '.</p></section>' +
-          '<div class="lp-head-actions"><button type="button" class="ui-btn ghost" id="av-pay-csv">' + CSV_ICON_SVG + '<span>Export CSV</span></button></div>' +
+          '<div class="lp-head-actions"><button type="button" class="ui-btn ghost rc-icon-btn" id="av-pay-csv" aria-label="Export CSV" title="Export CSV">' + CSV_ICON_SVG + '</button></div>' +
         '</div>' +
         '<div class="rc-scope fr-kpi-strip-host"><div class="rc-stat-strip fr-stat-strip cols-5">' +
           '<div class="rc-stat-cell kpi-green"><span class="rc-stat-ic"><i data-lucide="indian-rupee"></i></span><span class="rc-stat-label">Total Collected</span><div class="rc-stat-val">' + fmtINR(totalColl) + '</div><div class="rc-stat-meta"><span class="rc-chip">' + (cashCnt + upiCnt) + ' receipts</span></div></div>' +
@@ -1957,7 +1957,7 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
       '<div class="fr-wrap">' +
         '<div class="lp-head-row">' +
           '<section class="pg-head"><div class="pg-crumbs">Fees / Youth Centre / <span>Overdue (Session End)</span></div><h2>Overdue as of ' + esc(fmtDateIN(DATA.meta && DATA.meta.asOfDate)) + '</h2><p>Overdue installments calculated as of session end date.</p></section>' +
-          '<div class="lp-head-actions"><button type="button" class="ui-btn ghost" id="av-ov-csv">' + CSV_ICON_SVG + '<span>Export CSV</span></button></div>' +
+          '<div class="lp-head-actions"><button type="button" class="ui-btn ghost rc-icon-btn" id="av-ov-csv" aria-label="Export CSV" title="Export CSV">' + CSV_ICON_SVG + '</button></div>' +
         '</div>' +
         '<div class="rc-scope fr-kpi-strip-host"><div class="rc-stat-strip fr-stat-strip cols-5">' +
           '<div class="rc-stat-cell kpi-indigo"><span class="rc-stat-ic"><i data-lucide="users"></i></span><span class="rc-stat-label">Overdue Students</span><div class="rc-stat-val">' + Object.keys(uniqSt).length + '</div><div class="rc-stat-meta"><span class="rc-chip">' + filtered.length + ' overdue items</span></div></div>' +

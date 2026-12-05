@@ -490,6 +490,19 @@
             </div>
           </div>
 
+          <!-- Previous Courses / Upgrade History (v1.8.218) -->
+          <div class="lp-card" id="sp-prev-courses-card" hidden>
+            <div class="lp-card-head">
+              <div class="lp-card-title">
+                <i data-lucide="history"></i><span>Previous courses (<span id="sp-prev-courses-count">0</span>)</span>
+              </div>
+              <span class="sp-muted-hint">Read-only history from before course upgrades or earlier sessions · click any row for bills &amp; payments</span>
+            </div>
+            <div class="sp-card-body">
+              <div id="sp-prev-courses-list" class="sp-prev-courses-list"></div>
+            </div>
+          </div>
+
           <!-- Kids Break History (ctx: 'school') -->
           <div class="lp-card" id="sp-kids-breaks-card" hidden>
             <div class="lp-card-head">
@@ -585,9 +598,15 @@
               <div class="lp-card-title">
                 <i data-lucide="calendar"></i><span>Monthly Bills & Ledger</span>
               </div>
-              <button type="button" class="ui-btn primary sm" id="sp-kids-btn-record-payment" hidden>
-                <i data-lucide="plus-circle"></i><span>Record Payment</span>
-              </button>
+              <div class="sp-pay-head-tools">
+                <div id="sp-kids-course-filter-wrap" class="sp-course-filter-wrap" hidden>
+                  <label for="sp-kids-course-filter" class="sp-course-filter-lbl">Course:</label>
+                  <select id="sp-kids-course-filter" class="ui-input sm sp-course-filter-sel" aria-label="Filter payment history by course"></select>
+                </div>
+                <button type="button" class="ui-btn primary sm" id="sp-kids-btn-record-payment" hidden>
+                  <i data-lucide="plus-circle"></i><span>Record Payment</span>
+                </button>
+              </div>
             </div>
             <div class="lp-scroll">
               <table class="lp-table">

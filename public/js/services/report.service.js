@@ -27,26 +27,29 @@ import {
   fetchStudentPayments,
   calculateStudentFinancials,
   isStudentEligibleForDues
-} from './payment.service.js?v=1.8.217';
+} from './payment.service.js?v=1.8.218';
 import {
   evaluateKidsPendingBills,
   buildKidsPaymentLedger,
   syncOpenKidsBills,
   isKidsStudentEligible,
-  buildApprovedBreakMonthsMap
-} from '../utils/school-billing.js?v=1.8.217';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.217';
+  buildApprovedBreakMonthsMap,
+  formatExtraItemTypeLabel,
+  normalizeExtraItems,
+  sumExtraItemsTotal
+} from '../utils/school-billing.js?v=1.8.218';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.218';
 import {
   todayISO,
   fmtDate,
   getOrgTimezone
-} from '../utils/session-rules.js?v=1.8.217';
-import { formatINR } from '../utils/formatter.js?v=1.8.217';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.217';
-import { formatNameWithCode } from '../utils/entity-labels.js?v=1.8.217';
-import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.217';
-import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.217';
-import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.217';
+} from '../utils/session-rules.js?v=1.8.218';
+import { formatINR } from '../utils/formatter.js?v=1.8.218';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.218';
+import { formatNameWithCode } from '../utils/entity-labels.js?v=1.8.218';
+import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.218';
+import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.218';
+import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.218';
 
 const CACHE_KEY = 'financialReports';
 export const CACHE_STALE_MS = 30000;
@@ -2119,8 +2122,8 @@ function enrichKidsPendingItem(it, meta, studentsById = {}) {
   const branchCode = String(br.code || br.branchCode || it.branchCode || st.branchCode || 'HO').trim();
   const branchName = st.branchName || br.name || 'Head Office';
   const courseCode = String(cr.courseCode || cr.code || it.courseCode || st.courseCode || '').trim();
-  const courseName = st.courseName || cr.name || it.courseName || it.level || '';
-  const batchName = st.batchName || bt.name || '';
+  const courseName = it.courseName || cr.name || it.level || st.courseName || '';
+  const batchName = it.batchName || bt.name || st.batchName || '';
   const mParts = /^(\d{4})-(\d{2})$/.exec(String(it.month || ''));
   const monthLabel = mParts
     ? new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric' }).format(
@@ -3106,13 +3109,25 @@ export function buildPaymentDetailsModel(entry = {}, { sessionsById = {}, bill =
 
   const basePaymentFor = entry.typeLabel || entry.type || '-';
   const hasMultiBreakdown = Array.isArray(entry.breakdown) && entry.breakdown.length > 1;
-  const breakdownItems = hasMultiBreakdown
+  const cleanExtra = normalizeExtraItems(entry.extraItems);
+  const extraTotalVal = Number(entry.extraItemsTotal ?? sumExtraItemsTotal(cleanExtra));
+  const combinedBreakdown = hasMultiBreakdown
     ? entry.breakdown.map((b) => ({
       label: b.label || b.type || 'Item',
       value: formatINR(b.amount || 0),
       plainValue: fmtPlainRs(b.amount || 0)
     }))
-    : [];
+    : (cleanExtra.length > 0
+      ? [
+        { label: 'Monthly fee', value: formatINR(feeAmt), plainValue: fmtPlainRs(feeAmt) },
+        ...cleanExtra.map((it) => ({
+          label: `${formatExtraItemTypeLabel(it.type)} — ${it.name}`,
+          value: formatINR(it.amount),
+          plainValue: fmtPlainRs(it.amount)
+        }))
+      ]
+      : []);
+  const breakdownItems = combinedBreakdown;
 
   const dueDateDisplay = entry.dueDate ? fmtDate(entry.dueDate) : '';
   const billPeriodDisplay = String(entry.billPeriod || entry.month || '').trim();
@@ -3136,7 +3151,7 @@ export function buildPaymentDetailsModel(entry = {}, { sessionsById = {}, bill =
     { label: 'Payment for', value: basePaymentFor },
     breakdownItems.length
       ? {
-        label: 'Breakdown',
+        label: cleanExtra.length ? 'Items breakdown' : 'Breakdown',
         value: breakdownItems.map((b) => `${b.label}: ${b.value}`).join(' + '),
         items: breakdownItems
       }
@@ -3144,6 +3159,7 @@ export function buildPaymentDetailsModel(entry = {}, { sessionsById = {}, bill =
     { label: 'Bill period', value: entry.ctx === 'school' ? billPeriodDisplay : '' },
     { label: 'Installment due date', value: dueDateDisplay },
     { label: 'Fee amount', value: (!entry.isPureWaiver || feeAmt > 0) ? formatINR(feeAmt) : '' },
+    extraTotalVal > 0 ? { label: 'Extra items', value: formatINR(extraTotalVal) } : null,
     { label: 'Late fee', value: latePaid > 0 ? formatINR(latePaid) : '' },
     { label: 'Waived amount', value: waivedDisplay },
     { label: 'Amount received', value: formatINR(totalRecv), highlight: true }
@@ -3473,6 +3489,7 @@ export function summarizePaymentLedger(entries = []) {
   let bankCount = 0;
   let lateFeesCollected = 0;
   let lateFeesWaived = 0;
+  let extraItemsTotal = 0;
   let moneyReceipts = 0;
   let waiverCount = 0;
 
@@ -3493,8 +3510,10 @@ export function summarizePaymentLedger(entries = []) {
     }
     const amt = Number(e.totalReceived || 0);
     const lfPaid = Number(e.lateFeePaid || 0);
+    const extPaid = Number(e.extraItemsTotal || 0);
     totalCollected += amt;
     lateFeesCollected += lfPaid;
+    extraItemsTotal += extPaid;
     moneyReceipts += 1;
 
     const mode = String(e.mode || '').toLowerCase();
@@ -3546,6 +3565,7 @@ export function summarizePaymentLedger(entries = []) {
     bankCount,
     lateFeesCollected,
     lateFeesWaived,
+    extraItemsTotal,
     moneyReceipts,
     waiverCount,
     byType

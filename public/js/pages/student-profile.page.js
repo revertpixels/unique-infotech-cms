@@ -11,21 +11,21 @@ import {
   serverTimestamp,
   runTransaction
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.217';
-import { openPopup } from '../components/modal.js?v=1.8.217';
-import { createSelect } from '../components/ui-select.js?v=1.8.217';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.217';
-import { openMenu } from '../components/ui-menu.js?v=1.8.217';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.217';
-import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.217';
-import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.217';
-import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.217';
-import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.217';
-import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.217';
-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.217';
-import { todayISO } from '../utils/session-rules.js?v=1.8.217';
-import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.217';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.217';
+import { showToast } from '../components/toast.js?v=1.8.218';
+import { openPopup } from '../components/modal.js?v=1.8.218';
+import { createSelect } from '../components/ui-select.js?v=1.8.218';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.218';
+import { openMenu } from '../components/ui-menu.js?v=1.8.218';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.218';
+import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.218';
+import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.218';
+import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.218';
+import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.218';
+import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.218';
+import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.218';
+import { todayISO } from '../utils/session-rules.js?v=1.8.218';
+import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.218';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.218';
 import {
   fetchStudentPayments,
   recordPaymentTx,
@@ -39,8 +39,8 @@ import {
   getExamFeeEligibility,
   hasExamPaymentRecord,
   isExamFeePaid
-} from '../services/payment.service.js?v=1.8.217';
-import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.217';
+} from '../services/payment.service.js?v=1.8.218';
+import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.218';
 import {
   isBreakOverdueReturn,
   formatBreakStatusText,
@@ -51,15 +51,19 @@ import {
   dueDateForMonth,
   syncOpenKidsBills,
   formatKidsPaymentForLabel,
-  kidsPaymentPillClass
-} from '../utils/school-billing.js?v=1.8.217';
-import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.217';
+  kidsPaymentPillClass,
+  normalizeExtraItems,
+  sumExtraItemsTotal,
+  formatExtraItemsSummary,
+  buildKidsCourseHistory
+} from '../utils/school-billing.js?v=1.8.218';
+import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.218';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.217';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.217';
+} from '../utils/school-break-modals.js?v=1.8.218';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.218';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -70,7 +74,7 @@ import {
   patchYouthStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.217';
+} from '../services/report.service.js?v=1.8.218';
 
 const COL = 'students';
 const QUALIFICATIONS = ['VIII Pass', 'Secondary (X) Pass', 'Higher Secondary (XII) Pass', 'ITI', 'Diploma', 'Undergraduate (Graduate)', 'Postgraduate', 'Other'];
@@ -91,6 +95,8 @@ let paymentsCache = [];
 let kidsBillsCache = [];
 let kidsBreaksCache = [];
 let kidsWaiversCache = [];
+let kidsEnrolmentsCache = [];
+let selectedCourseHistoryFilter = 'all';
 let branchesCache = null;
 let usersCache = null;
 let coursesCache = null;
@@ -159,10 +165,14 @@ function hydrateKidsCachesFromMemory(student) {
         type: e.type || 'KIDS_MONTHLY',
         studentDocId: e.studentDocId,
         studentId: e.studentId,
+        courseId: e.courseId || '',
         billId: e.billId || '',
+        ...(Array.isArray(e.billIds) ? { billIds: e.billIds.slice() } : {}),
         month: e.month || '',
         ...(Array.isArray(e.months) ? { months: e.months.slice() } : {}),
         ...(Array.isArray(e.allocations) ? { allocations: e.allocations.slice() } : {}),
+        ...(Array.isArray(e.extraItems) && e.extraItems.length ? { extraItems: e.extraItems.slice() } : {}),
+        ...(Number(e.extraItemsTotal || 0) > 0 ? { extraItemsTotal: Number(e.extraItemsTotal) } : {}),
         receiptNo: e.receiptNo || '',
         date: e.date || '',
         receivedDate: e.date || '',
@@ -383,14 +393,15 @@ function getActiveKidsBreak(breaks) {
 }
 
 async function reloadKidsStudentProfile() {
+  const mySeq = spMountSeq;
   const sid = currentStudent?.id;
   if (!sid) return;
   try {
     await patchKidsStudentInWarmCaches(sid, { profile: currentUserProfile });
   } catch (_) { }
-  if (!currentStudent || currentStudent.id !== sid) return;
+  if (mySeq !== spMountSeq || !currentStudent || currentStudent.id !== sid) return;
   const freshSnap = await getDoc(doc(db, COL, sid));
-  if (!currentStudent || currentStudent.id !== sid) return;
+  if (mySeq !== spMountSeq || !currentStudent || currentStudent.id !== sid) return;
   if (freshSnap.exists()) {
     currentStudent = Object.assign({ id: freshSnap.id }, freshSnap.data());
   }
@@ -579,6 +590,8 @@ export async function mount({ container, profile, ctx }) {
     }
 
     currentStudent = student;
+    selectedCourseHistoryFilter = 'all';
+    kidsEnrolmentsCache = [];
     await renderProfile(initialTab);
   } catch (err) {
     console.error('[student-profile] mount failed', err);
@@ -601,6 +614,8 @@ export function unmount() {
   kidsBillsCache = [];
   kidsBreaksCache = [];
   kidsWaiversCache = [];
+  kidsEnrolmentsCache = [];
+  selectedCourseHistoryFilter = 'all';
 }
 
 function showLoading(show) {
@@ -724,12 +739,14 @@ async function loadSessionDocs(studentId, studentCtx) {
  * Main Profile Render
  */
 async function renderProfile(tabName, { forceFreshPayments = false, onBeforeShow = null } = {}) {
+  const mySeq = spMountSeq;
   const content = $('sp-content');
 
   await Promise.all([
     loadDocs(),
     loadPayments({ forceFresh: forceFreshPayments })
   ]);
+  if (mySeq !== spMountSeq || !currentStudent) return;
 
   if (typeof onBeforeShow === 'function') onBeforeShow();
   renderHeader();
@@ -1051,7 +1068,15 @@ function renderMetrics() {
   if (s.ctx === 'school') {
     const admPaid = Number(s.actualAmountReceived ?? s.admissionFee ?? 0);
     const billsPaid = kidsBillsCache.reduce((sum, b) => sum + Number(b.paidAmount || 0), 0);
-    const totalPaid = admPaid + billsPaid;
+    const seenPayKeys = new Set();
+    const extraPaid = (paymentsCache || []).reduce((sum, p) => {
+      if (!p) return sum;
+      const pk = p.receiptNo || p.id || '';
+      if (pk && seenPayKeys.has(pk)) return sum;
+      if (pk) seenPayKeys.add(pk);
+      return sum + Number(p.extraItemsTotal ?? sumExtraItemsTotal(p.extraItems) ?? 0);
+    }, 0);
+    const totalPaid = admPaid + billsPaid + extraPaid;
     const dues = computeKidsStudentDues(s, kidsBillsCache, kidsBreaksCache);
     const paidBillsCount = kidsBillsCache.filter((b) => String(b.status || '').toLowerCase() === 'paid').length;
     const payableBillsCount = kidsBillsCache.filter((b) => !['break-waived', 'stopped', 'cancelled'].includes(String(b.status || '').toLowerCase())).length;
@@ -2394,6 +2419,7 @@ async function renderKidsCourseTab(s, course, batch) {
   const breaksCard = $('sp-kids-breaks-card');
   if (breaksCard) breaksCard.hidden = false;
   renderKidsBreakHistoryTable(s);
+  renderCourseHistoryCard(s);
 
   const recBtn = $('sp-view-receipt-btn');
   if (recBtn) {
@@ -2724,12 +2750,227 @@ async function renderCourseTab() {
   $('sp-view-receipt-btn').onclick = () => {
     location.hash = '#/admissions/' + currentStudent.id + '/receipt';
   };
+  renderCourseHistoryCard(s);
+}
+
+function getCourseHistoryModel() {
+  const s = currentStudent;
+  if (!s) return { current: null, previous: [], all: [] };
+  if (s.ctx === 'school') {
+    return buildKidsCourseHistory({
+      student: s,
+      enrolments: kidsEnrolmentsCache,
+      bills: kidsBillsCache,
+      payments: paymentsCache,
+      coursesById: coursesCache?.byId || {},
+      batchesById: batchesCache?.byId || {}
+    });
+  }
+  const priorDocs = (sessionDocsList || []).filter((d) => d && d.id !== s.id);
+  const previous = priorDocs.map((docItem, idx) => {
+    const fin = calculateStudentFinancials(docItem, []);
+    const stLow = String(docItem.status || 'active').toLowerCase();
+    return {
+      key: `youth-${docItem.id || idx}`,
+      courseId: docItem.courseId || '',
+      courseName: docItem.courseName || docItem.courseCode || 'Prior Session Course',
+      batchId: docItem.batchId || '',
+      batchName: docItem.batchName || '-',
+      sessionName: docItem.sessionName || '',
+      startDate: docItem.admissionDate || '',
+      endDate: docItem.dropLastDay || docItem.completionDate || '',
+      monthlyFee: 0,
+      paidTotal: fin.paid || 0,
+      dueTotal: fin.outstanding || 0,
+      statusLabel: stLow.charAt(0).toUpperCase() + stLow.slice(1),
+      isYouthDoc: true,
+      doc: docItem,
+      bills: Array.isArray(docItem.feeSchedule) ? docItem.feeSchedule : [],
+      payments: []
+    };
+  });
+  return { current: { key: 'current', courseName: s.courseName || '-', bills: [], payments: [] }, previous, all: previous };
+}
+
+async function openPreviousCourseModal(entry) {
+  const s = currentStudent;
+  if (!entry || !s) return;
+  const popup = openPopup({
+    title: entry.courseName || 'Previous Course',
+    subtitle: `${formatPersonName(s.name || '')} • ${s.studentId || s.id || ''} (Read-only history)`,
+    icon: 'history',
+    wide: true
+  });
+  const wrap = mk('div', 'sp-stack');
+
+  const formatPeriodVal = (d) => {
+    const str = String(d || '').trim();
+    if (/^\d{4}-\d{2}$/.test(str)) return formatShortMonthYear(str);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return formatDateIN(str);
+    return str || '—';
+  };
+
+  const infoCard = mk('div', 'adm-view-card');
+  infoCard.innerHTML =
+    `<div class="adm-view-card-head"><i data-lucide="book-open"></i><span class="adm-view-card-title">COURSE DETAILS (${entry.statusLabel || 'History'})</span></div>` +
+    `<div class="adm-view-card-body"><div class="sp-kv-grid sp-kv-grid-4">` +
+    `<div class="sp-kv-item"><span class="sp-kv-label">Course / Level</span><span class="sp-kv-val font-semibold">${entry.courseName || '-'}</span></div>` +
+    `<div class="sp-kv-item"><span class="sp-kv-label">Batch</span><span class="sp-kv-val">${entry.batchName || '-'}</span></div>` +
+    `<div class="sp-kv-item"><span class="sp-kv-label">Period</span><span class="sp-kv-val">${formatPeriodVal(entry.startDate)} – ${formatPeriodVal(entry.endDate)}</span></div>` +
+    `<div class="sp-kv-item"><span class="sp-kv-label">${entry.isYouthDoc ? 'Session' : 'Monthly Fee'}</span><span class="sp-kv-val">${entry.isYouthDoc ? (entry.sessionName || '-') : (formatINR(entry.monthlyFee || 0) + '/mo')}</span></div>` +
+    `<div class="sp-kv-item"><span class="sp-kv-label">Total Paid</span><span class="sp-kv-val text-success font-bold">${formatINR(entry.paidTotal || 0)}</span></div>` +
+    `<div class="sp-kv-item"><span class="sp-kv-label">Remaining Due</span><span class="sp-kv-val ${(entry.dueTotal || 0) > 0 ? 'text-danger font-bold' : ''}">${formatINR(entry.dueTotal || 0)}</span></div>` +
+    `<div class="sp-kv-item"><span class="sp-kv-label">Status</span><span class="sp-kv-val">${entry.statusLabel || 'Upgraded'}</span></div>` +
+    `<div class="sp-kv-item"><span class="sp-kv-label">Documents</span><span class="sp-kv-val">Shared across profile</span></div>` +
+    `</div></div>`;
+  wrap.appendChild(infoCard);
+
+  if (!entry.isYouthDoc) {
+    const billsCard = mk('div', 'adm-view-card');
+    billsCard.innerHTML = `<div class="adm-view-card-head"><i data-lucide="calendar"></i><span class="adm-view-card-title">BILLS FOR THIS COURSE (${entry.bills?.length || 0})</span></div>`;
+    const billsBody = mk('div', 'lp-scroll');
+    const bTbl = mk('table', 'lp-table');
+    bTbl.innerHTML = '<thead><tr><th>Month</th><th>Due Date</th><th class="num">Fee</th><th class="num">Paid</th><th>Status</th></tr></thead>';
+    const bTbody = mk('tbody');
+    if (entry.bills && entry.bills.length) {
+      entry.bills.forEach((b) => {
+        const stLow = String(b.status || 'unpaid').toLowerCase();
+        const r = mk('tr');
+        r.append(
+          mk('td', 'font-semibold', b.month ? formatShortMonthYear(b.month) : '-'),
+          mk('td', '', formatDateIN(b.dueDate || dueDateForMonth(b.month))),
+          mk('td', 'num', stLow === 'break-waived' ? '₹0' : formatINR(b.monthlyFee || 0)),
+          mk('td', 'num text-success font-semibold', formatINR(b.paidAmount || 0)),
+          mk('td', '', stLow.charAt(0).toUpperCase() + stLow.slice(1))
+        );
+        bTbody.appendChild(r);
+      });
+    } else {
+      const r = mk('tr');
+      const td = mk('td', 'text-mute text-center', 'No monthly bills were generated for this course.');
+      td.colSpan = 5;
+      r.appendChild(td);
+      bTbody.appendChild(r);
+    }
+    bTbl.appendChild(bTbody);
+    billsBody.appendChild(bTbl);
+    billsCard.appendChild(billsBody);
+    wrap.appendChild(billsCard);
+
+    const payCard = mk('div', 'adm-view-card');
+    payCard.innerHTML = `<div class="adm-view-card-head"><i data-lucide="receipt"></i><span class="adm-view-card-title">PAYMENTS FOR THIS COURSE (${entry.payments?.length || 0})</span></div>`;
+    const payBody = mk('div', 'lp-scroll');
+    const pTbl = mk('table', 'lp-table');
+    pTbl.innerHTML = '<thead><tr><th>Date</th><th>Receipt No</th><th>For</th><th class="num">Amount</th><th>Mode</th></tr></thead>';
+    const pTbody = mk('tbody');
+    if (entry.payments && entry.payments.length) {
+      entry.payments.forEach((p) => {
+        const pMeta = formatKidsPaymentForLabel({
+          type: p.type || (p.id === 'payment' ? 'AD' : 'KIDS_MONTHLY'),
+          month: p.month,
+          months: p.months,
+          allocations: p.allocations,
+          extraItems: p.extraItems
+        });
+        const amt = Number(p.totalAmount ?? p.actualAmountReceived ?? p.amount ?? p.admissionFee ?? 0);
+        const r = mk('tr');
+        r.append(
+          mk('td', '', formatDateIN(p.receivedDate || p.date || p.admissionDate || '')),
+          mk('td', 'font-mono font-semibold', p.receiptNo || '—'),
+          mk('td', '', pMeta.label),
+          mk('td', 'num font-semibold text-success', formatINR(amt)),
+          mk('td', '', String(p.mode || p.paymentMode || 'cash').toUpperCase())
+        );
+        pTbody.appendChild(r);
+      });
+    } else {
+      const r = mk('tr');
+      const td = mk('td', 'text-mute text-center', 'No payments recorded against this course.');
+      td.colSpan = 5;
+      r.appendChild(td);
+      pTbody.appendChild(r);
+    }
+    pTbl.appendChild(pTbody);
+    payBody.appendChild(pTbl);
+    payCard.appendChild(payBody);
+    wrap.appendChild(payCard);
+  } else if (entry.doc) {
+    const viewSessBtn = mk('button', 'ui-btn primary');
+    viewSessBtn.type = 'button';
+    viewSessBtn.innerHTML = '<i data-lucide="external-link"></i><span>Open Full Session Record</span>';
+    viewSessBtn.onclick = () => {
+      popup.close();
+      location.hash = `#/students/${encodeURIComponent(entry.doc.id)}`;
+    };
+    wrap.appendChild(viewSessBtn);
+  }
+
+  popup.container.appendChild(wrap);
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function renderCourseHistoryCard(s) {
+  const card = $('sp-prev-courses-card');
+  const listHost = $('sp-prev-courses-list');
+  const countEl = $('sp-prev-courses-count');
+  if (!card || !listHost || !countEl) return;
+
+  const model = getCourseHistoryModel();
+  const prevList = model.previous || [];
+  listHost.textContent = '';
+  if (!prevList.length) {
+    card.hidden = true;
+    countEl.textContent = '0';
+    return;
+  }
+
+  card.hidden = false;
+  countEl.textContent = String(prevList.length);
+  const fmtPeriod = (v) => {
+    const str = String(v || '').trim();
+    if (/^\d{4}-\d{2}$/.test(str)) return formatShortMonthYear(str);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return formatDateIN(str);
+    return str || '—';
+  };
+
+  prevList.forEach((entry) => {
+    const row = mk('button', 'sp-prev-course-row');
+    row.type = 'button';
+
+    const main = mk('div', 'sp-prev-course-main');
+    const title = mk('div', 'sp-prev-course-title');
+    title.appendChild(mk('span', '', entry.courseName || 'Previous Course'));
+    title.appendChild(mk('span', 'pill neutral', entry.statusLabel || 'Upgraded'));
+    if (entry.dueTotal > 0) {
+      title.appendChild(mk('span', 'pill due', `Due ${formatINR(entry.dueTotal)}`));
+    }
+    const meta = mk('div', 'sp-prev-course-meta');
+    const parts = [
+      entry.batchName && entry.batchName !== '-' ? entry.batchName : null,
+      entry.sessionName || null,
+      (entry.startDate || entry.endDate) ? `${fmtPeriod(entry.startDate)} – ${fmtPeriod(entry.endDate)}` : null,
+      !entry.isYouthDoc && entry.monthlyFee > 0 ? `${formatINR(entry.monthlyFee)}/mo` : null
+    ].filter(Boolean);
+    meta.textContent = parts.join(' · ') || 'Historical course enrolment';
+    main.append(title, meta);
+
+    const right = mk('div', 'sp-prev-course-right');
+    const money = mk('div', 'sp-prev-course-money');
+    money.innerHTML = `<strong>Paid ${formatINR(entry.paidTotal || 0)}</strong><span class="${entry.dueTotal > 0 ? 'text-danger' : 'text-mute'}">${entry.dueTotal > 0 ? `Due ${formatINR(entry.dueTotal)}` : 'No pending dues'}</span>`;
+    const viewChip = mk('span', 'ui-btn ghost sm', 'View');
+    right.append(money, viewChip);
+
+    row.append(main, right);
+    row.addEventListener('click', () => openPreviousCourseModal(entry));
+    listHost.appendChild(row);
+  });
 }
 
 /**
  * TAB 4: Payment History
  */
 async function loadPayments({ forceFresh = false } = {}) {
+  const mySeq = spMountSeq;
   if (!currentStudent) return;
   if (currentStudent.ctx === 'school') {
     const keys = [...new Set([currentStudent.id, currentStudent.studentId].filter(Boolean))];
@@ -2739,14 +2980,17 @@ async function loadPayments({ forceFresh = false } = {}) {
       const breaks = (cachedDs.breaks || []).filter((b) => keys.includes(b.studentId) || (b.studentCode && keys.includes(b.studentCode))).map((b) => ({ ...b }));
       const payments = [];
       const waivers = [];
+      const enrolments = [];
       const fetchPaymentsAndWaiversOnly = async () => {
         for (const k of keys) {
-          const [pSnap, wSnap] = await Promise.all([
+          const [pSnap, wSnap, eSnap] = await Promise.all([
             getDocs(query(collection(db, 'payments'), where('studentId', '==', k))).catch(() => null),
-            getDocs(query(collection(db, 'waivers'), where('studentId', '==', k))).catch(() => null)
+            getDocs(query(collection(db, 'waivers'), where('studentId', '==', k))).catch(() => null),
+            getDocs(query(collection(db, 'enrolments'), where('studentId', '==', k))).catch(() => null)
           ]);
           if (pSnap) pSnap.docs.forEach((d) => { if (!payments.some((x) => x.id === d.id)) payments.push({ id: d.id, ...d.data() }); });
           if (wSnap) wSnap.docs.forEach((d) => { if (!waivers.some((x) => x.id === d.id)) waivers.push({ id: d.id, ...d.data() }); });
+          if (eSnap) eSnap.docs.forEach((d) => { if (!enrolments.some((x) => x.id === d.id)) enrolments.push({ id: d.id, ...d.data() }); });
         }
       };
       const hasInlineAdm = currentStudent.actualAmountReceived != null || currentStudent.admissionFee != null;
@@ -2781,6 +3025,7 @@ async function loadPayments({ forceFresh = false } = {}) {
           : fetchStudentPayments(currentStudent.id).then((res) => { paymentsCache = res || []; }).catch(() => { paymentsCache = []; }),
         ensureMetadataCache()
       ]);
+      if (mySeq !== spMountSeq || !currentStudent) return;
       payments.forEach((p) => { if (!paymentsCache.some((x) => x.id === p.id)) paymentsCache.push(p); });
 
       if (currentUserProfile?.role === 'superadmin' && String(currentStudent.status || 'active').toLowerCase() === 'active' && cachedDs.billsSyncedAsOf !== todayISO()) {
@@ -2790,12 +3035,14 @@ async function loadPayments({ forceFresh = false } = {}) {
             bills,
             breaks
           });
+          if (mySeq !== spMountSeq || !currentStudent) return;
           if (created && created.length) bills.push(...created);
         } catch (err) {
           console.warn('[student-profile] syncOpenKidsBills skipped:', err);
         }
       }
 
+      if (mySeq !== spMountSeq || !currentStudent) return;
       const activeBr = getActiveKidsBreak(breaks);
       if (activeBr) {
         currentStudent.breakFrom = currentStudent.breakFrom || activeBr.startMonth;
@@ -2806,6 +3053,7 @@ async function loadPayments({ forceFresh = false } = {}) {
       kidsBillsCache = bills;
       kidsBreaksCache = breaks;
       kidsWaiversCache = waivers;
+      kidsEnrolmentsCache = enrolments;
       return;
     }
 
@@ -2813,18 +3061,21 @@ async function loadPayments({ forceFresh = false } = {}) {
     const breaks = [];
     const payments = [];
     const waivers = [];
+    const enrolments = [];
     const fetchKeys = async () => {
       for (const k of keys) {
-        const [bSnap, brSnap, pSnap, wSnap] = await Promise.all([
+        const [bSnap, brSnap, pSnap, wSnap, eSnap] = await Promise.all([
           getDocs(query(collection(db, 'bills'), where('studentId', '==', k))).catch(() => null),
           getDocs(query(collection(db, 'breaks'), where('studentId', '==', k))).catch(() => null),
           getDocs(query(collection(db, 'payments'), where('studentId', '==', k))).catch(() => null),
-          getDocs(query(collection(db, 'waivers'), where('studentId', '==', k))).catch(() => null)
+          getDocs(query(collection(db, 'waivers'), where('studentId', '==', k))).catch(() => null),
+          getDocs(query(collection(db, 'enrolments'), where('studentId', '==', k))).catch(() => null)
         ]);
         if (bSnap) bSnap.docs.forEach((d) => { if (!bills.some((x) => x.id === d.id)) bills.push({ id: d.id, ...d.data() }); });
         if (brSnap) brSnap.docs.forEach((d) => { if (!breaks.some((x) => x.id === d.id)) breaks.push({ id: d.id, ...d.data() }); });
         if (pSnap) pSnap.docs.forEach((d) => { if (!payments.some((x) => x.id === d.id)) payments.push({ id: d.id, ...d.data() }); });
         if (wSnap) wSnap.docs.forEach((d) => { if (!waivers.some((x) => x.id === d.id)) waivers.push({ id: d.id, ...d.data() }); });
+        if (eSnap) eSnap.docs.forEach((d) => { if (!enrolments.some((x) => x.id === d.id)) enrolments.push({ id: d.id, ...d.data() }); });
       }
     };
     await Promise.all([
@@ -2832,6 +3083,7 @@ async function loadPayments({ forceFresh = false } = {}) {
       fetchStudentPayments(currentStudent.id).then((res) => { paymentsCache = res || []; }).catch(() => { paymentsCache = []; }),
       ensureMetadataCache()
     ]);
+    if (mySeq !== spMountSeq || !currentStudent) return;
     payments.forEach((p) => { if (!paymentsCache.some((x) => x.id === p.id)) paymentsCache.push(p); });
 
     if (currentUserProfile?.role === 'superadmin' && String(currentStudent.status || 'active').toLowerCase() === 'active') {
@@ -2841,12 +3093,14 @@ async function loadPayments({ forceFresh = false } = {}) {
           bills,
           breaks
         });
+        if (mySeq !== spMountSeq || !currentStudent) return;
         if (created && created.length) bills.push(...created);
       } catch (err) {
         console.warn('[student-profile] syncOpenKidsBills skipped:', err);
       }
     }
 
+    if (mySeq !== spMountSeq || !currentStudent) return;
     const activeBr = getActiveKidsBreak(breaks);
     if (activeBr) {
       currentStudent.breakFrom = currentStudent.breakFrom || activeBr.startMonth;
@@ -2857,6 +3111,7 @@ async function loadPayments({ forceFresh = false } = {}) {
     kidsBillsCache = bills;
     kidsBreaksCache = breaks;
     kidsWaiversCache = waivers;
+    kidsEnrolmentsCache = enrolments;
     return;
   }
 
@@ -2864,6 +3119,7 @@ async function loadPayments({ forceFresh = false } = {}) {
     fetchStudentPayments(currentStudent.id).then(res => { paymentsCache = res; }),
     ensureMetadataCache()
   ]);
+  if (mySeq !== spMountSeq || !currentStudent) return;
   if (paymentsCache && currentStudent.ctx !== 'school') {
     await repairStudentAdmissionPayment(currentStudent, paymentsCache).catch(err => {
       console.warn('Admission payment repair check skipped:', err);
@@ -3506,9 +3762,47 @@ async function renderKidsPaymentsTab() {
       };
     }
 
-    if (!bills.length) {
+    const histModel = getCourseHistoryModel();
+    const filterWrap = $('sp-kids-course-filter-wrap');
+    const filterSel = $('sp-kids-course-filter');
+    if (filterWrap && filterSel) {
+      if ((histModel.previous || []).length > 0) {
+        filterWrap.hidden = false;
+        const opts = [
+          { value: 'all', label: `All courses (${bills.length})` },
+          { value: 'current', label: `Current: ${histModel.current?.courseName || 'Active'} (${histModel.current?.bills?.length || 0})` },
+          ...(histModel.previous || []).map((p) => ({
+            value: p.key,
+            label: `Previous: ${p.courseName || 'Prior'} (${p.bills?.length || 0})`
+          }))
+        ];
+        if (!opts.some((o) => o.value === selectedCourseHistoryFilter)) selectedCourseHistoryFilter = 'all';
+        filterSel.innerHTML = opts.map((o) => `<option value="${o.value.replace(/"/g, '&quot;')}">${o.label.replace(/</g, '&lt;')}</option>`).join('');
+        filterSel.value = selectedCourseHistoryFilter;
+        filterSel.onchange = () => {
+          selectedCourseHistoryFilter = filterSel.value || 'all';
+          renderKidsPaymentsTab();
+        };
+      } else {
+        filterWrap.hidden = true;
+        selectedCourseHistoryFilter = 'all';
+      }
+    }
+
+    let visibleBills = bills;
+    if (selectedCourseHistoryFilter !== 'all') {
+      const targetBucket = selectedCourseHistoryFilter === 'current'
+        ? histModel.current
+        : (histModel.previous || []).find((p) => p.key === selectedCourseHistoryFilter);
+      if (targetBucket) {
+        const allowIds = new Set((targetBucket.bills || []).map((b) => b.id).filter(Boolean));
+        visibleBills = bills.filter((b) => allowIds.has(b.id));
+      }
+    }
+
+    if (!visibleBills.length) {
       const tr = mk('tr');
-      const td = mk('td', 'text-mute text-center', 'No monthly bills generated for this student yet.');
+      const td = mk('td', 'text-mute text-center', bills.length ? 'No bills under the selected course filter.' : 'No monthly bills generated for this student yet.');
       td.colSpan = 7;
       tr.appendChild(td);
       tbody.appendChild(tr);
@@ -3517,9 +3811,9 @@ async function renderKidsPaymentsTab() {
       return;
     }
 
-    bills.sort((a, b) => (b.month || '').localeCompare(a.month || ''));
+    visibleBills.sort((a, b) => (b.month || '').localeCompare(a.month || ''));
 
-    bills.forEach((b) => {
+    visibleBills.forEach((b) => {
       const tr = mk('tr');
       const st = String(b.status || 'unpaid').toLowerCase();
       const isPaid = st === 'paid';
@@ -3628,6 +3922,9 @@ function renderKidsTransactionsLedger() {
     const adMeta = formatKidsPaymentForLabel({ type: 'AD' });
     txns.push({
       id: admDoc?.id || 'payment',
+      billId: '',
+      month: '',
+      courseId: '',
       date: (admDoc && (admDoc.date || admDoc.paymentDate || admDoc.admissionDate)) || s.paymentDate || s.admissionDate || '',
       receiptNo: (admDoc && admDoc.receiptNo) || s.receiptNo || '—',
       type: 'AD',
@@ -3659,18 +3956,25 @@ function renderKidsTransactionsLedger() {
   const allocKeys = new Set(allocs.map((a) => `${a.studentId || ''}|${a.receivedDate || a.date || ''}`));
 
   allocs.forEach((a) => {
+    const extraItems = normalizeExtraItems(a.extraItems);
+    const extraItemsTotal = Number(a.extraItemsTotal ?? sumExtraItemsTotal(extraItems));
     const lf = Number(a.lateFeeCovered || 0);
     const totalAmt = Number(a.amount ?? a.actualAmountReceived ?? a.receivedTotal ?? 0);
-    const feePart = a.feeCovered != null ? Number(a.feeCovered) : Math.max(0, totalAmt - lf);
-    const mMeta = formatKidsPaymentForLabel({ type: 'KIDS_MONTHLY', month: a.month || '', months: a.months, allocations: a.allocations });
+    const feePart = a.feeCovered != null ? Number(a.feeCovered) : Math.max(0, totalAmt - lf - extraItemsTotal);
+    const mMeta = formatKidsPaymentForLabel({ type: 'KIDS_MONTHLY', month: a.month || '', months: a.months, allocations: a.allocations, extraItems });
     txns.push({
       id: a.id,
+      courseId: a.courseId || s.courseId || '',
+      billId: a.billId || '',
+      month: a.month || '',
       date: a.receivedDate || a.date || '',
       receiptNo: a.receiptNo || '—',
       type: 'KIDS_MONTHLY',
       typeLabel: mMeta.label,
       typeTooltip: mMeta.tooltip,
       amount: feePart,
+      extraItems,
+      extraItemsTotal,
       lateFeeAmount: lf,
       mode: String(a.mode || a.paymentMode || 'cash').toLowerCase(),
       txnId: String(a.txnId || '').trim(),
@@ -3685,19 +3989,26 @@ function renderKidsTransactionsLedger() {
   summaries.forEach((p) => {
     const pType = String(p.type || '').toUpperCase();
     if (pType !== 'UPGRADE' && allocKeys.has(`${p.studentId || ''}|${p.receivedDate || p.date || ''}`)) return;
+    const extraItems = normalizeExtraItems(p.extraItems);
+    const extraItemsTotal = Number(p.extraItemsTotal ?? sumExtraItemsTotal(extraItems));
     const amt = Number(p.totalAmount ?? p.amount ?? 0);
     if (amt <= 0) return;
+    const lf = Number(p.lateFeeCovered || 0);
+    const feePart = p.feeCovered != null ? Number(p.feeCovered) : Math.max(0, amt - lf - extraItemsTotal);
     const sType = pType === 'UPGRADE' ? 'UPGRADE' : 'KIDS_MONTHLY';
-    const sMeta = formatKidsPaymentForLabel({ type: sType, month: p.month, months: p.months, allocations: p.allocations });
+    const sMeta = formatKidsPaymentForLabel({ type: sType, month: p.month, months: p.months, allocations: p.allocations, extraItems });
     txns.push({
       id: p.id,
+      courseId: p.courseId || s.courseId || '',
       date: p.receivedDate || p.date || '',
       receiptNo: p.receiptNo || '—',
       type: sType,
       typeLabel: sMeta.label,
       typeTooltip: sMeta.tooltip,
-      amount: amt,
-      lateFeeAmount: 0,
+      amount: sType === 'UPGRADE' ? amt : feePart,
+      extraItems,
+      extraItemsTotal,
+      lateFeeAmount: lf,
       mode: String(p.mode || p.paymentMode || 'cash').toLowerCase(),
       txnId: String(p.txnId || '').trim(),
       recordedBy: p.receivedBy || p.recordedBy || '-',
@@ -3712,6 +4023,9 @@ function renderKidsTransactionsLedger() {
     const wMeta = formatKidsPaymentForLabel({ type: 'WA', month: w.month || '' });
     txns.push({
       id: w.id,
+      billId: w.billId || '',
+      month: w.month || '',
+      courseId: w.courseId || '',
       date: w.waivedAt || '',
       receiptNo: w.receiptNo || 'WAIVER',
       type: 'WA',
@@ -3731,16 +4045,35 @@ function renderKidsTransactionsLedger() {
 
   txns.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
-  if (!txns.length) {
+  let visibleTxns = txns;
+  if (selectedCourseHistoryFilter !== 'all') {
+    const histModel = getCourseHistoryModel();
+    const targetBucket = selectedCourseHistoryFilter === 'current'
+      ? histModel.current
+      : (histModel.previous || []).find((p) => p.key === selectedCourseHistoryFilter);
+    if (targetBucket) {
+      const allowPayIds = new Set((targetBucket.payments || []).map((p) => p.id).filter(Boolean));
+      const allowBillIds = new Set((targetBucket.bills || []).map((b) => b.id).filter(Boolean));
+      const allowMonths = new Set((targetBucket.bills || []).map((b) => b.month).filter(Boolean));
+      visibleTxns = txns.filter((t) =>
+        allowPayIds.has(t.id)
+        || (t.billId && allowBillIds.has(t.billId))
+        || (t.month && allowMonths.has(t.month))
+        || (targetBucket.courseId && t.courseId === targetBucket.courseId)
+      );
+    }
+  }
+
+  if (!visibleTxns.length) {
     const tr = mk('tr');
-    const td = mk('td', 'text-mute text-center', 'No payment transactions recorded yet.');
+    const td = mk('td', 'text-mute text-center', txns.length ? 'No payment transactions under the selected course filter.' : 'No payment transactions recorded yet.');
     td.colSpan = 9;
     tr.appendChild(td);
     tbody.appendChild(tr);
     return;
   }
 
-  txns.forEach((t) => {
+  visibleTxns.forEach((t) => {
     const tr = mk('tr');
     const dateTd = mk('td', '', formatDateIN(t.date));
     const rcptTd = mk('td', 'font-semibold font-mono', t.receiptNo || '—');
@@ -3751,10 +4084,14 @@ function renderKidsTransactionsLedger() {
     if (t.typeTooltip) tPill.title = t.typeTooltip;
     typeTd.appendChild(tPill);
 
+    const extrasParts = [];
+    if (Number(t.extraItemsTotal || 0) > 0) extrasParts.push(`+ ₹${t.extraItemsTotal} items`);
+    if (t.lateFeeAmount > 0) extrasParts.push(`+ ₹${t.lateFeeAmount} fine`);
     const amountText = t.waived
       ? `${formatINR(t.amount || 0)} [Waived]`
-      : `${formatINR(t.amount || 0)}${t.lateFeeAmount > 0 ? ` (+ ₹${t.lateFeeAmount} fine)` : ''}`;
+      : `${formatINR(t.amount || 0)}${extrasParts.length ? ` (${extrasParts.join(', ')})` : ''}`;
     const amtTd = mk('td', t.waived ? 'num text-mute' : 'num font-semibold text-success', amountText);
+    if (t.extraItems?.length) amtTd.title = formatExtraItemsSummary(t.extraItems);
 
     const modeTd = mk('td');
     const modeCode = String(t.mode || 'cash').toLowerCase();

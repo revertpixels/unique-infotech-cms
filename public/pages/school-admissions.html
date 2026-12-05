@@ -23,6 +23,7 @@
 <div class="lp-card-title"><i data-lucide="users"></i><span>All students</span></div>
 <span class="lp-count" id="adm-count">0 students</span>
 </div>
+<div class="adm-bulk-bar" hidden="" id="adm-bulk-bar"></div>
 <div class="adm-scroll">
 <div class="adm-empty" hidden="" id="adm-loading">
 <i data-lucide="loader-2"></i>
@@ -32,12 +33,14 @@
 <table class="adm-table adm-students-table" id="sk-students-table">
 <thead>
         <tr>
+        <th class="adm-col-check"><input aria-label="Select all visible students" id="adm-select-all" type="checkbox"/></th>
         <th class="col-left">Student ID</th>
         <th class="col-left">Student</th>
         <th class="hide-sm col-center">Phone</th>
         <th class="col-left">Level &amp; Batch</th>
         <th class="hide-sm col-center">Admission Date</th>
         <th class="hide-md col-center">Status</th>
+        <th class="col-center adm-col-activity" hidden="" id="adm-th-activity">Last activity</th>
         <th class="adm-actions col-right">Actions</th>
         </tr>
 </thead>

@@ -1,0 +1,74 @@
+v1.8.218 - UI Alignment/Consistency Fixes + Kids Extra Items + Course History + Inactive Students Clean-Up
+
+NEW FILES:
+- public/js/utils/student-cleanup.js
+    Shared inactive student activity computation (YYYY-MM-DD + relative age), inactivity bucket
+    filtering (3+/6+/12+ mo), CSV selection export, bulk Drop modal, unpaid-dues warning,
+    mandatory JSON + CSV local auto-backup, typed DELETE <N> confirm, recursive safe purge,
+    and deletionLog writer for Youth (#/students) and Kids (#/school-students).
+- docs/reports/v1.8.218-plan.md
+- docs/reports/v1.8.218-report.md
+- docs/reports/v1.8.218-changes.txt
+- docs/reports/v1.8.218-screens/*.png (BEFORE & AFTER comparison captures)
+
+MODIFIED CODE / MARKUP / CSS (30 functional files):
+- public/css/components/tables.css
+    Added shared a/button.fr-student-link hover/underline styles, .col-left/.col-center/.col-right
+    header+cell+badge alignment rules, and .ui-btn.rc-icon-btn sizing.
+- public/css/pages/admissions.css
+    Added .adm-col-check checkboxes, #adm-bulk-bar sticky strip, .adm-col-activity styling,
+    and bulk drop/delete preview list rules.
+- public/css/pages/school-break.css
+    Widened Reason column (210-290px) with single-line ellipsis truncation for 7-col table fit.
+- public/css/pages/student-profile.css
+    Set .sp-hero-actions to 268px desktop / 100% <=900px; side-by-side equal-flex .sp-kids-actions;
+    styles for Kids Payment popup optional extra-items rows, Previous Courses card & detail tables,
+    and Payment History course filter.
+- public/pages/admissions.html & public/pages/school-admissions.html
+    Added #adm-bulk-bar, select-all checkbox header, and conditional hidden #adm-th-activity header.
+- public/pages/batches.html, branches.html, sessions.html
+    Added scoped .col-left/.col-center/.col-right header alignment classes.
+- public/pages/school-break.html
+    Removed Action column header, centered Months/Status, converted Export CSV & Print buttons
+    to .ui-btn.ghost.rc-icon-btn icon-only controls with tooltips.
+- public/pages/reports.html
+    Converted #rep-print and #rep-csv-* buttons to icon-only .rc-icon-btn with tooltips.
+- public/pages/student-profile.html
+    Added #sp-prev-courses-card container and #sp-kids-course-filter-wrap course dropdown.
+- public/js/components/payment-popup.js
+    Added optional Kids-only Extra Items builder (Kit / Study material / Other) for monthly bills
+    & BILL_ALL, live 4th Extra Items KPI + validation, and extraItems pass-through to billing/receipt.
+- public/js/pages/admissions.page.js & public/js/pages/school-admissions.page.js
+    Added ACTIVITY toolbar filter, Last activity column + tooltip, row selection checkboxes +
+    #adm-bulk-bar (Export CSV, Drop, Super-Admin-only Delete permanently), single-delete routing
+    through safe pre-delete backup modal, and clickable a.fr-student-link names on Kids Students.
+- public/js/pages/archives.page.js, batches.page.js, branches.page.js, courses.page.js, sessions.page.js
+    Applied matching .col-left/.col-center/.col-right cell/header alignments.
+- public/js/pages/dashboard.page.js, pay-fees.page.js, school-fees.page.js, school-break.page.js
+    Made all student names clickable .fr-student-link links; removed Break Management row Action column,
+    centered Months/Status, and added single-line Reason ellipsis + full title tooltip.
+- public/js/pages/payment-receipt.page.js
+    Rendered itemized .mpr-extra-tbl breakdown on Kids receipts & printbacks.
+- public/js/pages/payments.page.js
+    Added '+ N items' label/tooltip, '+ ₹X items' fee subline, Extra Items columns in Kids CSV export
+    and Daily Cash Print Sheet, and extraItems rendering in Payment Details modal.
+- public/js/services/report.service.js
+    Included extraItems breakdown in buildPaymentDetailsModel & summarizePaymentLedger; fixed
+    enrichKidsPendingItem to prefer bill.courseName / bill.batchName before student.courseName so
+    old unpaid pre-upgrade bills display their original Level & Batch on #/school-pending.
+- public/js/utils/school-billing.js
+    Added extraItems storage on payments (keeping bill.monthlyFee & paidAmount tuition+late only);
+    added additive courseHistory[] in upgradeKidsPackage() and pure buildKidsCourseHistory()
+    reconstruction + deduplication for legacy upgraded records.
+- public/js/pages/student-profile.page.js
+    Added Previous courses (N) section + read-only modal (Kids & Youth returning sessions), Payment
+    History course filter, Paid Amount extraItems inclusion, and spMountSeq unmount race guards.
+- public/js/utils/archive-viewer-builder.js
+    Converted #av-pay-csv and #av-ov-csv buttons to icon-only .rc-icon-btn with tooltips.
+
+VERSION BUMP / FORMATTING ONLY (41 files):
+- Updated ?v=1.8.218 / APP_VERSION / window.__BUILD__ across public/index.html, app.js,
+  batches.html, login.html, school-break-modals.js (formatting), and 36 ES modules via tools/bump-version.js.
+
+UNTOUCHED:
+- firestore.rules, storage.rules, firestore.indexes.json, functions/index.js (0 edits; Super Admin email untouched).

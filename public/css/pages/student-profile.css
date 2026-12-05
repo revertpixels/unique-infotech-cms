@@ -199,9 +199,29 @@
 }
 .sp-kids-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
   justify-content: flex-end;
+  width: 100%;
+}
+.sp-kids-actions > button,
+.sp-kids-actions > a {
+  flex: 1 1 0;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  justify-content: center;
+  white-space: nowrap;
+  border-radius: var(--radius, 6px);
+  box-sizing: border-box;
+}
+.sp-kids-actions > button svg.lucide,
+.sp-kids-actions > a svg.lucide {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 .sp-status-dot {
   width: 6px;
@@ -319,7 +339,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: 210px;
+  width: 268px;
   flex-shrink: 0;
 }
 .sp-notify-btn {
@@ -933,11 +953,66 @@
   border-radius: var(--radius, 6px);
   margin: 0;
 }
-@media (max-width: 480px) {
-  .sp-pay-summary-box {
-    grid-template-columns: 1fr;
+.sp-pay-summary-box.has-extra {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pk-extra-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #F8FAFC;
+  border: 1px solid var(--border, #E2E8F0);
+  border-radius: var(--radius, 6px);
+  padding: 10px 12px;
+}
+.pk-extra-card[hidden],
+.sp-stat-col[hidden] {
+  display: none !important;
+}
+.pk-extra-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pk-extra-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pk-extra-row {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) 105px 36px;
+  gap: 8px;
+  align-items: center;
+}
+.pk-extra-row .ui-input {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.pk-extra-row .pk-extra-del {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  color: var(--danger, #DC2626);
+}
+@media (max-width: 560px) {
+  .sp-pay-summary-box,
+  .sp-pay-summary-box.has-extra {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 10px 12px;
     gap: 8px;
+  }
+  .pk-extra-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pk-extra-row .pk-extra-name {
+    grid-column: 1 / -1;
   }
 }
 .sp-pay-summary-box .sp-stat-col {
@@ -1573,6 +1648,12 @@
     justify-content: flex-start;
     flex-wrap: wrap;
   }
+  .sp-hero-divider {
+    display: none;
+  }
+  .sp-hero-actions {
+    width: 100%;
+  }
   .sp-grid-2 {
     grid-template-columns: 1fr;
   }
@@ -1601,6 +1682,13 @@
   .sp-hero-left {
     flex-direction: column;
     align-items: flex-start;
+  }
+  .sp-kids-actions {
+    flex-wrap: wrap;
+  }
+  .sp-kids-actions > button,
+  .sp-kids-actions > a {
+    min-width: 132px;
   }
   .sp-pay-metrics {
     gap: 18px;
@@ -1758,4 +1846,109 @@
   white-space: nowrap;
   height: 40px;
   font-size: 13.5px;
+}
+
+/* Course history list & profile filter (v1.8.218) */
+.sp-muted-hint {
+  font-size: 12px;
+  color: var(--text-mute, #64748b);
+}
+.sp-prev-courses-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sp-prev-course-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border, #E2E8F0);
+  border-radius: var(--radius, 6px);
+  background: var(--bg, #F8FAFC);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.sp-prev-course-row:hover {
+  border-color: var(--primary, #323A85);
+  background: #FFFFFF;
+}
+.sp-prev-course-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.sp-prev-course-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text, #0F172A);
+}
+.sp-prev-course-meta {
+  font-size: 12.5px;
+  color: var(--text-mute, #64748b);
+}
+.sp-prev-course-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.sp-prev-course-money {
+  text-align: right;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.sp-prev-course-money strong {
+  display: block;
+  color: var(--text, #0F172A);
+}
+.sp-pay-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sp-course-filter-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sp-course-filter-wrap[hidden] {
+  display: none !important;
+}
+.sp-course-filter-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-mute, #64748b);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.sp-course-filter-sel {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 10px !important;
+  font-size: 13px !important;
+  min-width: 190px;
+}
+@media (max-width: 640px) {
+  .sp-prev-course-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .sp-prev-course-right {
+    justify-content: space-between;
+  }
+  .sp-prev-course-money {
+    text-align: left;
+  }
 }

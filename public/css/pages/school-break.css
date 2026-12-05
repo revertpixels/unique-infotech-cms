@@ -11,6 +11,16 @@
 .uk-break-page .sk-table tr:hover td { background: var(--bg); }
 .uk-break-page .sk-id b { font-size: 13px; }
 .uk-break-page .skb-months-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.uk-break-page .sk-table th.skb-reason-th,
+.uk-break-page .sk-table td.skb-reason {
+  min-width: 210px;
+  max-width: 290px;
+}
+.uk-break-page .sk-table td.skb-reason {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .uk-break-page .sk-table th.skb-actions, .uk-break-page .sk-table td.skb-actions { display: table-cell; vertical-align: middle; white-space: nowrap; }
 .uk-break-page .skb-actions .sk-act + .sk-act { margin-inline-start: 6px; }
 .uk-break-page .sk-act { display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); border-radius: var(--r-sm); background: #fff; cursor: pointer; text-decoration: none; }

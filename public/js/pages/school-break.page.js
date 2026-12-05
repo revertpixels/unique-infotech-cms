@@ -2,10 +2,10 @@
 // Whole-month planned breaks, searchable "+ Start break", Extend break (future months only),
 // Resume / Rejoin, tabs, month & status filters, Print/CSV export, and shared dataset caching.
 
-import { showToast } from '../components/toast.js?v=1.8.217';
-import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.217';
-import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.217';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.217';
+import { showToast } from '../components/toast.js?v=1.8.218';
+import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.218';
+import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.218';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.218';
 import {
   ymRange,
   formatBreakPeriod,
@@ -13,13 +13,13 @@ import {
   isBreakOverdueReturn,
   isOngoingBreakRecord,
   summarizeKidsBreaks
-} from '../utils/school-billing.js?v=1.8.217';
+} from '../utils/school-billing.js?v=1.8.218';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsExtendBreakModal
-} from '../utils/school-break-modals.js?v=1.8.217';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.217';
+} from '../utils/school-break-modals.js?v=1.8.218';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.218';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -30,7 +30,7 @@ import {
   scheduleDelayedSkeleton,
   downloadCsv,
   openPrintSheet
-} from '../services/report.service.js?v=1.8.217';
+} from '../services/report.service.js?v=1.8.218';
 
 let cleanupPage = null;
 export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }
@@ -418,24 +418,19 @@ export async function mount({ container, profile, ctx }) {
           : '');
 
       const tr = document.createElement('tr');
-      const canManage = isSuper && isOngoingBreak(b) && s;
+      const reasonTxt = String(b.reason || '-').trim() || '-';
       tr.innerHTML =
-        `<td class="sk-id"><b>${esc(dispId)}</b></td>` +
-        `<td><a class="skb-student-link" href="#/students/${encodeURIComponent(docId)}">${esc(dispName)}</a>` +
+        `<td class="sk-id col-left"><b>${esc(dispId)}</b></td>` +
+        `<td class="col-left"><a class="fr-student-link skb-student-link" href="#/students/${encodeURIComponent(docId)}" title="${esc(dispName)}">${esc(dispName)}</a>` +
         (s?.phone ? `<div class="skb-sub">${esc(s.phone)}</div>` : '') +
         `</td>` +
-        `<td><strong>${esc(period)}</strong>` +
+        `<td class="col-left"><strong>${esc(period)}</strong>` +
         (returnSub ? `<div class="skb-sub">${returnSub}</div>` : '') +
         `</td>` +
-        `<td><span class="skb-months-badge">${monthsCount} mo</span></td>` +
-        `<td>${esc(b.reason || '-')}</td>` +
-        `<td>${statusPill(b, today)}</td>` +
-        `<td class="skb-audit">${formatAuditCell(b)}</td>` +
-        `<td class="skb-actions">` +
-        (canManage ? `<button type="button" class="sk-act approve skb-resume" data-id="${esc(b.id)}" title="Resume / Rejoin"><i data-lucide="play-circle"></i><span>Resume</span></button>` : '') +
-        (canManage ? `<button type="button" class="sk-act extend skb-extend" data-id="${esc(b.id)}" title="Extend break"><i data-lucide="calendar-plus"></i><span>Extend</span></button>` : '') +
-        (docId ? `<a class="sk-act view" href="#/students/${encodeURIComponent(docId)}" title="View profile"><i data-lucide="user"></i><span>Profile</span></a>` : '') +
-        `</td>`;
+        `<td class="col-center"><span class="skb-months-badge">${monthsCount} mo</span></td>` +
+        `<td class="col-left skb-reason" title="${esc(reasonTxt)}">${esc(reasonTxt)}</td>` +
+        `<td class="col-center">${statusPill(b, today)}</td>` +
+        `<td class="skb-audit col-left">${formatAuditCell(b)}</td>`;
       rowsHost.appendChild(tr);
     });
     if (typeof lucide !== 'undefined') lucide.createIcons();

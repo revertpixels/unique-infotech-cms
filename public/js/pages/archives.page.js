@@ -1,5 +1,5 @@
 // archives.page.js — Youth Centre Archives UI (Phase 1: Download, Password Encryption, Verify & History)
-import { getContext } from '../core/app.js?v=1.8.217';
+import { getContext } from '../core/app.js?v=1.8.218';
 import {
   PAGE_SIZE,
   buildStats,
@@ -7,12 +7,12 @@ import {
   buildTableCard,
   renderPager,
   renderEmptyTableState
-} from '../components/list-page.js?v=1.8.217';
-import { openPopup } from '../components/modal.js?v=1.8.217';
-import { openMenu } from '../components/ui-menu.js?v=1.8.217';
-import { showToast } from '../components/toast.js?v=1.8.217';
-import { fmtDate } from '../utils/session-rules.js?v=1.8.217';
-import { formatINR } from '../utils/formatter.js?v=1.8.217';
+} from '../components/list-page.js?v=1.8.218';
+import { openPopup } from '../components/modal.js?v=1.8.218';
+import { openMenu } from '../components/ui-menu.js?v=1.8.218';
+import { showToast } from '../components/toast.js?v=1.8.218';
+import { fmtDate } from '../utils/session-rules.js?v=1.8.218';
+import { formatINR } from '../utils/formatter.js?v=1.8.218';
 import {
   ENABLE_ARCHIVE_SESSION_DELETE,
   computeArchiveSessionStatus,
@@ -21,7 +21,7 @@ import {
   scanSessionForExport,
   buildAndDownloadArchiveZip,
   verifyLocalArchiveZip
-} from '../services/archive.service.js?v=1.8.217';
+} from '../services/archive.service.js?v=1.8.218';
 
 let cleanups = [];
 
@@ -265,8 +265,8 @@ export async function mount({ container, profile, ctx }) {
     tbl.innerHTML =
       '<thead><tr>' +
         '<th>Session</th>' +
-        '<th>Status</th>' +
-        '<th>Students</th>' +
+        '<th class="col-center">Status</th>' +
+        '<th class="col-center">Students</th>' +
         '<th>Last Archive Summary</th>' +
         '<th>Last Download &amp; Fingerprint</th>' +
         '<th class="act">Actions</th>' +
@@ -338,11 +338,11 @@ export async function mount({ container, profile, ctx }) {
       sessCell.appendChild(el('span', 'arx-session-dates', range));
       tdSess.appendChild(sessCell);
 
-      const tdStatus = el('td');
+      const tdStatus = el('td', 'col-center');
       tdStatus.dataset.label = 'Status';
       tdStatus.appendChild(el('span', `pill ${st.tone}`, st.label));
 
-      const tdStudents = el('td');
+      const tdStudents = el('td', 'col-center');
       tdStudents.dataset.label = 'Students';
       tdStudents.textContent = count === null || count === undefined ? '—' : String(count);
 

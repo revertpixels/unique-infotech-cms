@@ -39,6 +39,33 @@
 
 ---
 
+### [2026-12-05 18:55] Version 1.8.218 — UI Alignment Fixes + Kids Extra Items + Course History + Inactive Clean-Up
+
+**What was built / changed:**
+- **Part 1 — Quick UI & Alignment Fixes (`1A–1D`):**
+  - **`1A` Clickable Student Names:** Added shared `a.fr-student-link, button.fr-student-link` styles in `public/css/components/tables.css` and wired `<a class="fr-student-link">` links across Kids Students (`school-admissions.page.js`), Break Management (`school-break.page.js`), Kids Dashboard On Break (`dashboard.page.js`), and Youth/Kids Collect Fees headers (`pay-fees.page.js`, `school-fees.page.js`), matching `#/pending` and `#/payments`.
+  - **`1B` Profile Hero Action Buttons:** Widened `.sp-hero-actions` to `268px` (`student-profile.css`) and arranged `.sp-kids-actions` (`[Start Break]` + `[Upgrade Level]`) cleanly side-by-side (`height: 38px`), verified across `1280`, `1366`, `1920`, and `360px`.
+  - **`1C` Table Alignments (`th` + `td`):** Added shared `.col-left/.col-center/.col-right` rules (`tables.css`) across Sessions (`sessions.{html,page.js}`), Archives Youth Sessions (`archives.page.js`), Youth & Kids Batches (`batches.{html,page.js}`), Youth Courses & Packages (`courses.page.js`, centering Full package & Status), and Branches (`branches.{html,page.js}`).
+  - **`1D` Break Management & Icon-Only Buttons:** Removed `Action` column from Break Management (`school-break.{html,page.js,css}`), centered `Months` & `Status`, added single-line Reason ellipsis + full `title` tooltip (`0` horizontal overflow at `1280–1920px`), and converted Export CSV / Print buttons on Break Management, Reports (`reports.html`), and Archive Viewer (`archive-viewer-builder.js`) to icon-only `.rc-icon-btn` controls with tooltips.
+- **Part 2 — Additive Features & Clean-Up (`2A–2C`):**
+  - **`2A` Kids Extra Items on Monthly Bills:** Added optional Kids-only Extra Items builder (`kit` / `material` / `other`) on monthly bills & `BILL_ALL` in `payment-popup.js`, storing `extraItems[]`, `extraItemsTotal`, `feeCovered`, `lateFeeCovered`, and combined `amount` additively on `payments/{id}` (`school-billing.js`) without mutating `bills/{id}.monthlyFee` or `paidAmount`. Displayed itemized breakdown across Receipts (`payment-receipt.page.js`), Payment History badges/tooltips/Fee sublines/Details modal/CSV/Daily Cash Print Sheet (`payments.page.js`, `report.service.js`), and Student Profile ledger/KPI (`student-profile.page.js`).
+  - **`2B` Course History After Upgrade:** Added additive `courseHistory[]` writes in `upgradeKidsPackage()`, pure read-only fallback reconstruction + deduplication (`buildKidsCourseHistory()`), Youth returning-student multi-session course discovery (`sessionDocsList`), clickable `Previous courses (N)` read-only modal, `Payment History` course filter (`#sp-kids-course-filter`), shared `Documents` tab, and fixed `report.service.js:2125-2126` (`enrichKidsPendingItem`) to preserve the bill's original Course & Batch on `#/school-pending` after upgrade.
+  - **`2C` Inactive Students Filter & Safe Clean-Up:** Created `public/js/utils/student-cleanup.js` and integrated `ACTIVITY` filter (`3+ / 6+ / 12+ months`), `Last activity` column, checkboxes, and `#adm-bulk-bar` (`Export CSV`, `Drop`, Super-Admin-only `Delete permanently`) across `admissions.{html,page.js}` and `school-admissions.{html,page.js}` (with `school_head` restricted to CSV export). Implemented unpaid-dues warning, mandatory JSON+CSV auto-backup before deletion, typed `DELETE <N>` confirmation, recursive safe purge, `deletionLog` audit entry, and `spMountSeq` unmount cancellation guards in `student-profile.page.js`.
+- **Rules / Indexes / Super Admin Check:** Zero edits to `firestore.rules`, `storage.rules`, `firestore.indexes.json`, or `functions/`. Super Admin email untouched.
+
+**Files touched (`72` app files + reports/screens):**
+- CREATED (`1` code + reports): `public/js/utils/student-cleanup.js`, `docs/reports/v1.8.218-{plan,report}.md`, `docs/reports/v1.8.218-changes.txt`, `docs/reports/v1.8.218-screens/*.png`
+- CODE / CSS / MARKUP (`30`): `tables.css`, `admissions.css`, `school-break.css`, `student-profile.css`, `{admissions,batches,branches,reports,school-admissions,school-break,sessions,student-profile}.html`, `payment-popup.js`, `{admissions,archives,batches,branches,courses,dashboard,pay-fees,payment-receipt,payments,school-admissions,school-break,school-fees,sessions,student-profile}.page.js`, `report.service.js`, `{archive-viewer-builder,school-billing}.js`
+- VERSION BUMP / FORMATTING ONLY (`41`): `public/index.html`, `app.js`, `{batches,login}.html`, `school-break-modals.js`, plus `36` ES modules bumped to `?v=1.8.218`
+
+**Tested on:**
+- `tools/check-imports.js` (`124` files, `517` imports, `0` errors), `run-tests.mjs` (`20` suites), `verify-dashboard.mjs`, `verify-v18218.mjs` (full Part 1 & Part 2 E2E + role checks + 15 AFTER PNGs, `0` console errors), and emulator regression suites (`verify-v18211`, `v18208`, `v18205`, `v18204-pagination`, `verify-emulator-runner`): ✅ PASSED. (Legacy assertions in `v18210`, `v18209`, `v18201`, `kids-break-v196`, and `v18217:670` failed solely on intentionally changed/removed v1.8.218 UI elements noted in `v1.8.218-report.md`).
+
+**Next task:**
+- Awaiting owner approval to run `firebase deploy --only hosting`.
+
+---
+
 ### [2026-12-05 14:15] Version 1.8.217 — Uniform Student Action Pop-ups + Drop Student Bug Fix
 
 **What was built / changed:**

@@ -2,10 +2,10 @@
 // Whole-month planned breaks, searchable "+ Start break", Extend break (future months only),
 // Resume / Rejoin, tabs, month & status filters, Print/CSV export, and shared dataset caching.
 
-import { showToast } from '../components/toast.js?v=1.8.213';
-import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.213';
-import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.213';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.213';
+import { showToast } from '../components/toast.js?v=1.8.214';
+import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.214';
+import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.214';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.214';
 import {
   ymRange,
   formatBreakPeriod,
@@ -13,13 +13,13 @@ import {
   isBreakOverdueReturn,
   isOngoingBreakRecord,
   summarizeKidsBreaks
-} from '../utils/school-billing.js?v=1.8.213';
+} from '../utils/school-billing.js?v=1.8.214';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsExtendBreakModal
-} from '../utils/school-break-modals.js?v=1.8.213';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.213';
+} from '../utils/school-break-modals.js?v=1.8.214';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.214';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -30,7 +30,7 @@ import {
   scheduleDelayedSkeleton,
   downloadCsv,
   openPrintSheet
-} from '../services/report.service.js?v=1.8.213';
+} from '../services/report.service.js?v=1.8.214';
 
 let cleanupPage = null;
 export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }
@@ -146,7 +146,7 @@ export async function mount({ container, profile, ctx }) {
     const host = $('skb-stats');
     if (!host) return;
     const cardTabMap = ['active', 'overdue', 'completed', 'all'];
-    host.querySelectorAll('.lp-stat').forEach((card, idx) => {
+    host.querySelectorAll('.rc-stat-cell').forEach((card, idx) => {
       const matches = (cardTabMap[idx] || 'all') === val;
       card.classList.toggle('is-active', matches);
       card.setAttribute('aria-pressed', matches ? 'true' : 'false');
@@ -195,7 +195,7 @@ export async function mount({ container, profile, ctx }) {
   const statsHost = $('skb-stats');
   if (statsHost) {
     statsHost.appendChild(stats.el);
-    const statCards = stats.el.querySelectorAll('.lp-stat');
+    const statCards = stats.el.querySelectorAll('.rc-stat-cell');
     const cardTabMap = ['active', 'overdue', 'completed', 'all'];
     const applyCardFilter = (idx) => {
       const t = cardTabMap[idx] || 'all';

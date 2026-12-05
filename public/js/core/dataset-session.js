@@ -65,7 +65,7 @@ function showSafetyBanner(message, showReload) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = 'Reload page';
-    btn.style.cssText = 'padding:6px 14px;border-radius:8px;border:1px solid #DC2626;background:#DC2626;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;';
+    btn.style.cssText = 'padding:6px 14px;border-radius:var(--radius, 6px);border:1px solid #DC2626;background:#DC2626;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;';
     btn.onclick = () => location.reload();
     el.appendChild(btn);
   }

@@ -1,13 +1,13 @@
 import { db } from '../config/firebase-config.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.213';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.214';
 import { collection, getDocs, query, where, doc, addDoc, updateDoc, deleteDoc, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { createSelect } from '../components/ui-select.js';
 import { openMenu } from '../components/ui-menu.js';
 import { confirmDialog } from '../components/ui-confirm.js';
 import { showToast } from '../components/toast.js';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.213';
-import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.213';
-import { isCourseActive } from '../utils/session-rules.js?v=1.8.213';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.214';
+import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.214';
+import { isCourseActive } from '../utils/session-rules.js?v=1.8.214';
 import {
   parseLevelNumber,
   hasValidLevelNumber,
@@ -16,14 +16,14 @@ import {
   formatMissingLevelNumberBanner,
   saveKidsLevelTx,
   deleteKidsLevelTx
-} from '../utils/course-rank.js?v=1.8.213';
+} from '../utils/course-rank.js?v=1.8.214';
 import {
   ensureReferenceData,
   getCachedReferenceData,
   scopeReferenceDataByCtx,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.213';
+} from '../services/report.service.js?v=1.8.214';
 
 const ENDED = ['ended', 'closed', 'completed', 'archived', 'cancelled'];
 const LOCK_FIELDS = { admission: 'Admission fee', installment: 'Installment amount', material: 'Material fee' };
@@ -351,14 +351,14 @@ export async function mount({ ctx, profile }) {
     // ---------- stats + toolbar + table head ----------
     const stats = buildStats(Y ? [
       { label: 'Total courses', value: 0, sub: 'Youth Centre', icon: 'layers', tone: 'indigo' },
-      { label: 'Base courses', value: 0, sub: 'Semester 1 - 6 months', icon: 'book-open', tone: 'sky' },
+      { label: 'Base courses', value: 0, sub: 'Semester 1 - 6 months', icon: 'book-open', tone: 'blue' },
       { label: 'Combo / Advanced', value: '0 / 0', sub: 'Semester 2 / Semester 3', icon: 'git-merge', tone: 'violet' },
       { label: 'Active', value: 0, sub: 'Open for admission', icon: 'check-circle', tone: 'green' }
     ] : [
       { label: 'Total levels', value: 0, sub: 'Unique Kids', icon: 'layers', tone: 'indigo' },
       { label: 'Active', value: 0, sub: 'Open for admission', icon: 'check-circle', tone: 'green' },
-      { label: 'Avg monthly fee', value: 'Rs 0', sub: 'Across all levels', icon: 'indian-rupee', tone: 'sky' },
-      { label: 'Avg admission', value: 'Rs 0', sub: 'Across all levels', icon: 'receipt', tone: 'amber' }
+      { label: 'Avg monthly fee', value: 'Rs 0', sub: 'Across all levels', icon: 'indian-rupee', tone: 'teal' },
+      { label: 'Avg admission', value: 'Rs 0', sub: 'Across all levels', icon: 'receipt', tone: 'blue' }
     ]);
     $('cs-stats').appendChild(stats.el);
 

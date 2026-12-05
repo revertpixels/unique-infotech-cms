@@ -151,7 +151,7 @@
   margin: 40px auto;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius, 6px);
 }
 .ar-notfound svg {
   width: 48px;

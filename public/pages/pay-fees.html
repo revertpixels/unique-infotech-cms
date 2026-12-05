@@ -115,37 +115,31 @@
         </div>
 
         <!-- Financial Metric Cards -->
-        <div class="pf-metrics-grid">
-          <div class="pf-metric-card">
-            <div class="pf-metric-icon bg-indigo"><i data-lucide="wallet"></i></div>
-            <div class="pf-metric-data">
-              <span class="pf-metric-label">Total Course Fee</span>
-              <strong class="pf-metric-val" id="pf-m-total">Rs 0.00</strong>
-              <span class="pf-metric-sub">Scheduled package</span>
+        <div class="rc-scope pf-stats-scope">
+          <div class="rc-stat-strip is-compact cols-4">
+            <div class="rc-stat-cell kpi-indigo">
+              <span class="rc-stat-ic"><i data-lucide="wallet"></i></span>
+              <span class="rc-stat-label">Total Course Fee</span>
+              <div class="rc-stat-val" id="pf-m-total">Rs 0.00</div>
+              <div class="rc-stat-meta"><span class="rc-chip">Scheduled package</span></div>
             </div>
-          </div>
-          <div class="pf-metric-card">
-            <div class="pf-metric-icon bg-green"><i data-lucide="check-circle-2"></i></div>
-            <div class="pf-metric-data">
-              <span class="pf-metric-label">Paid Amount</span>
-              <strong class="pf-metric-val text-success" id="pf-m-paid">Rs 0.00</strong>
-              <span class="pf-metric-sub" id="pf-m-pct">0% of total fee</span>
+            <div class="rc-stat-cell kpi-green">
+              <span class="rc-stat-ic"><i data-lucide="check-circle-2"></i></span>
+              <span class="rc-stat-label">Paid Amount</span>
+              <div class="rc-stat-val text-success" id="pf-m-paid">Rs 0.00</div>
+              <div class="rc-stat-meta"><span class="rc-chip" id="pf-m-pct">0% of total fee</span></div>
             </div>
-          </div>
-          <div class="pf-metric-card">
-            <div class="pf-metric-icon bg-amber"><i data-lucide="clock"></i></div>
-            <div class="pf-metric-data">
-              <span class="pf-metric-label">Balance Outstanding</span>
-              <strong class="pf-metric-val text-danger" id="pf-m-outstanding">Rs 0.00</strong>
-              <span class="pf-metric-sub">Balance due</span>
+            <div class="rc-stat-cell kpi-red">
+              <span class="rc-stat-ic"><i data-lucide="clock"></i></span>
+              <span class="rc-stat-label">Balance Outstanding</span>
+              <div class="rc-stat-val text-danger" id="pf-m-outstanding">Rs 0.00</div>
+              <div class="rc-stat-meta"><span class="rc-chip">Balance due</span></div>
             </div>
-          </div>
-          <div class="pf-metric-card">
-            <div class="pf-metric-icon bg-rose"><i data-lucide="alert-triangle"></i></div>
-            <div class="pf-metric-data">
-              <span class="pf-metric-label">Late Fee As Of Today</span>
-              <strong class="pf-metric-val text-danger" id="pf-m-latefee">Rs 0.00</strong>
-              <span class="pf-metric-sub">Rs 1 / day after 10th</span>
+            <div class="rc-stat-cell kpi-amber">
+              <span class="rc-stat-ic"><i data-lucide="alert-triangle"></i></span>
+              <span class="rc-stat-label">Late Fee As Of Today</span>
+              <div class="rc-stat-val text-danger" id="pf-m-latefee">Rs 0.00</div>
+              <div class="rc-stat-meta"><span class="rc-chip">Rs 1 / day after 10th</span></div>
             </div>
           </div>
         </div>

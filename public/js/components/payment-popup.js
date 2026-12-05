@@ -1,14 +1,14 @@
 // payment-popup.js — Single Shared Payment Popup for Student Profile and Pay Fees
 import { auth } from '../config/firebase-config.js';
-import { openPopup } from './modal.js?v=1.8.213';
-import { createSelect } from './ui-select.js?v=1.8.213';
-import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.213';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.213';
-import { todayISO } from '../utils/session-rules.js?v=1.8.213';
-import { getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.213';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.213';
-import { showToast } from './toast.js?v=1.8.213';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.213';
+import { openPopup } from './modal.js?v=1.8.214';
+import { createSelect } from './ui-select.js?v=1.8.214';
+import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.214';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.214';
+import { todayISO } from '../utils/session-rules.js?v=1.8.214';
+import { getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.214';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.214';
+import { showToast } from './toast.js?v=1.8.214';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.214';
 import {
   recordPayment,
   recordAdmissionWithPayment,
@@ -18,14 +18,14 @@ import {
   isAdmissionFeePaid,
   isMaterialFeePaid,
   canCollectExamFee
-} from '../services/payment.service.js?v=1.8.213';
+} from '../services/payment.service.js?v=1.8.214';
 import {
   computeLateFee,
   formatShortMonthYear,
   fetchOpenKidsBillsForStudent,
   recordKidsBillPayment,
   recordKidsAllBillsPayment
-} from '../utils/school-billing.js?v=1.8.213';
+} from '../utils/school-billing.js?v=1.8.214';
 
 function formatDateTime(d) {
   const dt = d instanceof Date ? d : new Date(d);
@@ -795,7 +795,7 @@ export async function openPaymentPopup({
     waiveGroup = document.createElement('div');
     waiveGroup.style.background = 'var(--warning-soft, #fffbeb)';
     waiveGroup.style.padding = '10px 14px';
-    waiveGroup.style.borderRadius = 'var(--r, 8px)';
+    waiveGroup.style.borderRadius = 'var(--radius, 6px)';
     waiveGroup.style.border = '1px solid color-mix(in srgb, var(--warning, #f59e0b) 35%, transparent)';
     waiveGroup.style.margin = '0';
     waiveGroup.style.marginTop = '-4px';

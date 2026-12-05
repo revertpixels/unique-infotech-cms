@@ -9,46 +9,46 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, deleteField, writeBatch, deleteDoc, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.213';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.213';
-import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.213';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.213';
-import { createSelect } from '../components/ui-select.js?v=1.8.213';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.213';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.213';
-import { openMenu } from '../components/ui-menu.js?v=1.8.213';
-import { openPopup } from '../components/modal.js?v=1.8.213';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.213';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.213';
+import { showToast } from '../components/toast.js?v=1.8.214';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.214';
+import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.214';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.214';
+import { createSelect } from '../components/ui-select.js?v=1.8.214';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.214';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.214';
+import { openMenu } from '../components/ui-menu.js?v=1.8.214';
+import { openPopup } from '../components/modal.js?v=1.8.214';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.214';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.214';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.213';
-import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.213';
-import { formatCourseOption, formatCourseCell, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.213';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.213';
-import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.213';
-import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.213';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.213';
-import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.213';
+} from '../utils/dom-scroll.js?v=1.8.214';
+import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.214';
+import { formatCourseOption, formatCourseCell, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.214';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.214';
+import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.214';
+import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.214';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.214';
+import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.214';
 import {
   formatBreakStatusText,
   isBreakOverdueReturn,
   computeKidsStudentDues,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.213';
-import { formatKidsPaymentWindow } from '../utils/kids-billing-rules.js?v=1.8.213';
+} from '../utils/school-billing.js?v=1.8.214';
+import { formatKidsPaymentWindow } from '../utils/kids-billing-rules.js?v=1.8.214';
 import {
   createBillingStartSelector,
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.213';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.213';
-import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.213';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.213';
+} from '../utils/school-break-modals.js?v=1.8.214';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.214';
+import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.214';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.214';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -60,8 +60,8 @@ import {
   scheduleDelayedSkeleton,
   loadStudentPhotos,
   getCachedStudentPhoto
-} from '../services/report.service.js?v=1.8.213';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.213';
+} from '../services/report.service.js?v=1.8.214';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.214';
 
 const COL = 'students';
 const GENDERS = [
@@ -281,17 +281,18 @@ export async function mount({ container, profile, ctx }) {
 
   // ---------- stats (no duplicate) ----------
   const stats = buildStats([
-    { label: 'Total students', value: 0, sub: 'All records', icon: 'users', tone: 'indigo' },
+    { label: 'Total students', value: 0, sub: 'All records', icon: 'users', tone: 'blue' },
     { label: 'Active', value: 0, sub: 'Currently enrolled', icon: 'check-circle', tone: 'green' },
     { label: 'On break', value: 0, sub: 'Currently on break', icon: 'pause-circle', tone: 'amber' },
-    { label: 'Admitted this month', value: 0, sub: 'This calendar month', icon: 'calendar', tone: 'blue' }
+    { label: 'Admitted this month', value: 0, sub: 'This calendar month', icon: 'calendar', tone: 'teal' }
   ]);
   const statsHost = $('adm-stats');
   if (statsHost) statsHost.appendChild(stats.el);
   // Clicking "Admitted this month" card (index 3) sets the date filter to This month.
   setTimeout(() => {
-    const cards = statsHost.querySelectorAll('.lp-stat');
+    const cards = statsHost.querySelectorAll('.rc-stat-cell');
     if (cards[3]) {
+      cards[3].classList.add('clickable');
       cards[3].style.cursor = 'pointer';
       cards[3].addEventListener('click', () => {
         admDateFilter = 'thismonth';
@@ -2040,7 +2041,7 @@ export async function mount({ container, profile, ctx }) {
       addConfirmRow('Reason', reasonLabel);
 
       const billingBanner = mk('div');
-      billingBanner.style.cssText = 'background:#EEF2FF;border:1px solid #C7D2FE;color:#312E81;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:500;';
+      billingBanner.style.cssText = 'background:#EEF2FF;border:1px solid #C7D2FE;color:#312E81;border-radius:var(--radius, 6px);padding:10px 12px;font-size:13px;font-weight:500;';
       billingBanner.textContent = `Monthly fee ${formatINR(monthlyFeeNum)} will be billed from ${billingMonthLabel}`;
 
       const footer = mk('div', 'adm-view-foot');

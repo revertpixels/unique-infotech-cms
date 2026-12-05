@@ -1,6 +1,7 @@
-:root { --r-card: 10px; --r-ctrl: 8px; --r-chip: 6px; }
+:root { --r-card: var(--radius, 6px); --r-ctrl: var(--radius, 6px); --r-chip: var(--radius, 6px); }
 
-/* ---------- stat cards ---------- */
+/* ---------- stat cards (classic joined strip wrapper) ---------- */
+.rc-scope.lp-stats-scope { margin-bottom: 16px; --rc-primary: var(--primary); }
 .lp-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
 .lp-stat { --t: #4F46E5; display: flex; align-items: center; gap: 14px; padding: 16px 18px; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--t); border-radius: var(--r-card); box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
 .lp-stat.indigo { --t: #4F46E5; } .lp-stat.green { --t: #16A34A; } .lp-stat.amber { --t: #D97706; }
@@ -274,7 +275,7 @@
 .lp-stat.red { --t: #B91C1C; } .lp-stat.sky { --t: #0369A1; } .lp-stat.violet { --t: #6D28D9; } .lp-stat.pink { --t: #BE185D; }
 .lp-stat { border-top: 1px solid var(--border); padding: 18px; gap: 15px; background: var(--surface); box-shadow: 0 1px 3px rgba(16, 24, 40, .06); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
 .lp-stat:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--t) 30%, var(--border)); box-shadow: 0 10px 22px rgba(16, 24, 40, .08); }
-.lp-stat-ic { width: 48px; height: 48px; border-radius: 12px; color: #fff; background: linear-gradient(140deg, color-mix(in srgb, var(--t) 85%, #fff), var(--t)); box-shadow: 0 6px 14px color-mix(in srgb, var(--t) 30%, transparent); }
+.lp-stat-ic { width: 48px; height: 48px; border-radius: var(--radius, 6px); color: #fff; background: linear-gradient(140deg, color-mix(in srgb, var(--t) 85%, #fff), var(--t)); box-shadow: 0 6px 14px color-mix(in srgb, var(--t) 30%, transparent); }
 .lp-stat-ic svg.lucide { width: 22px; height: 22px; stroke-width: 2.2; }
 .lp-stat-label { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--t); }
 .lp-stat-value { font-size: 26px; font-weight: 800; letter-spacing: -.01em; color: #111827; }
@@ -282,7 +283,7 @@
 
 .lp-card-head { background: var(--surface); }
 .lp-card-title { font-size: 15px; font-weight: 800; }
-.lp-card-title svg.lucide { width: 32px; height: 32px; padding: 7px; border-radius: 9px; color: #fff; background: linear-gradient(140deg, #4F46E5, #3730A3); box-shadow: 0 4px 10px rgba(55, 48, 163, .25); }
+.lp-card-title svg.lucide { width: 32px; height: 32px; padding: 7px; border-radius: var(--radius, 6px); color: #fff; background: linear-gradient(140deg, #4F46E5, #3730A3); box-shadow: 0 4px 10px rgba(55, 48, 163, .25); }
 .lp-count { color: #3730A3; background: #EEF2FF; border: 1px solid #C7D2FE; font-weight: 800; padding: 3px 11px; }
 .lp-table th,
 .lp-card .lp-table th,
@@ -311,10 +312,10 @@
 .lp-card-title svg.lucide { box-shadow: none; background: linear-gradient(150deg, #5048E5, #4338CA); }
 .lp-refresh, .lp-refresh:hover { box-shadow: none; }/* ===== v5 flat SaaS (1.7.0) - no gradients, no shadows ===== */
 .lp-stat, .lp-stat:hover { background: var(--surface); border: 1px solid var(--border); border-top: 1px solid var(--border); box-shadow: none; transform: none; }
-.lp-stat-ic { width: 44px; height: 44px; border-radius: 10px; background: color-mix(in srgb, var(--t) 10%, #fff); color: var(--t); border: 0; box-shadow: none; }
+.lp-stat-ic { width: 44px; height: 44px; border-radius: var(--radius, 6px); background: color-mix(in srgb, var(--t) 10%, #fff); color: var(--t); border: 0; box-shadow: none; }
 .lp-stat-ic svg.lucide { color: var(--t); }
 .lp-card, .lp-toolbar, .lp-refresh, .lp-refresh:hover { box-shadow: none; }
-.lp-card-title svg.lucide { width: 30px; height: 30px; padding: 7px; border-radius: 8px; background: #EEF0FB; color: #4338CA; box-shadow: none; }
+.lp-card-title svg.lucide { width: 30px; height: 30px; padding: 7px; border-radius: var(--radius, 6px); background: #EEF0FB; color: #4338CA; box-shadow: none; }
 .ui-btn.primary { box-shadow: none; }
 
 /* ===== Rule 4 (1.8.5) - filter bar: dropdowns sized first, search fills the rest ===== */
@@ -763,7 +764,7 @@ input.pk-confirm-id.matched {
 .ui-dp-btn.empty .ui-select-label { color: var(--text-mute); }
 
 .ui-datepicker-panel {
-  background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface, #fff); border: 1px solid var(--border); border-radius: var(--radius, 6px);
   box-shadow: 0 12px 32px rgba(16, 24, 40, .18); padding: 12px; z-index: 10005; box-sizing: border-box;
   animation: fadeIn .12s ease; font-family: inherit;
 }
@@ -1014,7 +1015,7 @@ input.pk-confirm-id.matched {
   padding: 12px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius, 6px);
   box-shadow: 0 12px 28px rgba(15, 23, 42, .14);
   display: flex;
   flex-direction: column;

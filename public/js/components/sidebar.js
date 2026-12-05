@@ -1,8 +1,8 @@
-import { ROUTES } from '../core/router.js?v=1.8.213';
-import { APP_VERSION } from '../core/app.js?v=1.8.213';
-import { getRunningPeriod, getNextDueDate, formatDayMonth } from '../utils/date.utils.js?v=1.8.213';
-import { getRunningSession, toPeriod, daysLeft, expectedStatus } from '../core/sessions.js?v=1.8.213';
-import { getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.213';
+import { ROUTES } from '../core/router.js?v=1.8.214';
+import { APP_VERSION } from '../core/app.js?v=1.8.214';
+import { getRunningPeriod, getNextDueDate, formatDayMonth } from '../utils/date.utils.js?v=1.8.214';
+import { getRunningSession, toPeriod, daysLeft, expectedStatus } from '../core/sessions.js?v=1.8.214';
+import { getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.214';
 
 let removeSidebarProfileListener = null;
 let removeSidebarBadgeListener = null;

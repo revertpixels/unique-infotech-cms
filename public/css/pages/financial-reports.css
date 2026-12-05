@@ -1488,7 +1488,8 @@ td.fr-action-td {
   flex-shrink: 0;
   transition: background .15s, color .15s;
 }
-.lp-head-row .lp-head-actions .fr-head-icon svg.lucide {
+.lp-head-row .lp-head-actions .fr-head-icon svg.lucide,
+.lp-head-row .lp-head-actions .fr-head-icon svg.ui-csv-icon {
   width: 17px;
   height: 17px;
 }

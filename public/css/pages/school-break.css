@@ -106,8 +106,10 @@
 .sk-break-form .pk-dues-warn {
   margin: 0;
 }
+.uk-break-page .rc-stat-cell.clickable.is-active,
 .uk-break-page .lp-stat.clickable.is-active {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 34%, transparent), var(--shadow-md);
+  background: color-mix(in srgb, var(--kpi-c, var(--primary)) 5%, var(--rc-surface, #FFFFFF));
+  box-shadow: inset 0 -2px 0 0 var(--kpi-c, var(--primary));
 }
 @media (max-width: 640px) {
   .sk-break-form .pk-field-row-2 {

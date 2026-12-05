@@ -1,14 +1,14 @@
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, query, where, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.213';
-import { openMenu } from '../components/ui-menu.js?v=1.8.213';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.213';
-import { showToast } from '../components/toast.js?v=1.8.213';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.213';
-import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.213';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.213';
-import { formatBranchOption, formatBranchCell } from '../utils/entity-labels.js?v=1.8.213';
-import { loadUsersDirectory, getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.213';
+import { createSelect } from '../components/ui-select.js?v=1.8.214';
+import { openMenu } from '../components/ui-menu.js?v=1.8.214';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.214';
+import { showToast } from '../components/toast.js?v=1.8.214';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.214';
+import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.214';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.214';
+import { formatBranchOption, formatBranchCell } from '../utils/entity-labels.js?v=1.8.214';
+import { loadUsersDirectory, getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.214';
 
 const TEXT_KEYS = ['name', 'email', 'phone'];
 const KEYS = ['name', 'email', 'phone', 'branchId', 'status'];
@@ -76,7 +76,7 @@ export async function mount({ profile }) {
     if (emptySub) emptySub.textContent = `${plur} you add will appear here.`;
     const saveLbl = $('bh-save-label');
     if (saveLbl) saveLbl.textContent = `Save ${singLo}`;
-    const statLabels = stats.el.querySelectorAll('.lp-stat-label');
+    const statLabels = stats.el.querySelectorAll('.rc-stat-label');
     if (statLabels[0]) statLabels[0].textContent = `Total ${plurLo}`;
     if (statLabels[3]) statLabels[3].textContent = `Branches without ${singLo}`;
     if (!form.hidden) {

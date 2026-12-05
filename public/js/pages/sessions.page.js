@@ -4,10 +4,10 @@ import { createSelect } from '../components/ui-select.js';
 import { openMenu } from '../components/ui-menu.js';
 import { confirmDialog } from '../components/ui-confirm.js';
 import { showToast } from '../components/toast.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.213';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.213';
-import { notifySessionsChanged, todayISO, expectedStatus, statusMismatch, daysLeft } from '../core/sessions.js?v=1.8.213';
-import { firstInstallmentOf, admissionState, installmentSchedule, sessionPattern, fmtDate } from '../utils/session-rules.js?v=1.8.213';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.214';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.214';
+import { notifySessionsChanged, todayISO, expectedStatus, statusMismatch, daysLeft } from '../core/sessions.js?v=1.8.214';
+import { firstInstallmentOf, admissionState, installmentSchedule, sessionPattern, fmtDate } from '../utils/session-rules.js?v=1.8.214';
 
 const TEXT_KEYS = ['name', 'start', 'end'];
 const KEYS = ['name', 'start', 'end', 'status'];
@@ -137,7 +137,7 @@ export async function mount({ profile, ctx }) {
   const stats = buildStats([
     { label: 'Total sessions', value: 0, sub: 'All statuses', icon: 'calendar-range', tone: 'indigo' },
     { label: 'Running now', value: ' - ', sub: 'None running', icon: 'play-circle', tone: 'green' },
-    { label: 'Upcoming', value: 0, sub: 'Not started yet', icon: 'clock', tone: 'sky' },
+    { label: 'Upcoming', value: 0, sub: 'Not started yet', icon: 'clock', tone: 'blue' },
     { label: 'Days left', value: ' - ', sub: 'In running session', icon: 'hourglass', tone: 'amber' }
   ]);
   const statsHost = $('ss-stats');
@@ -244,12 +244,17 @@ export async function mount({ profile, ctx }) {
         else if (d === 0) stats.update(3, 0, 'Ends today');
         else stats.update(3, d, 'Ends ' + fmt(ed));
       }
-      const daySub = stats.el.querySelectorAll('.lp-stat')[3]?.querySelector('.lp-stat-sub');
-      if (daySub) { daySub.title = daySub.textContent || ''; daySub.classList.toggle('ss-overdue', daysLeft(run.endDate) < 0); }
+      const daySub = stats.el.querySelectorAll('.rc-stat-cell')[3]?.querySelector('.rc-chip');
+      if (daySub) {
+        const isOv = daysLeft(run.endDate) < 0;
+        daySub.title = daySub.textContent || '';
+        daySub.classList.toggle('ss-overdue', isOv);
+        daySub.classList.toggle('is-danger', isOv);
+      }
     } else {
       stats.update(3, ' - ', 'No running session');
-      const daySub = stats.el.querySelectorAll('.lp-stat')[3]?.querySelector('.lp-stat-sub');
-      if (daySub) { daySub.title = daySub.textContent || ''; daySub.classList.remove('ss-overdue'); }
+      const daySub = stats.el.querySelectorAll('.rc-stat-cell')[3]?.querySelector('.rc-chip');
+      if (daySub) { daySub.title = daySub.textContent || ''; daySub.classList.remove('ss-overdue', 'is-danger'); }
     }
     const cnt = $('ss-count');
     if (cnt) cnt.textContent = list.length + (list.length === 1 ? ' session' : ' sessions');

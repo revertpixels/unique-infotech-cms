@@ -6,17 +6,17 @@
 
 import { db } from '../config/firebase-config.js';
 import { collection, doc, getDoc, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.213';
-import { openPopup } from '../components/modal.js?v=1.8.213';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.213';
-import { createSelect } from '../components/ui-select.js?v=1.8.213';
-import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.213';
-import { formatINR } from '../utils/formatter.js?v=1.8.213';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.213';
-import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.213';
-import { getUpgradeTargetCourses, validateCourseUpgrade } from './course-rank.js?v=1.8.213';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.213';
-import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.213';
+import { showToast } from '../components/toast.js?v=1.8.214';
+import { openPopup } from '../components/modal.js?v=1.8.214';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.214';
+import { createSelect } from '../components/ui-select.js?v=1.8.214';
+import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.214';
+import { formatINR } from '../utils/formatter.js?v=1.8.214';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.214';
+import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.214';
+import { getUpgradeTargetCourses, validateCourseUpgrade } from './course-rank.js?v=1.8.214';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.214';
+import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.214';
 import {
   addMonthsYM,
   ymRange,
@@ -31,7 +31,7 @@ import {
   extendKidsBreak,
   upgradeKidsPackage,
   isBreakOverdueReturn
-} from './school-billing.js?v=1.8.213';
+} from './school-billing.js?v=1.8.214';
 
 function mk(tag, cls, text) {
   const e = document.createElement(tag);

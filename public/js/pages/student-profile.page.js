@@ -11,21 +11,21 @@ import {
   serverTimestamp,
   runTransaction
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.211';
-import { openPopup } from '../components/modal.js?v=1.8.211';
-import { createSelect } from '../components/ui-select.js?v=1.8.211';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.211';
-import { openMenu } from '../components/ui-menu.js?v=1.8.211';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.211';
-import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.211';
-import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.211';
-import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.211';
-import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.211';
-import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.211';
-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.211';
-import { todayISO } from '../utils/session-rules.js?v=1.8.211';
-import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.211';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.211';
+import { showToast } from '../components/toast.js?v=1.8.214';
+import { openPopup } from '../components/modal.js?v=1.8.214';
+import { createSelect } from '../components/ui-select.js?v=1.8.214';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.214';
+import { openMenu } from '../components/ui-menu.js?v=1.8.214';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.214';
+import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.214';
+import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.214';
+import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.214';
+import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.214';
+import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.214';
+import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.214';
+import { todayISO } from '../utils/session-rules.js?v=1.8.214';
+import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.214';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.214';
 import {
   fetchStudentPayments,
   recordPaymentTx,
@@ -39,8 +39,8 @@ import {
   getExamFeeEligibility,
   hasExamPaymentRecord,
   isExamFeePaid
-} from '../services/payment.service.js?v=1.8.211';
-import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.211';
+} from '../services/payment.service.js?v=1.8.214';
+import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.214';
 import {
   isBreakOverdueReturn,
   formatBreakStatusText,
@@ -52,14 +52,14 @@ import {
   syncOpenKidsBills,
   formatKidsPaymentForLabel,
   kidsPaymentPillClass
-} from '../utils/school-billing.js?v=1.8.211';
-import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.212';
+} from '../utils/school-billing.js?v=1.8.214';
+import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.214';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.211';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.211';
+} from '../utils/school-break-modals.js?v=1.8.214';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.214';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -70,7 +70,7 @@ import {
   patchYouthStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.211';
+} from '../services/report.service.js?v=1.8.214';
 
 const COL = 'students';
 const QUALIFICATIONS = ['VIII Pass', 'Secondary (X) Pass', 'Higher Secondary (XII) Pass', 'ITI', 'Diploma', 'Undergraduate (Graduate)', 'Postgraduate', 'Other'];
@@ -1033,12 +1033,12 @@ function isInstallmentPaid(it, paymentsList, student) {
  * Render Key Metrics
  */
 function setMetricCardLabels(labels) {
-  const cards = document.querySelectorAll('.sp-stats-grid-4 .lp-stat');
+  const cards = document.querySelectorAll('.sp-stats-grid-4 .rc-stat-cell');
   labels.forEach((cfg, idx) => {
     const card = cards[idx];
     if (!card) return;
-    const lbl = card.querySelector('.lp-stat-label');
-    const sub = card.querySelector('.lp-stat-sub');
+    const lbl = card.querySelector('.rc-stat-label');
+    const sub = card.querySelector('.rc-chip');
     if (lbl && cfg.label) lbl.textContent = cfg.label;
     if (sub && cfg.sub !== undefined && (!sub.id || sub.id === cfg.subId)) sub.textContent = cfg.sub;
   });

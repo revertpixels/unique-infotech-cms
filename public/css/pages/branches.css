@@ -4,7 +4,7 @@
 .br-note { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--success, #15803D); }
 .br-note:empty { display: none; }
 .br-note.is-error { color: var(--danger); }
-.br-table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+.br-table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius, 6px); overflow: hidden; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
 .br-scroll { overflow-x: auto; }
 .br-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .br-table th { text-align: left; padding: 11px 16px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-mute); background: var(--bg); border-bottom: 1px solid var(--border); white-space: nowrap; }
@@ -15,7 +15,7 @@
 .br-name { font-weight: 700; }
 .br-code { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); padding: 2px 8px; border-radius: 6px; }
 .br-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.br-head-av { width: 30px; height: 30px; border-radius: 8px; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.br-head-av { width: 30px; height: 30px; border-radius: var(--radius, 6px); background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .br-head-txt { display: flex; flex-direction: column; min-width: 0; }
 .br-head-txt b { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .br-head-txt span { font-size: 11.5px; color: var(--text-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

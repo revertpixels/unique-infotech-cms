@@ -1,5 +1,5 @@
 // archives.page.js — Youth Centre Archives UI (Phase 1: Download, Password Encryption, Verify & History)
-import { getContext } from '../core/app.js?v=1.8.213';
+import { getContext } from '../core/app.js?v=1.8.214';
 import {
   PAGE_SIZE,
   buildStats,
@@ -7,12 +7,12 @@ import {
   buildTableCard,
   renderPager,
   renderEmptyTableState
-} from '../components/list-page.js?v=1.8.213';
-import { openPopup } from '../components/modal.js?v=1.8.213';
-import { openMenu } from '../components/ui-menu.js?v=1.8.213';
-import { showToast } from '../components/toast.js?v=1.8.213';
-import { fmtDate } from '../utils/session-rules.js?v=1.8.213';
-import { formatINR } from '../utils/formatter.js?v=1.8.213';
+} from '../components/list-page.js?v=1.8.214';
+import { openPopup } from '../components/modal.js?v=1.8.214';
+import { openMenu } from '../components/ui-menu.js?v=1.8.214';
+import { showToast } from '../components/toast.js?v=1.8.214';
+import { fmtDate } from '../utils/session-rules.js?v=1.8.214';
+import { formatINR } from '../utils/formatter.js?v=1.8.214';
 import {
   ENABLE_ARCHIVE_SESSION_DELETE,
   computeArchiveSessionStatus,
@@ -21,7 +21,7 @@ import {
   scanSessionForExport,
   buildAndDownloadArchiveZip,
   verifyLocalArchiveZip
-} from '../services/archive.service.js?v=1.8.213';
+} from '../services/archive.service.js?v=1.8.214';
 
 let cleanups = [];
 
@@ -213,8 +213,8 @@ export async function mount({ container, profile, ctx }) {
     kpiHost.appendChild(buildStats([
       { icon: 'layers', tone: 'indigo', label: 'Youth sessions', value: String(sessions.length), sub: 'All active & archived' },
       { icon: 'check-circle-2', tone: 'green', label: 'Completed sessions', value: String(completed), sub: 'Past IST end date' },
-      { icon: 'alert-circle', tone: unarchived > 0 ? 'amber' : 'sky', label: 'Not downloaded yet', value: String(unarchived), sub: unarchived > 0 ? 'Download pending' : 'All caught up' },
-      { icon: 'history', tone: 'sky', label: 'Permanent archive logs', value: String(downloadLogs), sub: `${logs.length} total log entries` }
+      { icon: 'alert-circle', tone: unarchived > 0 ? 'orange' : 'teal', label: 'Not downloaded yet', value: String(unarchived), sub: unarchived > 0 ? 'Download pending' : 'All caught up' },
+      { icon: 'history', tone: 'teal', label: 'Permanent archive logs', value: String(downloadLogs), sub: `${logs.length} total log entries` }
     ]).el);
   }
 

@@ -39,6 +39,24 @@
 
 ---
 
+### [2026-12-05 12:00] Version 1.8.214 — Classic KPI Strips Everywhere, Uniform 6px Corners & Inline CSV Icon
+
+**What was built / changed:**
+- **Part 1 — Classic Joined KPI Strips App-Wide (Youth + Kids + Offline Archive):** Refactored shared `buildStats()` in `public/js/components/list-page.js` and `public/css/components/list-page.css` + `ref-cards.css` (`cols-2/.cols-4/.cols-5`, `.is-compact`, `.clickable.is-active`) to render `.rc-scope > .rc-stat-strip` on `Students`, `Batches`, `Branches`, `Courses & Packages / School Levels`, `Sessions`, `Break Management`, `Archives`, and `Organisation > Users`. Converted `Pay Fees` (`pay-fees.html`), `Collect Fees` (`school-fees.html`), and `Student Profile` (`student-profile.html`, keeping the green `.rc-stat-bar` progress bar) to `.rc-stat-strip`, added semantic color classes on `Reports` (`reports.html`), and upgraded `5` summary strips in `archive-viewer-builder.js`. Preserved every calculation, click filter, and dynamic alert state.
+- **Part 2 — Uniform Small Corner Rounding (`--radius: 6px`):** Defined `--radius: 6px` in `public/css/base/variables.css` and pointed `--r`, `--r-lg`, `--r-card`, `--r-ctrl`, `--r-chip`, `--radius-lg`, and `--ctrl-r` to it. Standardized card, filter bar, modal, popup, dropdown menu, tab bar, receipt frame, toast, and input radii across `17` CSS files, `courses.html`, `student-profile.html`, `payment-popup.js`, `dataset-session.js`, `report.service.js`, and `archive-viewer-styles.js` (leaving only intentional pills `999px`/`9px`, circular avatars/buttons `50%`, micro-badges `4px`/`5px`, and `0px` progress tracks/chart bars).
+- **Part 3 — Inline Geometric `CSV` SVG Icon:** Replaced Lucide `download` / `file-spreadsheet` icons on `payments.html`, `pending.html`, `school-break.html`, all `5` buttons in `reports.html`, and all `6` buttons in `archive-viewer-builder.js` with one uniform `<svg class="ui-csv-icon">` document outline with crisp `<path>` strokes (`C`, `S`, `V`).
+- **Super Admin Email Check:** `firestore.rules`, `storage.rules`, and `functions/index.js` remain completely untouched (`git diff` empty). NOT deployed.
+
+**Files touched (`87` modified):**
+- CODE / STYLE (`41`): `public/css/base/variables.css`, `public/css/components/{ref-cards,list-page,ui-kit,multi-select,toast}.css`, `public/css/layout/topbar.css`, `public/css/pages/{admission-receipt,admissions,batches,branches,financial-reports,pay-fees,school-admissions,school-break,settings,student-profile}.css`, `public/index.html`, `public/pages/{courses,pay-fees,payments,pending,reports,school-break,school-fees,student-profile}.html`, `public/js/components/{list-page,payment-popup}.js`, `public/js/core/dataset-session.js`, `public/js/pages/{admissions,archives,batches,branch-heads,courses,school-admissions,school-break,sessions,student-profile}.page.js`, `public/js/services/report.service.js`, `public/js/utils/{archive-viewer-builder,archive-viewer-styles}.js`
+- VERSION BUMP ONLY (`46`): `public/pages/{batches,login}.html` + `44` HTML/JS files bumped from `?v=1.8.213` to `?v=1.8.214`
+- REPORTS CREATED: `docs/reports/v1.8.214-report.md`, `docs/reports/v1.8.214-changes.txt`
+
+**Tested on:**
+- `tools/check-imports.js` (`122` files, `0` errors), `audit-static.mjs` (`0` BOMs, `409` `?v=1.8.214` refs), `run-tests.mjs` (`SECTION 18` + all unit suites), `verify-v18214.mjs` (`before` vs `after` across `29` pages @ `1366px` & `1920px`, `0` non-standard corners, `4` CSV downloads, `0` console errors), `verify-dashboard.mjs`, `verify-v18212-sweep.mjs`, `verify-v18212-roles-flows.mjs`, `verify-v18213-fixed-billing.mjs`, and `run-emu-suite.mjs` (`9/9` Chrome + Emulator suites): ✅ ALL PASSED.
+
+---
+
 ### [2026-12-05 11:30] Version 1.8.213 — Pre-Deploy Rules Audit + Fixed Kids Billing Rules
 
 **What was built / changed:**

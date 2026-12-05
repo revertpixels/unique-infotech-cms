@@ -1,5 +1,5 @@
 .ui-toast-stack { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 400; display: flex; flex-direction: column; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); pointer-events: none; }
-.ui-toast { --tc: #4ADE80; pointer-events: auto; display: flex; align-items: center; gap: 10px; min-width: 260px; max-width: 480px; padding: 10px 8px 10px 14px; background: #1F2430; color: #F3F4F6; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, .22); font-size: 13.5px; animation: toastIn .18s ease-out; }
+.ui-toast { --tc: #4ADE80; pointer-events: auto; display: flex; align-items: center; gap: 10px; min-width: 260px; max-width: 480px; padding: 10px 8px 10px 14px; background: #1F2430; color: #F3F4F6; border-radius: var(--radius, 6px); box-shadow: 0 6px 20px rgba(0, 0, 0, .22); font-size: 13.5px; animation: toastIn .18s ease-out; }
 .ui-toast.error { --tc: #F87171; }
 .ui-toast.warning { --tc: #FBBF24; }
 .ui-toast.info { --tc: #93C5FD; }

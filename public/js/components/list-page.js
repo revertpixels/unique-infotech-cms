@@ -12,30 +12,47 @@ const OPT_ICONS = {
   active: 'check-circle', inactive: 'pause-circle', paid: 'badge-check', unpaid: 'alert-circle', partial: 'pie-chart'
 };
 
-// items: [{ label, value, sub, icon, tone }]  tone: indigo|green|amber|red|sky|violet|pink
+const TONE_TO_KPI = {
+  green: 'kpi-green',
+  blue: 'kpi-blue',
+  teal: 'kpi-teal',
+  indigo: 'kpi-indigo',
+  amber: 'kpi-amber',
+  orange: 'kpi-orange',
+  red: 'kpi-red',
+  violet: 'kpi-violet',
+  sky: 'kpi-teal',
+  pink: 'kpi-violet'
+};
+
+// items: [{ label, value, sub, icon, tone }]  tone: green|blue|teal|indigo|amber|orange|red|violet|sky
 export function buildStats(items) {
-  const wrap = el('div', 'lp-stats');
+  const scope = el('div', 'rc-scope lp-stats-scope');
+  const cols = Math.min(Math.max(items.length || 4, 2), 5);
+  const strip = el('div', `rc-stat-strip is-compact cols-${cols}`);
   const refs = [];
   items.forEach((it) => {
-    const card = el('div', 'lp-stat ' + (it.tone || 'indigo'));
-    const ic = el('div', 'lp-stat-ic');
-    ic.appendChild(icon(it.icon || 'layers'));
-    const txt = el('div', 'lp-stat-txt');
-    const label = el('span', 'lp-stat-label', it.label);
+    const kpiCls = TONE_TO_KPI[it.tone] || 'kpi-indigo';
+    const cell = el('div', `rc-stat-cell ${kpiCls}`);
+    const icWrap = el('span', 'rc-stat-ic');
+    icWrap.appendChild(icon(it.icon || 'layers'));
+    const label = el('span', 'rc-stat-label', it.label);
     const valStr = it.value != null ? String(it.value) : '—';
     const subStr = it.sub || '';
-    const value = el('span', 'lp-stat-value', valStr);
+    const value = el('div', 'rc-stat-val', valStr);
     value.title = valStr;
-    const sub = el('span', 'lp-stat-sub', subStr);
+    const meta = el('div', 'rc-stat-meta');
+    const sub = el('span', 'rc-chip', subStr);
     if (subStr) sub.title = subStr;
-    txt.append(label, value, sub);
-    card.append(ic, txt);
-    wrap.appendChild(card);
-    refs.push({ value, sub });
+    meta.appendChild(sub);
+    cell.append(icWrap, label, value, meta);
+    strip.appendChild(cell);
+    refs.push({ cell, value, sub });
   });
+  scope.appendChild(strip);
   paint();
   return {
-    el: wrap,
+    el: scope,
     update(i, v, s) {
       if (!refs[i]) return;
       const valText = String(v);

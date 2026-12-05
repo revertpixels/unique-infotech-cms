@@ -5,8 +5,8 @@
 
 .rc-scope {
   --rc-r-sm: 4px;
-  --rc-r: 6px;
-  --rc-r-lg: 8px;
+  --rc-r: var(--radius, 6px);
+  --rc-r-lg: var(--radius, 6px);
   --rc-bg: var(--bg, #F6F6F8);
   --rc-surface: var(--surface, #FFFFFF);
   --rc-border: var(--border, #EAEAEA);
@@ -189,8 +189,20 @@
   overflow: hidden;
 }
 
+.rc-stat-strip.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .rc-stat-strip.cols-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.rc-stat-strip.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.rc-stat-strip.cols-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .rc-stat-strip + .rc-stat-strip {
@@ -204,6 +216,28 @@
   flex-direction: column;
   min-width: 0;
   min-height: 156px;
+}
+
+/* Compact classic strips used by List Pages, Fee Collection & Student Profile (matching Payment History height) */
+.rc-stat-strip.is-compact > .rc-stat-cell {
+  min-height: 0;
+  padding: 18px 20px;
+}
+
+.rc-stat-cell.clickable,
+.rc-stat-cell[role="button"] {
+  cursor: pointer;
+  transition: background-color .15s ease;
+}
+
+.rc-stat-cell.clickable:hover,
+.rc-stat-cell[role="button"]:hover {
+  background: #FAF9FD;
+}
+
+.rc-stat-cell.clickable.is-active {
+  background: color-mix(in srgb, var(--kpi-c, var(--rc-primary)) 5%, var(--rc-surface));
+  box-shadow: inset 0 -2px 0 0 var(--kpi-c, var(--rc-primary));
 }
 
 .rc-stat-cell.kpi-green  { --kpi-c: #15803D; }
@@ -647,7 +681,10 @@
 
 /* ---------- Responsive Breakpoints ---------- */
 @media (max-width: 1200px) {
-  .rc-stat-strip:not(.cols-3) {
+  .rc-stat-strip.cols-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rc-stat-strip:not(.cols-3):not(.cols-2):not(.cols-5) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .rc-row-2-1 {
@@ -666,9 +703,18 @@
   }
 }
 
+@media (max-width: 768px) {
+  .rc-stat-strip.cols-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 560px) {
   .rc-stat-strip,
-  .rc-stat-strip.cols-3 {
+  .rc-stat-strip.cols-2,
+  .rc-stat-strip.cols-3,
+  .rc-stat-strip.cols-4,
+  .rc-stat-strip.cols-5 {
     grid-template-columns: 1fr;
   }
   .rc-stat-cell {

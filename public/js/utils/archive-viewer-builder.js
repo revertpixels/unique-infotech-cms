@@ -1,5 +1,5 @@
-import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.213';
-import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.213';
+import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.214';
+import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.214';
 
 /**
  * Builds the static viewer files packed into each archive ZIP:
@@ -97,6 +97,7 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
   var MODAL_ROOT = document.getElementById('av-modal-root');
   var PRINT_STAGE = document.getElementById('av-print-stage');
   var PAGE_SIZE = 10;
+  var CSV_ICON_SVG = '<svg class="ui-csv-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><path stroke-width="1.55" d="M9.1 13.1a1.65 1.85 0 0 0-2.7 1.5v.8a1.65 1.85 0 0 0 2.7 1.5"></path><path stroke-width="1.55" d="M13.3 13.1c-.4-.6-2.1-.7-2.3.3-.2 1 2.4 1.1 2.4 2.6 0 1.4-2.1 1.6-2.5.8"></path><path stroke-width="1.55" d="M15.0 12.6l1.4 4.8 1.4-4.8"></path></svg>';
   var unlockKey = null;
   var mediaUrlCache = Object.create(null);
   var mediaBlobCache = Object.create(null);
@@ -1182,12 +1183,12 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
           '<h2>Session Summary — ' + esc(ss.name || '-') + '</h2>' +
           '<p class="text-mute">Session dates: ' + esc(fmtDateIN(ss.startDate)) + ' to ' + esc(fmtDateIN(ss.endDate)) + ' · Overdue snapshot as of ' + esc(fmtDateIN(DATA.meta && DATA.meta.asOfDate)) + '</p>' +
         '</div>' +
-        '<div class="lp-stats">' +
-          '<div class="lp-stat indigo"><div class="lp-stat-ic"><i data-lucide="users"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Students</span><span class="lp-stat-value">' + esc(st.studentCount || 0) + '</span><span class="lp-stat-sub">' + esc(st.branchCount || 0) + ' branch(es) included</span></div></div>' +
-          '<div class="lp-stat green"><div class="lp-stat-ic"><i data-lucide="indian-rupee"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Total Collected</span><span class="lp-stat-value">' + fmtINR(st.collectedTotal || 0) + '</span><span class="lp-stat-sub">' + esc(st.receiptCount || 0) + ' receipts</span></div></div>' +
-          '<div class="lp-stat amber"><div class="lp-stat-ic"><i data-lucide="clock"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Late Fees Collected</span><span class="lp-stat-value">' + fmtINR(st.lateFeesCollected || 0) + '</span><span class="lp-stat-sub">Waived: ' + fmtINR(st.lateFeesWaived || 0) + '</span></div></div>' +
-          '<div class="lp-stat red"><div class="lp-stat-ic"><i data-lucide="alert-circle"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Overdue (As of End Date)</span><span class="lp-stat-value">' + fmtINR(st.overdueAmount || 0) + '</span><span class="lp-stat-sub">' + esc(st.overdueStudentCount || 0) + ' student(s) · Late: ' + fmtINR(st.overdueLateFees || 0) + '</span></div></div>' +
-        '</div>' +
+        '<div class="rc-scope lp-stats-scope"><div class="rc-stat-strip is-compact cols-4">' +
+          '<div class="rc-stat-cell kpi-blue"><span class="rc-stat-ic"><i data-lucide="users"></i></span><span class="rc-stat-label">Students</span><div class="rc-stat-val">' + esc(st.studentCount || 0) + '</div><div class="rc-stat-meta"><span class="rc-chip">' + esc(st.branchCount || 0) + ' branch(es) included</span></div></div>' +
+          '<div class="rc-stat-cell kpi-green"><span class="rc-stat-ic"><i data-lucide="indian-rupee"></i></span><span class="rc-stat-label">Total Collected</span><div class="rc-stat-val">' + fmtINR(st.collectedTotal || 0) + '</div><div class="rc-stat-meta"><span class="rc-chip">' + esc(st.receiptCount || 0) + ' receipts</span></div></div>' +
+          '<div class="rc-stat-cell kpi-amber"><span class="rc-stat-ic"><i data-lucide="clock"></i></span><span class="rc-stat-label">Late Fees Collected</span><div class="rc-stat-val">' + fmtINR(st.lateFeesCollected || 0) + '</div><div class="rc-stat-meta"><span class="rc-chip">Waived: ' + fmtINR(st.lateFeesWaived || 0) + '</span></div></div>' +
+          '<div class="rc-stat-cell kpi-red"><span class="rc-stat-ic"><i data-lucide="alert-circle"></i></span><span class="rc-stat-label">Overdue (As of End Date)</span><div class="rc-stat-val is-danger">' + fmtINR(st.overdueAmount || 0) + '</div><div class="rc-stat-meta"><span class="rc-chip is-danger">' + esc(st.overdueStudentCount || 0) + ' student(s) · Late: ' + fmtINR(st.overdueLateFees || 0) + '</span></div></div>' +
+        '</div></div>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;">' +
           '<div class="lp-card"><div class="lp-card-head"><div class="lp-card-title"><i data-lucide="git-branch"></i><span>Branch Summary</span></div></div>' +
             '<div class="lp-scroll"><table class="lp-table"><thead><tr><th>Branch</th><th class="num">Students</th><th class="num">Receipts</th><th class="num">Collected</th></tr></thead><tbody>' +
@@ -1252,14 +1253,14 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
       '<div class="adm-wrap">' +
         '<div class="adm-head-row">' +
           '<section class="pg-head"><div class="pg-crumbs">Students / <span>Students</span></div><h2>Students</h2><p>Read-only archive snapshot of enrolled Youth Centre students.</p></section>' +
-          '<button type="button" class="ui-btn ghost" id="av-st-csv"><i data-lucide="download"></i><span>Export Students CSV</span></button>' +
+          '<button type="button" class="ui-btn ghost" id="av-st-csv">' + CSV_ICON_SVG + '<span>Export Students CSV</span></button>' +
         '</div>' +
-        '<div class="lp-stats">' +
-          '<div class="lp-stat indigo"><div class="lp-stat-ic"><i data-lucide="users"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Total Students</span><span class="lp-stat-value">' + filtered.length + '</span><span class="lp-stat-sub">Matching current filter</span></div></div>' +
-          '<div class="lp-stat green"><div class="lp-stat-ic"><i data-lucide="check-circle"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Active</span><span class="lp-stat-value">' + activeCnt + '</span><span class="lp-stat-sub">Enrolled in session</span></div></div>' +
-          '<div class="lp-stat sky"><div class="lp-stat-ic"><i data-lucide="badge-check"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Full Payment</span><span class="lp-stat-value">' + fullCnt + '</span><span class="lp-stat-sub">Lump-sum plan</span></div></div>' +
-          '<div class="lp-stat amber"><div class="lp-stat-ic"><i data-lucide="calendar"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Installments</span><span class="lp-stat-value">' + instCnt + '</span><span class="lp-stat-sub">Scheduled instalments</span></div></div>' +
-        '</div>' +
+        '<div class="rc-scope lp-stats-scope"><div class="rc-stat-strip is-compact cols-4">' +
+          '<div class="rc-stat-cell kpi-blue"><span class="rc-stat-ic"><i data-lucide="users"></i></span><span class="rc-stat-label">Total Students</span><div class="rc-stat-val">' + filtered.length + '</div><div class="rc-stat-meta"><span class="rc-chip">Matching current filter</span></div></div>' +
+          '<div class="rc-stat-cell kpi-green"><span class="rc-stat-ic"><i data-lucide="check-circle"></i></span><span class="rc-stat-label">Active</span><div class="rc-stat-val">' + activeCnt + '</div><div class="rc-stat-meta"><span class="rc-chip">Enrolled in session</span></div></div>' +
+          '<div class="rc-stat-cell kpi-teal"><span class="rc-stat-ic"><i data-lucide="badge-check"></i></span><span class="rc-stat-label">Full Payment</span><div class="rc-stat-val">' + fullCnt + '</div><div class="rc-stat-meta"><span class="rc-chip">Lump-sum plan</span></div></div>' +
+          '<div class="rc-stat-cell kpi-amber"><span class="rc-stat-ic"><i data-lucide="calendar"></i></span><span class="rc-stat-label">Installments</span><div class="rc-stat-val">' + instCnt + '</div><div class="rc-stat-meta"><span class="rc-chip">Scheduled instalments</span></div></div>' +
+        '</div></div>' +
         '<div class="lp-toolbar">' +
           '<div class="lp-toolbar-row-filters">' +
             '<div class="lp-toolbar-row-search"><div class="lp-search"><i data-lucide="search"></i><input type="search" id="av-st-q" value="' + esc(LIST_STATE.stQ) + '" placeholder="Search name, Student ID, phone or guardian"></div></div>' +
@@ -1658,11 +1659,11 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
             '<button type="button" class="ui-btn ghost" id="av-sp-adm-rcpt"><i data-lucide="receipt"></i><span>Admission Receipt</span></button>' +
           '</div>' +
         '</div></div>' +
-        '<div class="sp-stats-wrapper"><div class="lp-stats sp-stats-grid-4">' +
-          '<div class="lp-stat indigo"><div class="lp-stat-ic"><i data-lucide="wallet"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Total Fee</span><span class="lp-stat-value">' + fmtINR(totalFee) + '</span><span class="lp-stat-sub">Course package</span></div></div>' +
-          '<div class="lp-stat green sp-stat-paid-card"><div class="lp-stat-ic"><i data-lucide="check-circle"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Paid Amount</span><span class="lp-stat-value text-success">' + fmtINR(paidAmt) + '</span><span class="lp-stat-sub">' + pct + '% of course total</span><div class="sp-stat-bar-track"><div class="sp-stat-bar-fill" style="width:' + pct + '%;"></div></div></div></div>' +
-          '<div class="lp-stat red"><div class="lp-stat-ic"><i data-lucide="alert-circle"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Outstanding</span><span class="lp-stat-value text-danger">' + fmtINR(outstanding) + '</span><span class="lp-stat-sub">Balance due</span></div></div>' +
-          '<div class="lp-stat violet"><div class="lp-stat-ic"><i data-lucide="list-checks"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Installments</span><span class="lp-stat-value">' + (s.paymentPlan === 'full' ? 'Paid in Full' : (paidInstCount + ' of ' + sched.length)) + '</span><span class="lp-stat-sub">' + (s.paymentPlan === 'full' ? 'Paid in full' : 'Paid of scheduled') + '</span></div></div>' +
+        '<div class="sp-stats-wrapper rc-scope"><div class="rc-stat-strip is-compact cols-4 sp-stats-grid-4">' +
+          '<div class="rc-stat-cell kpi-indigo"><span class="rc-stat-ic"><i data-lucide="wallet"></i></span><span class="rc-stat-label">Total Fee</span><div class="rc-stat-val">' + fmtINR(totalFee) + '</div><div class="rc-stat-meta"><span class="rc-chip">Course package</span></div></div>' +
+          '<div class="rc-stat-cell kpi-green sp-stat-paid-card"><span class="rc-stat-ic"><i data-lucide="check-circle"></i></span><span class="rc-stat-label">Paid Amount</span><div class="rc-stat-val text-success">' + fmtINR(paidAmt) + '</div><div class="rc-stat-bar"><i style="width:' + pct + '%;background:#15803D;"></i></div><div class="rc-stat-meta"><span class="rc-chip">' + pct + '% of course total</span></div></div>' +
+          '<div class="rc-stat-cell kpi-red"><span class="rc-stat-ic"><i data-lucide="alert-circle"></i></span><span class="rc-stat-label">Outstanding</span><div class="rc-stat-val is-danger">' + fmtINR(outstanding) + '</div><div class="rc-stat-meta"><span class="rc-chip">Balance due</span></div></div>' +
+          '<div class="rc-stat-cell kpi-teal"><span class="rc-stat-ic"><i data-lucide="list-checks"></i></span><span class="rc-stat-label">Installments</span><div class="rc-stat-val">' + (s.paymentPlan === 'full' ? 'Paid in Full' : (paidInstCount + ' of ' + sched.length)) + '</div><div class="rc-stat-meta"><span class="rc-chip">' + (s.paymentPlan === 'full' ? 'Paid in full' : 'Paid of scheduled') + '</span></div></div>' +
         '</div></div>' +
         '<nav class="sp-tabs-nav" role="tablist">' +
           '<button type="button" class="sp-tab-btn' + (tab==='personal'?' active':'') + '" data-sp-tab="personal"><div class="sp-tab-icon-wrap"><i data-lucide="user"></i></div><div class="sp-tab-text-wrap"><span class="sp-tab-title">Personal Details</span><span class="sp-tab-desc">Profile, guardian &amp; contact info</span></div></button>' +
@@ -1759,7 +1760,7 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
           wide: true,
           headActions: [dlHeadBtn],
           bodyHtml: item.isPdf
-            ? '<div style="width:100%;"><iframe data-arc-pdf="' + esc(item.docData.path) + '" style="width:100%;height:72vh;border:1px solid var(--border);border-radius:8px;background:#fff;" title="' + esc(item.label) + '"></iframe></div>'
+            ? '<div style="width:100%;"><iframe data-arc-pdf="' + esc(item.docData.path) + '" style="width:100%;height:72vh;border:1px solid var(--border);border-radius:var(--radius,6px);background:#fff;" title="' + esc(item.label) + '"></iframe></div>'
             : '<div class="sp-doc-preview-modal-body"><img data-arc-src="' + esc(item.docData.path) + '" alt="' + esc(item.label) + '"></div>'
         });
       };
@@ -1845,15 +1846,15 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
       '<div class="fr-wrap">' +
         '<div class="lp-head-row">' +
           '<section class="pg-head"><div class="pg-crumbs">Fees / Youth Centre / <span>Payment History</span></div><h2>Payment History</h2><p>Collected admissions, installments, and exam fees for ' + esc(DATA.session && DATA.session.name || '') + '.</p></section>' +
-          '<div class="lp-head-actions"><button type="button" class="ui-btn ghost" id="av-pay-csv"><i data-lucide="download"></i><span>Export CSV</span></button></div>' +
+          '<div class="lp-head-actions"><button type="button" class="ui-btn ghost" id="av-pay-csv">' + CSV_ICON_SVG + '<span>Export CSV</span></button></div>' +
         '</div>' +
-        '<div class="lp-stats cols-5">' +
-          '<div class="lp-stat green"><div class="lp-stat-ic"><i data-lucide="indian-rupee"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Total Collected</span><span class="lp-stat-value">' + fmtINR(totalColl) + '</span><span class="lp-stat-sub">' + (cashCnt + upiCnt) + ' receipts</span></div></div>' +
-          '<div class="lp-stat sky"><div class="lp-stat-ic"><i data-lucide="banknote"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Cash Collected</span><span class="lp-stat-value">' + fmtINR(cashColl) + '</span><span class="lp-stat-sub">' + cashCnt + ' receipts</span></div></div>' +
-          '<div class="lp-stat indigo"><div class="lp-stat-ic"><i data-lucide="smartphone"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">UPI / Bank</span><span class="lp-stat-value">' + fmtINR(upiColl) + '</span><span class="lp-stat-sub">' + upiCnt + ' digital receipts</span></div></div>' +
-          '<div class="lp-stat amber"><div class="lp-stat-ic"><i data-lucide="clock"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Late Fees Collected</span><span class="lp-stat-value">' + fmtINR(lateColl) + '</span><span class="lp-stat-sub">Included in total</span></div></div>' +
-          '<div class="lp-stat violet"><div class="lp-stat-ic"><i data-lucide="shield-off"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Late Fees Waived</span><span class="lp-stat-value">' + fmtINR(lateWaiv) + '</span><span class="lp-stat-sub">' + waiverCnt + ' waiver logs</span></div></div>' +
-        '</div>' +
+        '<div class="rc-scope fr-kpi-strip-host"><div class="rc-stat-strip fr-stat-strip cols-5">' +
+          '<div class="rc-stat-cell kpi-green"><span class="rc-stat-ic"><i data-lucide="indian-rupee"></i></span><span class="rc-stat-label">Total Collected</span><div class="rc-stat-val">' + fmtINR(totalColl) + '</div><div class="rc-stat-meta"><span class="rc-chip">' + (cashCnt + upiCnt) + ' receipts</span></div></div>' +
+          '<div class="rc-stat-cell kpi-teal"><span class="rc-stat-ic"><i data-lucide="banknote"></i></span><span class="rc-stat-label">Cash Collected</span><div class="rc-stat-val">' + fmtINR(cashColl) + '</div><div class="rc-stat-meta"><span class="rc-chip">' + cashCnt + ' receipts</span></div></div>' +
+          '<div class="rc-stat-cell kpi-indigo"><span class="rc-stat-ic"><i data-lucide="smartphone"></i></span><span class="rc-stat-label">UPI / Bank</span><div class="rc-stat-val">' + fmtINR(upiColl) + '</div><div class="rc-stat-meta"><span class="rc-chip">' + upiCnt + ' digital receipts</span></div></div>' +
+          '<div class="rc-stat-cell kpi-amber"><span class="rc-stat-ic"><i data-lucide="clock"></i></span><span class="rc-stat-label">Late Fees Collected</span><div class="rc-stat-val">' + fmtINR(lateColl) + '</div><div class="rc-stat-meta"><span class="rc-chip">Included in total</span></div></div>' +
+          '<div class="rc-stat-cell kpi-violet"><span class="rc-stat-ic"><i data-lucide="shield-off"></i></span><span class="rc-stat-label">Late Fees Waived</span><div class="rc-stat-val">' + fmtINR(lateWaiv) + '</div><div class="rc-stat-meta"><span class="rc-chip">' + waiverCnt + ' waiver logs</span></div></div>' +
+        '</div></div>' +
         '<div class="fr-breakdown-bar"><div class="fr-chips">' +
           '<span class="fr-chip">Admission / Full: <strong>' + fmtINR(admAmt) + '</strong></span>' +
           '<span class="fr-chip">Installments: <strong>' + fmtINR(instAmt) + '</strong></span>' +
@@ -1956,15 +1957,15 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
       '<div class="fr-wrap">' +
         '<div class="lp-head-row">' +
           '<section class="pg-head"><div class="pg-crumbs">Fees / Youth Centre / <span>Overdue (Session End)</span></div><h2>Overdue as of ' + esc(fmtDateIN(DATA.meta && DATA.meta.asOfDate)) + '</h2><p>Overdue installments calculated as of session end date.</p></section>' +
-          '<div class="lp-head-actions"><button type="button" class="ui-btn ghost" id="av-ov-csv"><i data-lucide="download"></i><span>Export CSV</span></button></div>' +
+          '<div class="lp-head-actions"><button type="button" class="ui-btn ghost" id="av-ov-csv">' + CSV_ICON_SVG + '<span>Export CSV</span></button></div>' +
         '</div>' +
-        '<div class="lp-stats cols-5">' +
-          '<div class="lp-stat indigo"><div class="lp-stat-ic"><i data-lucide="users"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Overdue Students</span><span class="lp-stat-value">' + Object.keys(uniqSt).length + '</span><span class="lp-stat-sub">' + filtered.length + ' overdue items</span></div></div>' +
-          '<div class="lp-stat red"><div class="lp-stat-ic"><i data-lucide="alert-circle"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Overdue Amount</span><span class="lp-stat-value">' + fmtINR(sumBase) + '</span><span class="lp-stat-sub">Unpaid principal</span></div></div>' +
-          '<div class="lp-stat amber"><div class="lp-stat-ic"><i data-lucide="clock"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Late Fees</span><span class="lp-stat-value">' + fmtINR(sumLate) + '</span><span class="lp-stat-sub">As of ' + esc(fmtDateIN(DATA.meta && DATA.meta.asOfDate)) + '</span></div></div>' +
-          '<div class="lp-stat violet"><div class="lp-stat-ic"><i data-lucide="indian-rupee"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Total Payable</span><span class="lp-stat-value">' + fmtINR(sumBase + sumLate) + '</span><span class="lp-stat-sub">Principal + late</span></div></div>' +
-          '<div class="lp-stat sky"><div class="lp-stat-ic"><i data-lucide="alarm-clock"></i></div><div class="lp-stat-txt"><span class="lp-stat-label">Oldest Overdue</span><span class="lp-stat-value">' + (maxDays ? (maxDays + 'd') : '—') + '</span><span class="lp-stat-sub">Max days late</span></div></div>' +
-        '</div>' +
+        '<div class="rc-scope fr-kpi-strip-host"><div class="rc-stat-strip fr-stat-strip cols-5">' +
+          '<div class="rc-stat-cell kpi-indigo"><span class="rc-stat-ic"><i data-lucide="users"></i></span><span class="rc-stat-label">Overdue Students</span><div class="rc-stat-val">' + Object.keys(uniqSt).length + '</div><div class="rc-stat-meta"><span class="rc-chip">' + filtered.length + ' overdue items</span></div></div>' +
+          '<div class="rc-stat-cell kpi-red"><span class="rc-stat-ic"><i data-lucide="alert-circle"></i></span><span class="rc-stat-label">Overdue Amount</span><div class="rc-stat-val is-danger">' + fmtINR(sumBase) + '</div><div class="rc-stat-meta"><span class="rc-chip is-danger">Unpaid principal</span></div></div>' +
+          '<div class="rc-stat-cell kpi-amber"><span class="rc-stat-ic"><i data-lucide="clock"></i></span><span class="rc-stat-label">Late Fees</span><div class="rc-stat-val">' + fmtINR(sumLate) + '</div><div class="rc-stat-meta"><span class="rc-chip">As of ' + esc(fmtDateIN(DATA.meta && DATA.meta.asOfDate)) + '</span></div></div>' +
+          '<div class="rc-stat-cell kpi-violet"><span class="rc-stat-ic"><i data-lucide="indian-rupee"></i></span><span class="rc-stat-label">Total Payable</span><div class="rc-stat-val">' + fmtINR(sumBase + sumLate) + '</div><div class="rc-stat-meta"><span class="rc-chip">Principal + late</span></div></div>' +
+          '<div class="rc-stat-cell kpi-orange"><span class="rc-stat-ic"><i data-lucide="alarm-clock"></i></span><span class="rc-stat-label">Oldest Overdue</span><div class="rc-stat-val">' + (maxDays ? (maxDays + 'd') : '—') + '</div><div class="rc-stat-meta"><span class="rc-chip">Max days late</span></div></div>' +
+        '</div></div>' +
         '<div class="lp-toolbar">' +
           '<div class="lp-toolbar-row-filters">' +
             '<div class="lp-toolbar-row-search"><div class="lp-search"><i data-lucide="search"></i><input type="search" id="av-ov-q" value="' + esc(LIST_STATE.ovQ) + '" placeholder="Search student name, ID or phone"></div></div>' +
@@ -2151,9 +2152,9 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
         '<div class="lp-head-row">' +
           '<section class="pg-head"><div class="pg-crumbs">Insights / <span>Reports &amp; CSV</span></div><h2>Reports &amp; CSV Exports</h2><p>Session financial totals across branches, courses, and payment modes.</p></section>' +
           '<div class="lp-head-actions">' +
-            '<button type="button" class="ui-btn ghost" id="av-rep-st-csv"><i data-lucide="file-spreadsheet"></i><span>Students CSV</span></button>' +
-            '<button type="button" class="ui-btn ghost" id="av-rep-pay-csv"><i data-lucide="file-spreadsheet"></i><span>Payments CSV</span></button>' +
-            '<button type="button" class="ui-btn ghost" id="av-rep-ov-csv"><i data-lucide="file-spreadsheet"></i><span>Overdue CSV</span></button>' +
+            '<button type="button" class="ui-btn ghost" id="av-rep-st-csv">' + CSV_ICON_SVG + '<span>Students CSV</span></button>' +
+            '<button type="button" class="ui-btn ghost" id="av-rep-pay-csv">' + CSV_ICON_SVG + '<span>Payments CSV</span></button>' +
+            '<button type="button" class="ui-btn ghost" id="av-rep-ov-csv">' + CSV_ICON_SVG + '<span>Overdue CSV</span></button>' +
           '</div>' +
         '</div>' +
         '<div class="lp-card"><div class="lp-card-head"><div class="lp-card-title"><i data-lucide="git-branch"></i><span>Totals by Branch</span></div></div>' +

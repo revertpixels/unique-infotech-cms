@@ -37,7 +37,7 @@ export const ARCHIVE_VIEWER_OVERRIDES_CSS = `/* archive-overrides.css — Topbar
   min-height: 260px;
   padding: 12px;
   background: var(--bg);
-  border-radius: var(--r-card, 10px);
+  border-radius: var(--radius, 6px);
   border: 1px solid var(--border);
   box-sizing: border-box;
   overflow: hidden;
@@ -61,7 +61,7 @@ export const ARCHIVE_VIEWER_OVERRIDES_CSS = `/* archive-overrides.css — Topbar
   height: 42px;
   padding: 0 32px 0 12px;
   border: 1px solid var(--border);
-  border-radius: var(--r-ctrl, 8px);
+  border-radius: var(--radius, 6px);
   background-color: var(--surface);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B6B6B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -156,7 +156,7 @@ export const ARCHIVE_VIEWER_OVERRIDES_CSS = `/* archive-overrides.css — Topbar
   max-width: 470px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius, 6px);
   padding: 28px;
   box-shadow: 0 16px 40px rgba(20, 22, 58, 0.10);
   display: flex;
@@ -167,7 +167,7 @@ export const ARCHIVE_VIEWER_OVERRIDES_CSS = `/* archive-overrides.css — Topbar
 .arx-unlock-ic {
   width: 48px;
   height: 48px;
-  border-radius: 12px;
+  border-radius: var(--radius, 6px);
   background: var(--primary-soft);
   color: var(--primary);
   display: flex;
@@ -196,7 +196,7 @@ export const ARCHIVE_VIEWER_OVERRIDES_CSS = `/* archive-overrides.css — Topbar
 
 .arx-unlock-meta {
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius, 6px);
   border: 1px solid var(--border);
   background: var(--bg);
   font-size: 12.5px;

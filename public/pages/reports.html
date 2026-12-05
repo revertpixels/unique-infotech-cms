@@ -68,7 +68,7 @@
       <div id="rep-kpis">
         <!-- Row 1: Money & Dues -->
         <div class="rc-stat-strip">
-          <div class="rc-stat-cell">
+          <div class="rc-stat-cell kpi-green">
             <span class="rc-stat-ic"><i data-lucide="indian-rupee"></i></span>
             <span class="rc-stat-label">Total collected</span>
             <div id="rep-kpi-collected" class="rc-stat-val">—</div>
@@ -78,7 +78,7 @@
             </div>
           </div>
 
-          <div class="rc-stat-cell">
+          <div class="rc-stat-cell kpi-teal">
             <span class="rc-stat-ic"><i data-lucide="percent"></i></span>
             <span class="rc-stat-label">Collection rate</span>
             <div id="rep-kpi-rate" class="rc-stat-val">—</div>
@@ -88,7 +88,7 @@
             </div>
           </div>
 
-          <div class="rc-stat-cell">
+          <div class="rc-stat-cell kpi-indigo">
             <span class="rc-stat-ic"><i data-lucide="wallet"></i></span>
             <span class="rc-stat-label">Outstanding dues</span>
             <div id="rep-kpi-outstanding" class="rc-stat-val">—</div>
@@ -98,7 +98,7 @@
             </div>
           </div>
 
-          <div class="rc-stat-cell">
+          <div class="rc-stat-cell kpi-red">
             <span class="rc-stat-ic"><i data-lucide="alert-triangle"></i></span>
             <span class="rc-stat-label">Overdue amount</span>
             <div id="rep-kpi-overdue" class="rc-stat-val is-danger">—</div>
@@ -111,7 +111,7 @@
 
         <!-- Row 2: Late Fees & Students -->
         <div class="rc-stat-strip">
-          <div class="rc-stat-cell">
+          <div class="rc-stat-cell kpi-amber">
             <span class="rc-stat-ic"><i data-lucide="clock"></i></span>
             <span class="rc-stat-label">Late fees collected</span>
             <div id="rep-kpi-late-paid" class="rc-stat-val">—</div>
@@ -121,7 +121,7 @@
             </div>
           </div>
 
-          <div class="rc-stat-cell">
+          <div class="rc-stat-cell kpi-violet">
             <span class="rc-stat-ic"><i data-lucide="shield-off"></i></span>
             <span class="rc-stat-label">Late fees waived</span>
             <div id="rep-kpi-late-waived" class="rc-stat-val">—</div>
@@ -131,7 +131,7 @@
             </div>
           </div>
 
-          <div class="rc-stat-cell">
+          <div class="rc-stat-cell kpi-blue">
             <span class="rc-stat-ic"><i data-lucide="user-plus"></i></span>
             <span class="rc-stat-label">New admissions</span>
             <div id="rep-kpi-admissions" class="rc-stat-val">—</div>
@@ -141,7 +141,7 @@
             </div>
           </div>
 
-          <div class="rc-stat-cell">
+          <div class="rc-stat-cell kpi-green">
             <span class="rc-stat-ic"><i data-lucide="users"></i></span>
             <span class="rc-stat-label">Active students</span>
             <div id="rep-kpi-active" class="rc-stat-val">—</div>
@@ -202,7 +202,7 @@
             <span id="rep-staff-count" class="lp-count">0 staff</span>
           </div>
           <button type="button" id="rep-csv-staff" class="ui-btn ghost sm">
-            <i data-lucide="download"></i>
+            <svg class="ui-csv-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><path stroke-width="1.55" d="M9.1 13.1a1.65 1.85 0 0 0-2.7 1.5v.8a1.65 1.85 0 0 0 2.7 1.5"></path><path stroke-width="1.55" d="M13.3 13.1c-.4-.6-2.1-.7-2.3.3-.2 1 2.4 1.1 2.4 2.6 0 1.4-2.1 1.6-2.5.8"></path><path stroke-width="1.55" d="M15.0 12.6l1.4 4.8 1.4-4.8"></path></svg>
             <span>Download CSV</span>
           </button>
         </div>
@@ -260,7 +260,7 @@
             <span>Outstanding Dues Table</span>
           </div>
           <button type="button" id="rep-csv-dues-group" class="ui-btn ghost sm">
-            <i data-lucide="download"></i>
+            <svg class="ui-csv-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><path stroke-width="1.55" d="M9.1 13.1a1.65 1.85 0 0 0-2.7 1.5v.8a1.65 1.85 0 0 0 2.7 1.5"></path><path stroke-width="1.55" d="M13.3 13.1c-.4-.6-2.1-.7-2.3.3-.2 1 2.4 1.1 2.4 2.6 0 1.4-2.1 1.6-2.5.8"></path><path stroke-width="1.55" d="M15.0 12.6l1.4 4.8 1.4-4.8"></path></svg>
             <span>Download CSV</span>
           </button>
         </div>
@@ -327,7 +327,7 @@
             <span id="rep-batch-count" class="lp-count">0 batches</span>
           </div>
           <button type="button" id="rep-csv-batches" class="ui-btn ghost sm">
-            <i data-lucide="download"></i>
+            <svg class="ui-csv-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><path stroke-width="1.55" d="M9.1 13.1a1.65 1.85 0 0 0-2.7 1.5v.8a1.65 1.85 0 0 0 2.7 1.5"></path><path stroke-width="1.55" d="M13.3 13.1c-.4-.6-2.1-.7-2.3.3-.2 1 2.4 1.1 2.4 2.6 0 1.4-2.1 1.6-2.5.8"></path><path stroke-width="1.55" d="M15.0 12.6l1.4 4.8 1.4-4.8"></path></svg>
             <span>Download CSV</span>
           </button>
         </div>
@@ -367,7 +367,7 @@
             <span>Branch Comparison Table</span>
           </div>
           <button type="button" id="rep-csv-branch-comp" class="ui-btn ghost sm">
-            <i data-lucide="download"></i>
+            <svg class="ui-csv-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><path stroke-width="1.55" d="M9.1 13.1a1.65 1.85 0 0 0-2.7 1.5v.8a1.65 1.85 0 0 0 2.7 1.5"></path><path stroke-width="1.55" d="M13.3 13.1c-.4-.6-2.1-.7-2.3.3-.2 1 2.4 1.1 2.4 2.6 0 1.4-2.1 1.6-2.5.8"></path><path stroke-width="1.55" d="M15.0 12.6l1.4 4.8 1.4-4.8"></path></svg>
             <span>Download CSV</span>
           </button>
         </div>
@@ -395,7 +395,7 @@
             <span>Session Comparison Table</span>
           </div>
           <button type="button" id="rep-csv-session-comp" class="ui-btn ghost sm">
-            <i data-lucide="download"></i>
+            <svg class="ui-csv-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><path stroke-width="1.55" d="M9.1 13.1a1.65 1.85 0 0 0-2.7 1.5v.8a1.65 1.85 0 0 0 2.7 1.5"></path><path stroke-width="1.55" d="M13.3 13.1c-.4-.6-2.1-.7-2.3.3-.2 1 2.4 1.1 2.4 2.6 0 1.4-2.1 1.6-2.5.8"></path><path stroke-width="1.55" d="M15.0 12.6l1.4 4.8 1.4-4.8"></path></svg>
             <span>Download CSV</span>
           </button>
         </div>

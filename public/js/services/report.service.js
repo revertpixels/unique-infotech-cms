@@ -27,26 +27,26 @@ import {
   fetchStudentPayments,
   calculateStudentFinancials,
   isStudentEligibleForDues
-} from './payment.service.js?v=1.8.213';
+} from './payment.service.js?v=1.8.214';
 import {
   evaluateKidsPendingBills,
   buildKidsPaymentLedger,
   syncOpenKidsBills,
   isKidsStudentEligible,
   buildApprovedBreakMonthsMap
-} from '../utils/school-billing.js?v=1.8.213';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.213';
+} from '../utils/school-billing.js?v=1.8.214';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.214';
 import {
   todayISO,
   fmtDate,
   getOrgTimezone
-} from '../utils/session-rules.js?v=1.8.213';
-import { formatINR } from '../utils/formatter.js?v=1.8.213';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.213';
-import { formatNameWithCode } from '../utils/entity-labels.js?v=1.8.213';
-import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.213';
-import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.213';
-import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.213';
+} from '../utils/session-rules.js?v=1.8.214';
+import { formatINR } from '../utils/formatter.js?v=1.8.214';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.214';
+import { formatNameWithCode } from '../utils/entity-labels.js?v=1.8.214';
+import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.214';
+import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.214';
+import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.214';
 
 const CACHE_KEY = 'financialReports';
 export const CACHE_STALE_MS = 30000;
@@ -3668,7 +3668,7 @@ export function openPrintSheet({
   .pr-meta { text-align: right; font-size: 10.5px; color: #525252; line-height: 1.55; flex-shrink: 0; }
   .pr-filters { background: #EEF0FA; border: 1px solid #D8DDF2; border-radius: 6px; padding: 7px 11px; margin-bottom: 14px; font-size: 11px; color: #262E70; font-weight: 600; }
   .pr-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 9px; margin-bottom: 16px; }
-  .pr-box { border: 1px solid #EAEAEA; border-radius: 8px; padding: 9px 11px; background: #F6F6F8; break-inside: avoid; }
+  .pr-box { border: 1px solid #EAEAEA; border-radius: 6px; padding: 9px 11px; background: #F6F6F8; break-inside: avoid; }
   .pr-k { font-size: 9.5px; font-weight: 800; text-transform: uppercase; color: #6B6B6B; letter-spacing: .05em; }
   .pr-v { font-size: 14.5px; font-weight: 800; color: #171717; margin-top: 3px; font-variant-numeric: tabular-nums; }
   .pr-s { font-size: 10px; color: #525252; margin-top: 2px; }
@@ -3677,7 +3677,7 @@ export function openPrintSheet({
   .pr-sec-note { font-size: 11px; color: #525252; margin-bottom: 8px; }
   .pr-sub-h { margin: 10px 0 4px; font-size: 11.5px; font-weight: 700; color: #171717; }
   .pr-charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0 10px; }
-  .pr-chart-box { border: 1px solid #EAEAEA; border-radius: 8px; padding: 10px; background: #FFFFFF; break-inside: avoid; page-break-inside: avoid; }
+  .pr-chart-box { border: 1px solid #EAEAEA; border-radius: 6px; padding: 10px; background: #FFFFFF; break-inside: avoid; page-break-inside: avoid; }
   .pr-chart-title { font-size: 11px; font-weight: 700; color: #374151; margin-bottom: 6px; }
   .uich-wrap { position: relative; }
   .uich-donut-wrap { display: flex; align-items: center; gap: 14px; flex-wrap: nowrap; }

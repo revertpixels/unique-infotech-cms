@@ -94,37 +94,31 @@
         </div>
 
         <!-- Financial Metrics -->
-        <div class="pf-metrics-grid">
-          <div class="pf-metric-card">
-            <div class="pf-metric-icon bg-indigo"><i data-lucide="wallet"></i></div>
-            <div class="pf-metric-data">
-              <span class="pf-metric-label">Monthly Fee Rate</span>
-              <strong class="pf-metric-val" id="sf-m-rate">₹0</strong>
-              <span class="pf-metric-sub" id="sf-m-start">Ongoing billing</span>
+        <div class="rc-scope pf-stats-scope">
+          <div class="rc-stat-strip is-compact cols-4">
+            <div class="rc-stat-cell kpi-teal">
+              <span class="rc-stat-ic"><i data-lucide="wallet"></i></span>
+              <span class="rc-stat-label">Monthly Fee Rate</span>
+              <div class="rc-stat-val" id="sf-m-rate">₹0</div>
+              <div class="rc-stat-meta"><span class="rc-chip" id="sf-m-start">Ongoing billing</span></div>
             </div>
-          </div>
-          <div class="pf-metric-card">
-            <div class="pf-metric-icon bg-green"><i data-lucide="check-circle-2"></i></div>
-            <div class="pf-metric-data">
-              <span class="pf-metric-label">Paid Months</span>
-              <strong class="pf-metric-val text-success" id="sf-m-paid">₹0</strong>
-              <span class="pf-metric-sub" id="sf-m-paid-count">0 bills settled</span>
+            <div class="rc-stat-cell kpi-green">
+              <span class="rc-stat-ic"><i data-lucide="check-circle-2"></i></span>
+              <span class="rc-stat-label">Paid Months</span>
+              <div class="rc-stat-val text-success" id="sf-m-paid">₹0</div>
+              <div class="rc-stat-meta"><span class="rc-chip" id="sf-m-paid-count">0 bills settled</span></div>
             </div>
-          </div>
-          <div class="pf-metric-card">
-            <div class="pf-metric-icon bg-amber"><i data-lucide="clock"></i></div>
-            <div class="pf-metric-data">
-              <span class="pf-metric-label">Unpaid Fee Due</span>
-              <strong class="pf-metric-val text-danger" id="sf-m-due">₹0</strong>
-              <span class="pf-metric-sub" id="sf-m-due-count">0 bills unpaid</span>
+            <div class="rc-stat-cell kpi-red">
+              <span class="rc-stat-ic"><i data-lucide="clock"></i></span>
+              <span class="rc-stat-label">Unpaid Fee Due</span>
+              <div class="rc-stat-val text-danger" id="sf-m-due">₹0</div>
+              <div class="rc-stat-meta"><span class="rc-chip" id="sf-m-due-count">0 bills unpaid</span></div>
             </div>
-          </div>
-          <div class="pf-metric-card">
-            <div class="pf-metric-icon bg-rose"><i data-lucide="alert-triangle"></i></div>
-            <div class="pf-metric-data">
-              <span class="pf-metric-label">Late Fine Today</span>
-              <strong class="pf-metric-val text-danger" id="sf-m-late">₹0</strong>
-              <span class="pf-metric-sub" id="sf-late-rule-sub">—</span>
+            <div class="rc-stat-cell kpi-amber">
+              <span class="rc-stat-ic"><i data-lucide="alert-triangle"></i></span>
+              <span class="rc-stat-label">Late Fine Today</span>
+              <div class="rc-stat-val text-danger" id="sf-m-late">₹0</div>
+              <div class="rc-stat-meta"><span class="rc-chip" id="sf-late-rule-sub">—</span></div>
             </div>
           </div>
         </div>

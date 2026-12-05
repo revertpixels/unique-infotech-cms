@@ -61,20 +61,20 @@
 
     <!-- 3. Tabs Nav Skeleton -->
     <div class="sp-tabs-nav" style="pointer-events: none;">
-      <div class="skel" style="height: 44px; border-radius: 10px;"></div>
-      <div class="skel" style="height: 44px; border-radius: 10px;"></div>
-      <div class="skel" style="height: 44px; border-radius: 10px;"></div>
-      <div class="skel" style="height: 44px; border-radius: 10px;"></div>
+      <div class="skel" style="height: 44px; border-radius: var(--radius, 6px);"></div>
+      <div class="skel" style="height: 44px; border-radius: var(--radius, 6px);"></div>
+      <div class="skel" style="height: 44px; border-radius: var(--radius, 6px);"></div>
+      <div class="skel" style="height: 44px; border-radius: var(--radius, 6px);"></div>
     </div>
 
     <!-- 4. Tab Content Card Skeleton -->
     <div class="lp-card" style="padding: 24px;">
-      <div class="skel" style="width: 160px; height: 20px; border-radius: 6px; margin-bottom: 20px;"></div>
+      <div class="skel" style="width: 160px; height: 20px; border-radius: var(--radius, 6px); margin-bottom: 20px;"></div>
       <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px;">
-        <div class="skel" style="height: 60px; border-radius: 8px;"></div>
-        <div class="skel" style="height: 60px; border-radius: 8px;"></div>
-        <div class="skel" style="height: 60px; border-radius: 8px;"></div>
-        <div class="skel" style="height: 60px; border-radius: 8px;"></div>
+        <div class="skel" style="height: 60px; border-radius: var(--radius, 6px);"></div>
+        <div class="skel" style="height: 60px; border-radius: var(--radius, 6px);"></div>
+        <div class="skel" style="height: 60px; border-radius: var(--radius, 6px);"></div>
+        <div class="skel" style="height: 60px; border-radius: var(--radius, 6px);"></div>
       </div>
     </div>
   </div>
@@ -156,41 +156,41 @@
     </div>
 
     <!-- 2. KPI Metric Stat Cards (4 Cards) -->
-    <div class="sp-stats-wrapper">
-      <div class="lp-stats sp-stats-grid-4">
-        <div class="lp-stat indigo">
-          <div class="lp-stat-ic"><i data-lucide="wallet"></i></div>
-          <div class="lp-stat-txt">
-            <span class="lp-stat-label">Total Fee</span>
-            <span class="lp-stat-value" id="sp-m-total-fee">-</span>
-            <span class="lp-stat-sub">Course package</span>
+    <div class="sp-stats-wrapper rc-scope">
+      <div class="rc-stat-strip is-compact cols-4 sp-stats-grid-4">
+        <div class="rc-stat-cell kpi-indigo">
+          <span class="rc-stat-ic"><i data-lucide="wallet"></i></span>
+          <span class="rc-stat-label">Total Fee</span>
+          <div class="rc-stat-val" id="sp-m-total-fee">-</div>
+          <div class="rc-stat-meta">
+            <span class="rc-chip">Course package</span>
           </div>
         </div>
-        <div class="lp-stat green sp-stat-paid-card">
-          <div class="lp-stat-ic"><i data-lucide="check-circle"></i></div>
-          <div class="lp-stat-txt">
-            <span class="lp-stat-label">Paid Amount</span>
-            <span class="lp-stat-value text-success" id="sp-m-paid">-</span>
-            <span class="lp-stat-sub" id="sp-progress-text">0% of total</span>
-            <div class="sp-stat-bar-track">
-              <div class="sp-stat-bar-fill" id="sp-stats-bar-fill" style="width: 0%;"></div>
-            </div>
+        <div class="rc-stat-cell kpi-green sp-stat-paid-card">
+          <span class="rc-stat-ic"><i data-lucide="check-circle"></i></span>
+          <span class="rc-stat-label">Paid Amount</span>
+          <div class="rc-stat-val text-success" id="sp-m-paid">-</div>
+          <div class="rc-stat-bar" aria-hidden="true">
+            <i id="sp-stats-bar-fill" style="width: 0%;"></i>
+          </div>
+          <div class="rc-stat-meta">
+            <span class="rc-chip" id="sp-progress-text">0% of total</span>
           </div>
         </div>
-        <div class="lp-stat red" id="sp-m-card-outstanding">
-          <div class="lp-stat-ic"><i data-lucide="alert-circle"></i></div>
-          <div class="lp-stat-txt">
-            <span class="lp-stat-label">Outstanding</span>
-            <span class="lp-stat-value text-danger" id="sp-m-outstanding">-</span>
-            <span class="lp-stat-sub" id="sp-m-outstanding-sub">Balance due</span>
+        <div class="rc-stat-cell kpi-red" id="sp-m-card-outstanding">
+          <span class="rc-stat-ic"><i data-lucide="alert-circle"></i></span>
+          <span class="rc-stat-label">Outstanding</span>
+          <div class="rc-stat-val is-danger" id="sp-m-outstanding">-</div>
+          <div class="rc-stat-meta">
+            <span class="rc-chip is-danger" id="sp-m-outstanding-sub">Balance due</span>
           </div>
         </div>
-        <div class="lp-stat violet">
-          <div class="lp-stat-ic"><i data-lucide="list-checks"></i></div>
-          <div class="lp-stat-txt">
-            <span class="lp-stat-label">Installments</span>
-            <span class="lp-stat-value" id="sp-m-inst-paid">-</span>
-            <span class="lp-stat-sub">Paid of scheduled</span>
+        <div class="rc-stat-cell kpi-teal">
+          <span class="rc-stat-ic"><i data-lucide="list-checks"></i></span>
+          <span class="rc-stat-label">Installments</span>
+          <div class="rc-stat-val" id="sp-m-inst-paid">-</div>
+          <div class="rc-stat-meta">
+            <span class="rc-chip">Paid of scheduled</span>
           </div>
         </div>
       </div>

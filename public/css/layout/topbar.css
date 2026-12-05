@@ -175,7 +175,7 @@
   align-items: center;
   gap: 10px;
   padding: 4px 8px 4px 4px;
-  border-radius: 12px;
+  border-radius: var(--radius, 6px);
   border: 1px solid transparent;
   background: transparent;
   font: inherit;
@@ -258,7 +258,7 @@
   max-width: min(320px, calc(100vw - 24px));
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius, 6px);
   padding: 6px;
   box-shadow: 0 12px 32px rgba(16, 24, 40, .14);
   z-index: 90;
@@ -299,7 +299,7 @@
   width: 100%;
   padding: 9px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius, 6px);
   background: transparent;
   font: inherit;
   font-size: 13.5px;

@@ -11,21 +11,21 @@ import {
   serverTimestamp,
   runTransaction
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.214';
-import { openPopup } from '../components/modal.js?v=1.8.214';
-import { createSelect } from '../components/ui-select.js?v=1.8.214';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.214';
-import { openMenu } from '../components/ui-menu.js?v=1.8.214';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.214';
-import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.214';
-import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.214';
-import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.214';
-import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.214';
-import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.214';
-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.214';
-import { todayISO } from '../utils/session-rules.js?v=1.8.214';
-import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.214';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.214';
+import { showToast } from '../components/toast.js?v=1.8.215';
+import { openPopup } from '../components/modal.js?v=1.8.215';
+import { createSelect } from '../components/ui-select.js?v=1.8.215';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.215';
+import { openMenu } from '../components/ui-menu.js?v=1.8.215';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.215';
+import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.215';
+import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.215';
+import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.215';
+import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.215';
+import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.215';
+import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.215';
+import { todayISO } from '../utils/session-rules.js?v=1.8.215';
+import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.215';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.215';
 import {
   fetchStudentPayments,
   recordPaymentTx,
@@ -39,8 +39,8 @@ import {
   getExamFeeEligibility,
   hasExamPaymentRecord,
   isExamFeePaid
-} from '../services/payment.service.js?v=1.8.214';
-import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.214';
+} from '../services/payment.service.js?v=1.8.215';
+import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.215';
 import {
   isBreakOverdueReturn,
   formatBreakStatusText,
@@ -52,14 +52,14 @@ import {
   syncOpenKidsBills,
   formatKidsPaymentForLabel,
   kidsPaymentPillClass
-} from '../utils/school-billing.js?v=1.8.214';
-import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.214';
+} from '../utils/school-billing.js?v=1.8.215';
+import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.215';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.214';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.214';
+} from '../utils/school-break-modals.js?v=1.8.215';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.215';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -70,7 +70,7 @@ import {
   patchYouthStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.214';
+} from '../services/report.service.js?v=1.8.215';
 
 const COL = 'students';
 const QUALIFICATIONS = ['VIII Pass', 'Secondary (X) Pass', 'Higher Secondary (XII) Pass', 'ITI', 'Diploma', 'Undergraduate (Graduate)', 'Postgraduate', 'Other'];

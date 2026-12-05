@@ -1,13 +1,13 @@
 import { db } from '../config/firebase-config.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.214';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.215';
 import { collection, getDocs, query, where, doc, addDoc, updateDoc, deleteDoc, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { createSelect } from '../components/ui-select.js';
 import { openMenu } from '../components/ui-menu.js';
 import { confirmDialog } from '../components/ui-confirm.js';
 import { showToast } from '../components/toast.js';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.214';
-import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.214';
-import { isCourseActive } from '../utils/session-rules.js?v=1.8.214';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.215';
+import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.215';
+import { isCourseActive } from '../utils/session-rules.js?v=1.8.215';
 import {
   parseLevelNumber,
   hasValidLevelNumber,
@@ -16,14 +16,14 @@ import {
   formatMissingLevelNumberBanner,
   saveKidsLevelTx,
   deleteKidsLevelTx
-} from '../utils/course-rank.js?v=1.8.214';
+} from '../utils/course-rank.js?v=1.8.215';
 import {
   ensureReferenceData,
   getCachedReferenceData,
   scopeReferenceDataByCtx,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.214';
+} from '../services/report.service.js?v=1.8.215';
 
 const ENDED = ['ended', 'closed', 'completed', 'archived', 'cancelled'];
 const LOCK_FIELDS = { admission: 'Admission fee', installment: 'Installment amount', material: 'Material fee' };
@@ -46,7 +46,16 @@ const num = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? M
 const rs = (n) => 'Rs ' + (Number(n) || 0).toLocaleString('en-IN');
 const lvlOf = (c) => [1, 2, 3].includes(Number(c && c.level)) ? Number(c.level) : 1;
 
-export async function mount({ ctx, profile }) {
+let activeMountToken = 0;
+
+export function unmount() {
+  activeMountToken += 1;
+}
+
+export async function mount({ container, ctx, profile }) {
+  const mountToken = ++activeMountToken;
+  const hostEl = container || (typeof document !== 'undefined' ? document.getElementById('view') : null);
+  const isMounted = () => mountToken === activeMountToken && (!hostEl || document.body.contains(hostEl));
   try {
     const isHead = profile && profile.role === 'branch_head';
     const mode = ctx === 'school' ? 'school' : 'youth';
@@ -515,7 +524,7 @@ export async function mount({ ctx, profile }) {
         document.body.style.overflow = prevOverflow;
         if (back.parentNode) back.parentNode.removeChild(back);
         if (triggerEl && typeof triggerEl.focus === 'function') {
-          try { triggerEl.focus(); } catch (e) {}
+          try { triggerEl.focus(); } catch (e) { }
         }
       }
 
@@ -751,6 +760,7 @@ export async function mount({ ctx, profile }) {
 
     // ---------- table ----------
     function render() {
+      if (!isMounted()) return;
       const tbody = $('cs-rows');
       if (!tbody || !$('cs-count')) return;
       tbody.textContent = '';
@@ -912,44 +922,52 @@ export async function mount({ ctx, profile }) {
         if (!forceRefresh) {
           const cachedMeta = getCachedReferenceData(profile);
           if (cachedMeta) {
+            if (!isMounted()) return;
             applySchoolMeta(cachedMeta);
             render();
             if (!background && isCacheStale(cachedMeta)) {
-              load({ forceRefresh: true, background: true }).catch(() => {});
+              load({ forceRefresh: true, background: true }).catch(() => { });
             }
             return;
           }
         }
         const skelTask = !background
-          ? scheduleDelayedSkeleton(() => { setState('Loading levels...', ''); }, 300)
+          ? scheduleDelayedSkeleton(() => { if (isMounted()) setState('Loading levels...', ''); }, 300)
           : null;
         try {
           const meta = await ensureReferenceData({ forceRefresh, profile });
           if (skelTask) skelTask.cancel();
+          if (!isMounted()) return;
           applySchoolMeta(meta);
         } catch (e) {
           if (skelTask) skelTask.cancel();
+          if (!isMounted()) return;
           if (!background) {
             console.error('[courses] load failed', e);
             showToast({ type: 'error', message: 'Could not load ' + T.many + ' (' + (e.code || 'error') + ')' });
             all = []; byId = {}; batches = [];
           }
         }
+        if (!isMounted()) return;
         render();
         return;
       }
       try {
         await loadBatches();
+        if (!isMounted()) return;
         const snap = await getDocs(collection(db, 'courses'));
+        if (!isMounted()) return;
         all = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).filter((r) => (r.ctx || 'youth') === mode);
         byId = {};
         all.forEach((c) => { byId[c.id] = c; });
         all.sort((a, b) => Y ? (lvlOf(a) - lvlOf(b) || (a.code || '').localeCompare(b.code || '')) : (a.name || '').localeCompare(b.name || '', undefined, { numeric: true }));
       } catch (e) {
+        if (!isMounted()) return;
         console.error('[courses] load failed', e);
         showToast({ type: 'error', message: 'Could not load ' + T.many + ' (' + (e.code || 'error') + ')' });
         all = []; byId = {};
       }
+      if (!isMounted()) return;
       render();
     }
     async function toggle(r) {
@@ -1011,12 +1029,16 @@ export async function mount({ ctx, profile }) {
           });
         }
         window.dispatchEvent(new CustomEvent('uic:meta-mutated', { detail: { reason: 'course:save' } }));
+        if (!isMounted()) return;
         saving = false; closeForm(); await load({ forceRefresh: true });
+        if (!isMounted()) return;
         showToast({ type: 'success', message: (Y ? 'Course' : 'Level') + (wasEdit ? ' updated' : ' added') });
       } catch (e) {
+        if (!isMounted()) return;
         saving = false;
         if (e && e.code === 'duplicate-level-number') {
-          await load({ forceRefresh: true }).catch(() => {});
+          await load({ forceRefresh: true }).catch(() => { });
+          if (!isMounted()) return;
           showErrors({ levelNumber: e.message });
           refresh();
           setState(e.message, 'error');

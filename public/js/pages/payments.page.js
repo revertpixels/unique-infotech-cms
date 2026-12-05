@@ -1,14 +1,14 @@
 // payments.page.js — Payment History page for Youth Centre (#/payments) & Unique Kids (#/school-payments).
 // Follows Rule 1 (global toolbar session only, plain-text subtitle) & Rule 2 (shared [ Branch -> Batch ] box).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.214';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.214';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.214';
-import { openPopup } from '../components/modal.js?v=1.8.214';
-import { showToast } from '../components/toast.js?v=1.8.214';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.214';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.214';
-import { mountFrKpiStrip } from '../utils/fr-kpis.js?v=1.8.214';
+import { createSelect } from '../components/ui-select.js?v=1.8.215';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.215';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.215';
+import { openPopup } from '../components/modal.js?v=1.8.215';
+import { showToast } from '../components/toast.js?v=1.8.215';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.215';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.215';
+import { mountFrKpiStrip } from '../utils/fr-kpis.js?v=1.8.215';
 import {
   formatCourseOption,
   formatCourseCell,
@@ -16,13 +16,13 @@ import {
   formatBranchCell,
   formatBatchOption,
   formatCollectorLabel
-} from '../utils/entity-labels.js?v=1.8.214';
+} from '../utils/entity-labels.js?v=1.8.215';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.214';
+} from '../core/sessions.js?v=1.8.215';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -53,10 +53,10 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.214';
-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.214';
-import { kidsPaymentPillClass } from '../utils/school-billing.js?v=1.8.214';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.214';
+} from '../services/report.service.js?v=1.8.215';
+import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.215';
+import { kidsPaymentPillClass } from '../utils/school-billing.js?v=1.8.215';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.215';
 
 let state = null;
 let sessionListener = null;
@@ -201,7 +201,7 @@ function updateHeaderText() {
   const courseLbl = $('payh-course-label');
   if (courseLbl) courseLbl.textContent = isSchool ? 'Level' : 'Course';
   const cbTh = $('payh-th-cb');
-  if (cbTh) cbTh.textContent = isSchool ? 'Level & Batch' : 'Course, Branch & Batch';
+  if (cbTh) cbTh.textContent = isSchool ? 'Level' : 'Course & Branch';
   const tblEl = $('payh-table');
   if (tblEl) tblEl.classList.toggle('fr-kids-table', isSchool);
   const grid = $('payh-filter-grid');
@@ -1003,7 +1003,7 @@ function buildPaymentRow(entry) {
 
   const isSchool = state.ctx === 'school';
   const tdCourse = mk('td', 'fr-col-cb');
-  tdCourse.dataset.label = isSchool ? 'Level & Batch' : 'Course, Branch & Batch';
+  tdCourse.dataset.label = isSchool ? 'Level' : 'Course & Branch';
   const cb = formatCourseBranchDisplay(entry);
   const crModel = formatCourseCell({
     courseCode: isSchool ? '' : (cb.hasCourseCode ? cb.courseLabel : (entry.courseCode || '')),
@@ -1044,7 +1044,7 @@ function buildPaymentRow(entry) {
   if (!cbWrap.childNodes.length) cbWrap.textContent = '-';
   tdCourse.appendChild(cbWrap);
 
-  const tdFor = document.createElement('td');
+  const tdFor = mk('td', 'fr-col-for');
   tdFor.dataset.label = 'Payment For';
   const forWrap = document.createElement('div');
   const pCls = isSchool ? kidsPaymentPillClass(entry.type) : typePillClass(entry.type, entry.isAdmissionGroup);
@@ -1086,7 +1086,7 @@ function buildPaymentRow(entry) {
     }
   }
 
-  const tdFee = mk('td', 'num');
+  const tdFee = mk('td', 'num fr-col-fee');
   tdFee.dataset.label = 'Fee / Late';
   const feeWrap = document.createElement('div');
   feeWrap.appendChild(mk('span', 'fr-money', formatINR(entry.amount || 0)));

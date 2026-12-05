@@ -1589,15 +1589,15 @@ td.fr-action-td {
     padding-right: 12px;
   }
 
-  /* Payment History: 9 visible columns summing to 100% */
-  #payh-table thead th:nth-child(1) { width: 13%; }
-  #payh-table thead th:nth-child(2) { width: 18%; }
-  #payh-table thead th:nth-child(3) { width: 17%; }
-  #payh-table thead th:nth-child(4) { width: 12%; }
+  /* Payment History: 9 visible columns summing to 100% (Course & Branch compact, extra room for Payment For) */
+  #payh-table thead th:nth-child(1) { width: 12%; }
+  #payh-table thead th:nth-child(2) { width: 17%; }
+  #payh-table thead th:nth-child(3) { width: 13%; }
+  #payh-table thead th:nth-child(4) { width: 19%; }
   #payh-table thead th:nth-child(5) { width: 8%; }
-  #payh-table thead th:nth-child(6) { width: 8%; }
+  #payh-table thead th:nth-child(6) { width: 9%; }
   #payh-table thead th:nth-child(7) { width: 8%; }
-  #payh-table thead th:nth-child(8) { width: 10%; }
+  #payh-table thead th:nth-child(8) { width: 8%; }
   #payh-table thead th:nth-child(9),
   #payh-table th.fr-act-th,
   #payh-table td.fr-action-td { width: 6%; text-align: right; }
@@ -1614,18 +1614,45 @@ td.fr-action-td {
   #pend-table th.fr-act-th,
   #pend-table td.fr-action-td { width: 9%; text-align: right; }
 
-  /* Kids-only column widths (reclaims HO branch width so one-pill Payment For / Bill fit at 1280px+) */
-  #payh-table.fr-kids-table thead th:nth-child(1) { width: 11%; }
-  #payh-table.fr-kids-table thead th:nth-child(2) { width: 14%; }
-  #payh-table.fr-kids-table thead th:nth-child(3) { width: 14%; }
-  #payh-table.fr-kids-table thead th:nth-child(4) { width: 20%; }
+  /* Kids-only Payment History column widths */
+  #payh-table.fr-kids-table thead th:nth-child(1) { width: 12%; }
+  #payh-table.fr-kids-table thead th:nth-child(2) { width: 16%; }
+  #payh-table.fr-kids-table thead th:nth-child(3) { width: 15%; }
+  #payh-table.fr-kids-table thead th:nth-child(4) { width: 19%; }
   #payh-table.fr-kids-table thead th:nth-child(5) { width: 8%; }
   #payh-table.fr-kids-table thead th:nth-child(6) { width: 8%; }
-  #payh-table.fr-kids-table thead th:nth-child(7) { width: 9%; }
-  #payh-table.fr-kids-table thead th:nth-child(8) { width: 9%; }
+  #payh-table.fr-kids-table thead th:nth-child(7) { width: 8%; }
+  #payh-table.fr-kids-table thead th:nth-child(8) { width: 8%; }
   #payh-table.fr-kids-table thead th:nth-child(9),
   #payh-table.fr-kids-table th.fr-act-th,
-  #payh-table.fr-kids-table td.fr-action-td { width: 7%; text-align: right; }
+  #payh-table.fr-kids-table td.fr-action-td { width: 6%; text-align: right; }
+
+  /* Payment History (Youth + Kids) explicit header & cell alignment (v1.8.215) */
+  #payh-table.adm-table thead th:nth-child(1),
+  #payh-table.adm-table thead th:nth-child(2),
+  #payh-table.adm-table td.fr-col-date,
+  #payh-table.adm-table td.fr-col-student {
+    text-align: left;
+  }
+  #payh-table.adm-table thead th:nth-child(3),
+  #payh-table.adm-table thead th:nth-child(4),
+  #payh-table.adm-table thead th:nth-child(5),
+  #payh-table.adm-table thead th:nth-child(6),
+  #payh-table.adm-table thead th:nth-child(7),
+  #payh-table.adm-table thead th:nth-child(8),
+  #payh-table.adm-table td.fr-col-cb,
+  #payh-table.adm-table td.fr-col-for,
+  #payh-table.adm-table td.fr-col-mode,
+  #payh-table.adm-table td.fr-col-fee,
+  #payh-table.adm-table td.fr-col-received,
+  #payh-table.adm-table td.fr-rcpt-td {
+    text-align: center;
+  }
+  #payh-table.adm-table thead th:nth-child(9),
+  #payh-table.adm-table th.fr-act-th,
+  #payh-table.adm-table td.fr-action-td {
+    text-align: right;
+  }
 
   #pend-table.fr-kids-table thead th:nth-child(1) { width: 19%; }
   #pend-table.fr-kids-table thead th:nth-child(2) { width: 17%; }
@@ -1677,11 +1704,44 @@ td.fr-action-td {
     white-space: nowrap;
     text-align: left;
   }
+  #payh-table td.fr-col-cb > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+  }
+  #payh-table td.fr-col-cb .fr-sub-ellipsis {
+    text-align: center;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    line-height: 1.28;
+    margin-top: 2px;
+  }
+  #payh-table td.fr-col-for > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+  }
+  #payh-table td.fr-col-for .fr-sub-ellipsis,
+  #payh-table td.fr-col-fee .lp-sub {
+    text-align: center;
+  }
   #payh-table .fr-rcpt-link {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 4px;
     max-width: 100%;
+    margin-inline: auto;
     overflow: hidden;
   }
   #payh-table .fr-rcpt-link span {
@@ -1692,7 +1752,29 @@ td.fr-action-td {
   #payh-table .fr-rcpt-link svg.lucide {
     flex-shrink: 0;
   }
-  #payh-table .fr-cb-inline,
+  #payh-table .fr-cb-inline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline: auto;
+    white-space: normal;
+  }
+  #payh-table .pill.fr-cb-branch {
+    padding: 2px 7px;
+  }
+  #payh-table .fr-cb-name {
+    min-width: 0;
+    flex: 0 1 auto;
+    white-space: normal;
+    text-align: center;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: break-word;
+  }
   #pend-table .fr-cb-inline {
     display: flex;
     align-items: center;
@@ -1702,7 +1784,6 @@ td.fr-action-td {
     overflow: hidden;
     white-space: nowrap;
   }
-  #payh-table .fr-cb-name,
   #pend-table .fr-cb-name {
     min-width: 0;
     flex: 0 1 auto;
@@ -1718,7 +1799,21 @@ td.fr-action-td {
   #pend-table .fr-cb-branch {
     flex-shrink: 0;
   }
-  #payh-table td:nth-child(4) .pill,
+  #payh-table td.fr-col-for .pill,
+  #payh-table td:nth-child(4) .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    text-align: center;
+    line-height: 1.28;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    vertical-align: middle;
+  }
   #pend-table.fr-kids-table td:nth-child(3) .pill,
   #payh-table td.fr-col-mode .la-mode {
     max-width: 100%;

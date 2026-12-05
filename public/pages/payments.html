@@ -9,13 +9,17 @@
       <span id="payh-scope-badge" class="fr-chip" hidden></span>
       <div class="ui-input-wrap lp-head-search-wrap fr-head-search">
         <i data-lucide="search"></i>
-        <input type="search" id="payh-search" class="ui-input" placeholder="Search name, ID, phone, receipt" autocomplete="off" aria-label="Search payments" />
+        <input type="search" id="payh-search" class="ui-input" placeholder="Search name, ID, phone, receipt"
+          autocomplete="off" aria-label="Search payments" />
       </div>
-      <button type="button" class="ui-btn ghost lp-refresh" id="payh-refresh" aria-label="Refresh payments" title="Refresh">
+      <button type="button" class="ui-btn ghost lp-refresh" id="payh-refresh" aria-label="Refresh payments"
+        title="Refresh">
         <i data-lucide="refresh-cw" aria-hidden="true"></i>
       </button>
-      <button type="button" class="ui-btn ghost rc-icon-btn fr-head-icon" id="payh-export-csv" aria-label="Export CSV" title="Export CSV">
-        <svg class="ui-csv-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <button type="button" class="ui-btn ghost rc-icon-btn fr-head-icon" id="payh-export-csv" aria-label="Export CSV"
+        title="Export CSV">
+        <svg class="ui-csv-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+          stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path>
           <polyline points="14 2 14 8 20 8"></polyline>
           <path stroke-width="1.55" d="M9.1 13.1a1.65 1.85 0 0 0-2.7 1.5v.8a1.65 1.85 0 0 0 2.7 1.5"></path>
@@ -23,7 +27,8 @@
           <path stroke-width="1.55" d="M15.0 12.6l1.4 4.8 1.4-4.8"></path>
         </svg>
       </button>
-      <button type="button" class="ui-btn ghost rc-icon-btn fr-head-icon" id="payh-print" aria-label="Daily cash report" title="Daily cash report">
+      <button type="button" class="ui-btn ghost rc-icon-btn fr-head-icon" id="payh-print" aria-label="Daily cash report"
+        title="Daily cash report">
         <i data-lucide="printer" aria-hidden="true"></i>
       </button>
     </div>
@@ -136,7 +141,8 @@
       <i data-lucide="alert-circle" style="color:var(--danger);"></i>
       <h3>Could not load payment history</h3>
       <p id="payh-error-msg">Unable to load payment records right now.</p>
-      <button type="button" class="ui-btn primary" id="payh-retry"><i data-lucide="refresh-cw"></i><span>Retry</span></button>
+      <button type="button" class="ui-btn primary" id="payh-retry"><i
+          data-lucide="refresh-cw"></i><span>Retry</span></button>
     </div>
 
     <div class="adm-scroll" id="payh-scroll-wrap">
@@ -145,7 +151,7 @@
           <tr>
             <th>Date</th>
             <th>Student</th>
-            <th id="payh-th-cb">Course, Branch &amp; Batch</th>
+            <th id="payh-th-cb">Course &amp; Branch</th>
             <th>Payment For</th>
             <th>Mode</th>
             <th class="num">Fee / Late</th>

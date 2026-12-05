@@ -39,6 +39,24 @@
 
 ---
 
+### [2026-12-05 13:15] Version 1.8.215 — Payment History Column Layout, Batch Restoration + Step 2 Verification Fixes
+
+**What was built / changed:**
+- **Step 0 (`v1.8.214` Live Hosting Deploy):** Verified clean `main` (`16ec596`), deployed `firebase deploy --only hosting` (`191` files -> `https://unique-infotech-cms.web.app`), and smoke-checked live `window.__BUILD__ = '1.8.214'` with `0` console errors.
+- **Part 1 — Payment History (`#/payments` & `#/school-payments`) Column Alignment, Width Rebalance & Batch Line Preservation:** Renamed column 3 header ONLY (`Course, Branch & Batch` -> `Course & Branch` on Youth; `Level & Batch` -> `Level` on Kids) in `public/pages/payments.html` and `public/js/pages/payments.page.js`, while keeping `entry.batchName` subtitle + tooltip intact inside every cell (reverted an earlier accidental removal during Step A/B correction) and leaving CSV exports (`Course, Branch & Batch` / `Level & Batch`), Pending & Overdue (`#pend-table`), filters, and math untouched. In `public/css/pages/financial-reports.css`, aligned `Date` & `Student` left, `Course & Branch`/`Level`, `Payment For`, `Mode`, `Fee / Late`, `Received`, & `Receipt` center (including pills, batch lines & subtitles), and `Action` right; rebalanced desktop widths (`12/17/13/19/8/9/8/8/6` Youth, `12/16/15/19/8/8/8/8/6` Kids) so `Full course fee + Study material` and long batch names wrap centered cleanly without clipping or horizontal overflow across `1280px`, `1366px`, `1920px`, and `360px`.
+- **Step 2 Investigation Fixes:** (a) Updated `verify-v18214.mjs` to wait for async Dashboard KPI completion and confirmed `100%` `BEFORE` (`f551f46`) === `AFTER` (`v1.8.215`) parity across all `8` Youth and `6` Kids Dashboard cards; (b) Fixed `verify-v18208.mjs:467` `csRows` race in `public/js/pages/courses.page.js` by adding `unmount()` and `activeMountToken` (`isMounted()`) stale-mount guards, proven with `3` consecutive `9/9` `run-emu-suite.mjs` passes (`27/27`); (c) Audited receipt numbering (`counters/rcpt_<org>_<YY>_<type>_<branchCode>` + `formatShortReceipt()`), confirming intentional per-type/per-branch counters with zero changes.
+- **Super Admin Email Check:** `firestore.rules`, `storage.rules`, and `functions/index.js` remain completely untouched (`git diff` empty).
+
+**Files touched (`61` modified + report/log):**
+- CODE / MARKUP / VERSION (`6`): `public/pages/payments.html`, `public/js/pages/payments.page.js`, `public/css/pages/financial-reports.css`, `public/js/pages/courses.page.js`, `public/index.html`, `public/js/core/app.js`
+- VERSION BUMP ONLY (`55`): `public/pages/{batches,login}.html` + `53` ES modules bumped from `?v=1.8.214` to `?v=1.8.215`
+- REPORTS CREATED: `docs/reports/v1.8.215-report.md`, `docs/reports/v1.8.215-changes.txt`
+
+**Tested on:**
+- `tools/check-imports.js` (`122` files, `0` errors), `audit-static.mjs` (`0` BOMs, `409` `?v=1.8.215` refs), `run-tests.mjs` (`SECTION 19` + all unit suites), `verify-v18215.mjs` (`1280/1366/1920/360px`, Youth + Kids, `0` overflow/clipping), `verify-v18214.mjs --mode=after` vs `BEFORE` (`f551f46`), `verify-dashboard.mjs`, `verify-v18212-sweep.mjs`, `verify-v18212-roles-flows.mjs`, `verify-v18213-fixed-billing.mjs`, and `3` consecutive passes of `run-emu-suite.mjs` (`27/27`, `0` errors): ✅ ALL PASSED.
+
+---
+
 ### [2026-12-05 12:00] Version 1.8.214 — Classic KPI Strips Everywhere, Uniform 6px Corners & Inline CSV Icon
 
 **What was built / changed:**

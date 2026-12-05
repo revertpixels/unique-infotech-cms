@@ -1,0 +1,48 @@
+v1.8.220 - Students Page: Activity Filter Kids-Only & Selection Mode Toggle
+
+NEW FILES / ARTIFACTS:
+- docs/reports/v1.8.220-report.md
+- docs/reports/v1.8.220-changes.txt
+- docs/reports/v1.8.220-screens/before-students-{youth,kids}-1366.png
+- docs/reports/v1.8.220-screens/after-students-youth-{off,on}-{1366,360}.png
+- docs/reports/v1.8.220-screens/after-students-youth-note-1366.png
+- docs/reports/v1.8.220-screens/after-students-kids-{off,on}-{1366,360}.png
+
+MODIFIED CODE / CSS / HTML (6 functional files + 58 ?v=1.8.220 version bump files):
+- public/js/utils/student-cleanup.js
+    Added createStudentSelectionController for shared Youth (#/students) and Kids (#/school-students)
+    selection mode: hides checkboxes until toggled via #adm-select-toggle ("Select students"), supports
+    current-page header selection + "Select all M matching students" link + "Clear" link, persists across
+    pagination pages, auto-clears with #adm-sel-note ("Selection cleared because filters or search changed.")
+    when search/filters change, and gates Drop / Delete permanently to Super Admin. Updated
+    exportStudentsSelectionCsv to omit Kids-only activity columns for Youth exports.
+- public/css/pages/admissions.css
+    Added .adm-card-head-right, .adm-select-toggle (+ .is-active), .adm-col-check[hidden], .adm-sel-note,
+    .adm-bulk-link, and @media (max-width: 900px) mobile card styling for .adm-col-check.
+- public/pages/admissions.html
+    Added #adm-select-toggle ("Select students"), #adm-sel-note, and default-hidden #adm-th-check header;
+    removed #adm-th-activity column from Youth Students table.
+- public/pages/school-admissions.html
+    Added #adm-select-toggle ("Select students"), #adm-sel-note, and default-hidden #adm-th-check header;
+    preserved #adm-th-activity header for Kids Students.
+- public/js/pages/admissions.page.js
+    Removed Youth Activity filter (back to 5 filters), Last activity column (7 default columns), activityOf
+    helper, and Youth payment-history load while preserving Status Due / Fees paid subtitles; wired
+    createStudentSelectionController (and preserved openDeleteStudentsModal import for 3-dot Delete permanently).
+- public/js/pages/school-admissions.page.js
+    Preserved Kids Activity filter (6 filters), Last activity column, and Due / No dues subtitles; wired
+    createStudentSelectionController (and preserved openDeleteStudentsModal import for 3-dot Delete permanently).
+- docs/02-PROGRESS-LOG.md
+    Prepended v1.8.220 changelog entry.
+- Version bump (node tools/bump-version.js 1.8.220):
+    Updated APP_VERSION, window.__BUILD__, and all ?v=1.8.220 query strings across 60 files in public/.
+
+VERIFICATION SUMMARY (ALL PASSED AFTER FINAL APP EDIT, EXIT 0, 0 CONSOLE ERRORS):
+- node tools/check-imports.js (124 files, 517 imports, 503 exports; zero stale ?v= in public/)
+- verify-v18220.mjs (Youth 5 filters / Kids 6 filters, selection toggle OFF/ON desktop+360px, pagination
+  persistence, Select all N matching, filter/search clear note, bulk delete + backup + deletionLog,
+  school_head & branch_head role gating, branch_head Youth Aadhaar + docs/* edit & Aadhaar delete 403 block)
+- verify-v18216.mjs, verify-v18217.mjs, verify-v18218.mjs, verify-v18219.mjs, verify-dashboard.mjs
+- run-tests.mjs (all unit tests)
+- run-emu-suite.mjs (9/9 suites: v18211, v18210, v18209, v18208, v18205, v18204-pagination, v18201,
+  kids-break-v196, emulator-runner)

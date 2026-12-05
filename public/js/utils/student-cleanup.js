@@ -15,8 +15,8 @@ import {
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { ref as storageRef, deleteObject } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js';
-import { showToast } from '../components/toast.js?v=1.8.219';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.219';
+import { showToast } from '../components/toast.js?v=1.8.220';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.220';
 import {
   openStudentActionModal,
   smAlert,
@@ -25,11 +25,11 @@ import {
   smTypeConfirm,
   smButtons,
   smNote
-} from '../components/student-action-modal.js?v=1.8.219';
-import { formatINR, formatDateIN, formatPersonName } from './formatter.js?v=1.8.219';
-import { todayISO } from './session-rules.js?v=1.8.219';
-import { computeKidsStudentDues } from './school-billing.js?v=1.8.219';
-import { downloadCsv } from '../services/report.service.js?v=1.8.219';
+} from '../components/student-action-modal.js?v=1.8.220';
+import { formatINR, formatDateIN, formatPersonName } from './formatter.js?v=1.8.220';
+import { todayISO } from './session-rules.js?v=1.8.220';
+import { computeKidsStudentDues } from './school-billing.js?v=1.8.220';
+import { downloadCsv } from '../services/report.service.js?v=1.8.220';
 
 export const ACTIVITY_FILTER_OPTIONS = [
   { value: 'all', label: 'All activity', icon: 'activity' },
@@ -234,13 +234,13 @@ export function exportStudentsSelectionCsv({
     isSchool ? 'Branch' : 'Branch / Session',
     'Admission Date',
     'Status',
-    'Current Due (INR)',
-    'Last Activity Date',
-    'Last Activity Source'
+    'Current Due (INR)'
   ];
+  if (isSchool) {
+    headers.push('Last Activity Date', 'Last Activity Source');
+  }
   const rows = studentsList.map((s) => {
-    const act = activityOf(s) || {};
-    return [
+    const row = [
       s.studentId || s.id || '',
       formatPersonName(s.name || '') || '',
       formatPersonName(s.guardianName || '') || '',
@@ -250,10 +250,13 @@ export function exportStudentsSelectionCsv({
       branchOrSessionOf(s) || '',
       s.admissionDate ? formatDateIN(s.admissionDate) : '',
       s.status || 'active',
-      Number(dueOf(s) || 0),
-      act.date ? formatDateIN(act.date) : '',
-      act.source || ''
+      Number(dueOf(s) || 0)
     ];
+    if (isSchool) {
+      const act = activityOf(s) || {};
+      row.push(act.date ? formatDateIN(act.date) : '', act.source || '');
+    }
+    return row;
   });
   downloadCsv(`students-selected-${isSchool ? 'kids' : 'youth'}-${todayISO()}.csv`, headers, rows);
 }
@@ -791,4 +794,229 @@ export async function openDeleteStudentsModal({
       check();
     }
   });
+}
+
+/**
+ * Shared selection-mode controller for Youth (#/students) and Kids (#/school-students).
+ * Checkboxes stay hidden until toggled via the "Select students" icon button in the card header.
+ * Selection persists across pages and clears automatically when search or filters change.
+ */
+export function createStudentSelectionController({
+  ctx = 'youth',
+  isSuper = false,
+  toggleBtn = null,
+  thCheck = null,
+  selectAllEl = null,
+  bulkBar = null,
+  noteEl = null,
+  tableEl = null,
+  onRender = () => {},
+  getExportOptions = () => ({}),
+  getDropOptions = () => ({}),
+  getDeleteOptions = () => ({})
+} = {}) {
+  let selectionMode = false;
+  const selectedIds = new Set();
+  let lastFilterSig = null;
+  let clearedNote = '';
+  let latestList = [];
+  let latestPageList = [];
+
+  function syncToggleUi() {
+    if (toggleBtn) {
+      toggleBtn.classList.toggle('is-active', selectionMode);
+      toggleBtn.setAttribute('aria-pressed', selectionMode ? 'true' : 'false');
+    }
+    if (thCheck) thCheck.hidden = !selectionMode;
+    if (tableEl) tableEl.classList.toggle('is-selecting', selectionMode);
+  }
+
+  function renderNote() {
+    if (!noteEl) return;
+    if (!clearedNote || !selectionMode) {
+      noteEl.hidden = true;
+      noteEl.textContent = '';
+      return;
+    }
+    noteEl.hidden = false;
+    noteEl.textContent = '';
+    const msgWrap = document.createElement('span');
+    msgWrap.className = 'adm-sel-note-msg';
+    const ic = document.createElement('i');
+    ic.setAttribute('data-lucide', 'info');
+    const txt = document.createElement('span');
+    txt.textContent = clearedNote;
+    msgWrap.append(ic, txt);
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'adm-sel-note-close';
+    closeBtn.setAttribute('aria-label', 'Dismiss notice');
+    closeBtn.innerHTML = '&times;';
+    closeBtn.onclick = () => {
+      clearedNote = '';
+      renderNote();
+    };
+    noteEl.append(msgWrap, closeBtn);
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  }
+
+  function refreshBar({ list = latestList, pageList = latestPageList } = {}) {
+    latestList = Array.isArray(list) ? list : [];
+    latestPageList = Array.isArray(pageList) ? pageList : [];
+    syncToggleUi();
+    renderNote();
+
+    const pageSelectedCount = latestPageList.filter((st) => selectedIds.has(st.id)).length;
+    if (selectAllEl) {
+      selectAllEl.disabled = !selectionMode || latestPageList.length === 0;
+      selectAllEl.checked = selectionMode && latestPageList.length > 0 && pageSelectedCount === latestPageList.length;
+      selectAllEl.indeterminate = selectionMode && pageSelectedCount > 0 && pageSelectedCount < latestPageList.length;
+      selectAllEl.onchange = () => {
+        if (!selectionMode) return;
+        clearedNote = '';
+        if (selectAllEl.checked) latestPageList.forEach((st) => selectedIds.add(st.id));
+        else latestPageList.forEach((st) => selectedIds.delete(st.id));
+        onRender();
+      };
+    }
+
+    if (!bulkBar) return;
+    const selStudents = selectionMode ? latestList.filter((st) => selectedIds.has(st.id)) : [];
+    if (!selStudents.length) {
+      bulkBar.hidden = true;
+      bulkBar.textContent = '';
+      return;
+    }
+
+    bulkBar.hidden = false;
+    bulkBar.textContent = '';
+
+    const infoDiv = document.createElement('div');
+    infoDiv.className = 'adm-bulk-info';
+    const countSpan = document.createElement('span');
+    countSpan.className = 'adm-bulk-count';
+    countSpan.textContent = `${selStudents.length} selected`;
+    infoDiv.appendChild(countSpan);
+
+    const allPageChecked = latestPageList.length > 0 && pageSelectedCount === latestPageList.length;
+    if (allPageChecked && selStudents.length < latestList.length) {
+      const matchBtn = document.createElement('button');
+      matchBtn.type = 'button';
+      matchBtn.id = 'adm-bulk-select-all-matching';
+      matchBtn.className = 'adm-bulk-link';
+      matchBtn.textContent = `Select all ${latestList.length} matching students`;
+      matchBtn.onclick = () => {
+        clearedNote = '';
+        latestList.forEach((st) => selectedIds.add(st.id));
+        onRender();
+      };
+      infoDiv.appendChild(matchBtn);
+    }
+
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.id = 'adm-bulk-clear';
+    clearBtn.className = 'adm-bulk-link';
+    clearBtn.textContent = 'Clear';
+    clearBtn.onclick = () => {
+      selectedIds.clear();
+      clearedNote = '';
+      onRender();
+    };
+    infoDiv.appendChild(clearBtn);
+
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className = 'adm-bulk-actions';
+
+    const csvBtn = document.createElement('button');
+    csvBtn.type = 'button';
+    csvBtn.id = 'adm-bulk-csv';
+    csvBtn.className = 'ui-btn ghost sm';
+    csvBtn.innerHTML = '<i data-lucide="download"></i><span>Export CSV</span>';
+    csvBtn.onclick = () => exportStudentsSelectionCsv({
+      studentsList: selStudents,
+      ctx,
+      ...getExportOptions()
+    });
+    actionsDiv.appendChild(csvBtn);
+
+    if (isSuper) {
+      const dropBtn = document.createElement('button');
+      dropBtn.type = 'button';
+      dropBtn.id = 'adm-bulk-drop';
+      dropBtn.className = 'ui-btn ghost sm';
+      dropBtn.innerHTML = '<i data-lucide="user-x"></i><span>Drop</span>';
+      dropBtn.onclick = () => openBulkDropModal({
+        students: selStudents,
+        ctx,
+        ...getDropOptions()
+      });
+      actionsDiv.appendChild(dropBtn);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.id = 'adm-bulk-delete';
+      delBtn.className = 'ui-btn danger sm';
+      delBtn.innerHTML = '<i data-lucide="trash-2"></i><span>Delete permanently</span>';
+      delBtn.onclick = () => openDeleteStudentsModal({
+        students: selStudents,
+        ctx,
+        ...getDeleteOptions()
+      });
+      actionsDiv.appendChild(delBtn);
+    }
+
+    bulkBar.append(infoDiv, actionsDiv);
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  }
+
+  function setMode(next) {
+    selectionMode = Boolean(next);
+    clearedNote = '';
+    if (!selectionMode) selectedIds.clear();
+    syncToggleUi();
+    onRender();
+  }
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => setMode(!selectionMode));
+  }
+  syncToggleUi();
+
+  return {
+    isMode: () => selectionMode,
+    setMode,
+    isSelected: (id) => selectedIds.has(id),
+    clearSelection: () => {
+      selectedIds.clear();
+      clearedNote = '';
+    },
+    deleteId: (id) => selectedIds.delete(id),
+    syncFilterSig: (sig) => {
+      if (lastFilterSig === null) {
+        lastFilterSig = sig;
+        return;
+      }
+      if (sig !== lastFilterSig) {
+        lastFilterSig = sig;
+        if (selectedIds.size > 0) {
+          selectedIds.clear();
+          clearedNote = selectionMode ? 'Selection cleared because filters or search changed.' : '';
+        } else {
+          clearedNote = '';
+        }
+      }
+    },
+    setRowSelected: (id, checked) => {
+      clearedNote = '';
+      if (checked) selectedIds.add(id);
+      else selectedIds.delete(id);
+      latestPageList.forEach((st) => {
+        const cb = tableEl?.querySelector(`.adm-row-check[data-sid="${CSS?.escape ? CSS.escape(st.id) : st.id}"]`);
+        if (cb && cb.checked !== selectedIds.has(st.id)) cb.checked = selectedIds.has(st.id);
+      });
+      refreshBar();
+    },
+    refresh: refreshBar
+  };
 }

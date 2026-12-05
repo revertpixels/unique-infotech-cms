@@ -11,18 +11,18 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, writeBatch, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.218';
-import { formatINR } from '../utils/formatter.js?v=1.8.218';
-import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.218';
-import { firstMonthlyMonth } from './school-receipt.js?v=1.8.218';
-import { fineFor } from './session-rules.js?v=1.8.218';
-import { validateCourseUpgrade } from './course-rank.js?v=1.8.218';
-import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.218';
+import { showToast } from '../components/toast.js?v=1.8.220';
+import { formatINR } from '../utils/formatter.js?v=1.8.220';
+import { localToday, monthSeq, nextMonth, previousMonth } from './school-lifecycle.js?v=1.8.220';
+import { firstMonthlyMonth } from './school-receipt.js?v=1.8.220';
+import { fineFor } from './session-rules.js?v=1.8.220';
+import { validateCourseUpgrade } from './course-rank.js?v=1.8.220';
+import { readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.220';
 import {
   KIDS_BILLING_RULES,
   formatKidsLateFineRuleText,
   fixedKidsDueDateForMonth
-} from './kids-billing-rules.js?v=1.8.218';
+} from './kids-billing-rules.js?v=1.8.220';
 
 const BILLS_COL = 'bills';
 const PAYMENTS_COL = 'payments';

@@ -6,7 +6,7 @@
 
 import { db } from '../config/firebase-config.js';
 import { collection, doc, getDoc, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.219';
+import { showToast } from '../components/toast.js?v=1.8.220';
 import {
   openStudentActionModal,
   smAlert,
@@ -17,16 +17,16 @@ import {
   smHelp,
   smNote,
   smButtons
-} from '../components/student-action-modal.js?v=1.8.219';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.219';
-import { createSelect } from '../components/ui-select.js?v=1.8.219';
-import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.219';
-import { formatINR } from '../utils/formatter.js?v=1.8.219';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.219';
-import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.219';
-import { getUpgradeTargetCourses, validateCourseUpgrade } from './course-rank.js?v=1.8.219';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.219';
-import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.219';
+} from '../components/student-action-modal.js?v=1.8.220';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.220';
+import { createSelect } from '../components/ui-select.js?v=1.8.220';
+import { createDatePicker, createMonthPicker } from '../components/ui-datepicker.js?v=1.8.220';
+import { formatINR } from '../utils/formatter.js?v=1.8.220';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.220';
+import { isCourseActive, batchAllowsCourse } from '../utils/session-rules.js?v=1.8.220';
+import { getUpgradeTargetCourses, validateCourseUpgrade } from './course-rank.js?v=1.8.220';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.220';
+import { localToday, monthSeq } from './school-lifecycle.js?v=1.8.220';
 import {
   addMonthsYM,
   ymRange,
@@ -41,7 +41,7 @@ import {
   extendKidsBreak,
   upgradeKidsPackage,
   isBreakOverdueReturn
-} from './school-billing.js?v=1.8.219';
+} from './school-billing.js?v=1.8.220';
 
 function mk(tag, cls, text) {
   const e = document.createElement(tag);

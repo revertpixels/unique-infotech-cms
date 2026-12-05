@@ -21,8 +21,14 @@
 <div class="adm-table-card">
 <div class="lp-card-head">
 <div class="lp-card-title"><i data-lucide="users"></i><span>All students</span></div>
+<div class="adm-card-head-right">
 <span class="lp-count" id="adm-count">0 students</span>
+<button aria-label="Select students" aria-pressed="false" class="ui-btn ghost rc-icon-btn adm-select-toggle" id="adm-select-toggle" title="Select students" type="button">
+<i aria-hidden="true" data-lucide="check-square"></i>
+</button>
 </div>
+</div>
+<div class="adm-sel-note" hidden="" id="adm-sel-note"></div>
 <div class="adm-bulk-bar" hidden="" id="adm-bulk-bar"></div>
 <div class="adm-scroll">
 <div class="adm-empty" hidden="" id="adm-loading">
@@ -33,7 +39,7 @@
 <table class="adm-table adm-students-table" id="sk-students-table">
 <thead>
         <tr>
-        <th class="adm-col-check"><input aria-label="Select all visible students" id="adm-select-all" type="checkbox"/></th>
+        <th class="adm-col-check" hidden="" id="adm-th-check"><input aria-label="Select all students on this page" id="adm-select-all" type="checkbox"/></th>
         <th class="col-left">Student ID</th>
         <th class="col-left">Student</th>
         <th class="hide-sm col-center">Phone</th>

@@ -39,6 +39,29 @@
 
 ---
 
+### [2026-12-06 03:55] Version 1.8.220 — Students Page: Kids-Only Activity Filter & Selection Mode Toggle
+
+**What was built / changed:**
+- **Confirmed Point 1 History & Restored Youth Students Layout (`admissions.html`, `admissions.page.js`):** Verified from git history (`f342cd0` -> `4db1ca0`) that Youth `Activity` was newly added in `v1.8.218` (replacing no older filter) while Status `Due / Fees paid` subtext pre-dated `v1.8.218` (`v1.8.203`, `b2aeda1`). Removed Youth `Activity` filter (`5` filters), `Last activity` column (`7` default columns), and Youth activity/payment-history fetches while keeping `Due / Fees paid` under Status. Kept Kids `Activity` filter (`6` filters), `Last activity`, and `Due / No dues` unchanged.
+- **Shared Selection Mode Toggle (`student-cleanup.js`, `admissions.css`, `admissions.html`, `school-admissions.html`, `admissions.page.js`, `school-admissions.page.js`):** Hid header and row selection checkboxes by default (`#adm-th-check[hidden]`, no row checkboxes rendered when OFF). Added `#adm-select-toggle` icon button (`title="Select students"`) in the `"All students"` card header for both Youth and Kids. Implemented `createStudentSelectionController` supporting current-page header select, `"Select all M matching students"`, `"Clear"`, cross-page persistence, automatic clear with `#adm-sel-note` (`"Selection cleared because filters or search changed."`) on filter/search changes, `Super Admin`-only Drop/Delete permanently (non-super roles see `Export CSV` only), and Youth CSV omitting Kids-only activity columns.
+- **Documentation & Version Bump (`v1.8.220`):** Captured 11 BEFORE/AFTER screenshots in `docs/reports/v1.8.220-screens/`, wrote `docs/reports/v1.8.220-report.md` and `docs/reports/v1.8.220-changes.txt`, and ran `node tools/bump-version.js 1.8.220`.
+
+**Files touched:**
+- CODE / HTML / CSS (`6` + `58` version-bumped files): `public/js/utils/student-cleanup.js`, `public/css/pages/admissions.css`, `public/pages/admissions.html`, `public/pages/school-admissions.html`, `public/js/pages/admissions.page.js`, `public/js/pages/school-admissions.page.js`, plus `?v=1.8.220` bump across `public/`
+- DOCS / SCREENS: `docs/02-PROGRESS-LOG.md`, `docs/reports/v1.8.220-report.md`, `docs/reports/v1.8.220-changes.txt`, `docs/reports/v1.8.220-screens/*.png`
+
+**Firestore / Rules changes:**
+- None (existing `firestore.rules` / `storage.rules` untouched; verified `branch_head` Youth Aadhaar/optional doc edit succeeds `200` and `DELETE` on `aadhaar/aadhaar` stays `403`).
+
+**Tested on:**
+- Chrome Desktop (`1280/1366/1440/1920px`) & Mobile (`360px`): ✅ `0` horizontal overflow, `0` console errors
+- Suites passed after final app edit: `check-imports.js`, `verify-v18220.mjs`, `verify-v18216.mjs`, `verify-v18217.mjs`, `verify-v18218.mjs`, `verify-v18219.mjs`, `verify-dashboard.mjs`, `run-tests.mjs`, and `run-emu-suite.mjs` (`9/9`).
+
+**Next task:**
+- Await owner approval before deploying (if `v1.8.219` rules aren't deployed live yet: `firestore:rules,storage:rules` first, then `hosting`).
+
+---
+
 ### [2026-12-05 23:20] Version 1.8.219 — Fix-Ups for v1.8.218 (Rules, Legacy E2E Suite, Delete Impact, Profile Layout & Kids Extra Items Reconciliation)
 
 **What was built / changed:**

@@ -34,21 +34,26 @@
   <div class="adm-table-card">
     <div class="lp-card-head">
       <div class="lp-card-title"><i data-lucide="users"></i><span>All students</span></div>
-      <span class="lp-count" id="adm-count">0 students</span>
+      <div class="adm-card-head-right">
+        <span class="lp-count" id="adm-count">0 students</span>
+        <button type="button" class="ui-btn ghost rc-icon-btn adm-select-toggle" id="adm-select-toggle" title="Select students" aria-label="Select students" aria-pressed="false">
+          <i data-lucide="check-square" aria-hidden="true"></i>
+        </button>
+      </div>
     </div>
+    <div id="adm-sel-note" class="adm-sel-note" hidden></div>
     <div id="adm-bulk-bar" class="adm-bulk-bar" hidden></div>
     <div class="adm-scroll">
       <table class="adm-table adm-students-table" id="adm-students-table">
         <thead>
           <tr>
-            <th class="adm-col-check"><input type="checkbox" id="adm-select-all" aria-label="Select all visible students"></th>
+            <th class="adm-col-check" id="adm-th-check" hidden><input type="checkbox" id="adm-select-all" aria-label="Select all students on this page"></th>
              <th class="col-left">Student ID</th>
             <th class="col-left">Student</th>
             <th class="hide-sm col-center">Phone</th>
              <th class="col-left">Course &amp; Batch</th>
             <th class="hide-sm col-center">Admission Date</th>
             <th class="hide-md col-center">Status</th>
-            <th class="col-center adm-col-activity" id="adm-th-activity" hidden>Last activity</th>
             <th class="adm-actions col-right">Actions</th>
           </tr>
         </thead>

@@ -3,8 +3,8 @@
 // locks branch for Branch Heads (and single-branch Kids mode), and locks Batch until a branch
 // is chosen for Super Admin.
 
-import { createSelect } from './ui-select.js?v=1.8.219';
-import { formatBranchOption, formatBatchOption } from '../utils/entity-labels.js?v=1.8.219';
+import { createSelect } from './ui-select.js?v=1.8.220';
+import { formatBranchOption, formatBatchOption } from '../utils/entity-labels.js?v=1.8.220';
 
 const STORAGE_PREFIX = 'uicms.bb.';
 

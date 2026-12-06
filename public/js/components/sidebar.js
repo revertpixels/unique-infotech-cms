@@ -1,8 +1,8 @@
-import { ROUTES } from '../core/router.js?v=1.8.224';
-import { APP_VERSION } from '../core/app.js?v=1.8.224';
-import { getRunningPeriod, getNextDueDate, formatDayMonth } from '../utils/date.utils.js?v=1.8.224';
-import { getRunningSession, toPeriod, daysLeft, expectedStatus } from '../core/sessions.js?v=1.8.224';
-import { initAutoHideScrollbars } from '../utils/dom-scroll.js?v=1.8.224';
+import { ROUTES } from '../core/router.js?v=1.8.225';
+import { APP_VERSION } from '../core/app.js?v=1.8.225';
+import { getRunningPeriod, getNextDueDate, formatDayMonth } from '../utils/date.utils.js?v=1.8.225';
+import { getRunningSession, toPeriod, daysLeft, expectedStatus } from '../core/sessions.js?v=1.8.225';
+import { initAutoHideScrollbars } from '../utils/dom-scroll.js?v=1.8.225';
 
 let removeSidebarBadgeListener = null;
 

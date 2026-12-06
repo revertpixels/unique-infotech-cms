@@ -9,11 +9,11 @@ import {
   runTransaction,
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { readStudentId, readReceiptNo, writeCounter } from './admission.service.js?v=1.8.224';
-import { fineFor, todayISO, installmentSchedule, examWindowOf } from '../utils/session-rules.js?v=1.8.224';
-import { courseFeeOf } from '../utils/fees.js?v=1.8.224';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.224';
-import { resolveUserDisplay } from './user-directory.service.js?v=1.8.224';
+import { readStudentId, readReceiptNo, writeCounter } from './admission.service.js?v=1.8.225';
+import { fineFor, todayISO, installmentSchedule, examWindowOf } from '../utils/session-rules.js?v=1.8.225';
+import { courseFeeOf } from '../utils/fees.js?v=1.8.225';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.225';
+import { resolveUserDisplay } from './user-directory.service.js?v=1.8.225';
 
 const COL = 'students';
 

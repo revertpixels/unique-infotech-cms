@@ -1,11 +1,11 @@
-import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.224';
-import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.224';
+import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.225';
+import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.225';
 
 /**
  * Builds the static viewer files packed into each archive ZIP:
  * index.html, README.txt, viewer/css/archive-overrides.css, viewer/js/receipts.js, viewer/js/app.js.
  * Pure classic scripts with zero ES modules, zero fetch() of local files, and full Chrome/Edge file:// compatibility.
- * Real live CMS stylesheets, woff2 fonts, and Lucide icons are bundled alongside by archive.service.js.
+ * Real live CMS stylesheets, woff2 fonts, Lucide icons, html2canvas, and jsPDF are bundled alongside by archive.service.js.
  */
 export function buildOfflineViewerAssets({
   sessionName = '',
@@ -38,6 +38,8 @@ export function buildOfflineViewerAssets({
   <div id="av-modal-root"></div>
   <div id="av-print-stage" aria-hidden="true"></div>
   <script src="viewer/vendor/lucide.min.js"><\/script>
+  <script src="viewer/vendor/html2canvas.min.js"><\/script>
+  <script src="viewer/vendor/jspdf.umd.min.js"><\/script>
   <script src="data/archive-data.js"><\/script>
   <script src="viewer/js/receipts.js"><\/script>
   <script src="viewer/js/app.js"><\/script>
@@ -1077,7 +1079,6 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
     };
     if (!PRINT_STAGE) {
       if (opts.pdfTitle) document.title = opts.pdfTitle;
-      if (opts.showSaveHint) showToastNotice("Choose 'Save as PDF' as the destination.", 'info');
       window.print();
       titleTimer = setTimeout(restoreTitle, 1800);
       return;
@@ -1095,9 +1096,175 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
     };
     window.addEventListener('afterprint', cleanup);
     if (opts.pdfTitle) document.title = opts.pdfTitle;
-    if (opts.showSaveHint) showToastNotice("Choose 'Save as PDF' as the destination.", 'info');
     window.print();
     titleTimer = setTimeout(cleanup, 1800);
+  }
+
+  function avLoadDecodedImage(src) {
+    return new Promise(function(resolve){
+      var im = new Image();
+      if (/^https?:\\/\\//i.test(src)) im.crossOrigin = 'anonymous';
+      var done = false;
+      var finish = function(ok){ if (done) return; done = true; resolve(ok ? im : null); };
+      var t = setTimeout(function(){ finish(false); }, 4000);
+      im.onload = function(){ clearTimeout(t); finish(true); };
+      im.onerror = function(){ clearTimeout(t); finish(false); };
+      im.src = src;
+    });
+  }
+
+  async function avPrepareCloneImages(clonePage, scale) {
+    var imgs = Array.prototype.slice.call(clonePage.querySelectorAll('img'));
+    await Promise.all(imgs.map(async function(img){
+      var src = img.getAttribute('src') || img.currentSrc || '';
+      if (!src) return;
+      var loaded = await avLoadDecodedImage(src);
+      if (!loaded || !loaded.naturalWidth || !loaded.naturalHeight) return;
+      var cs = getComputedStyle(img);
+      var fit = cs.objectFit;
+      var rect = img.getBoundingClientRect();
+      var dw = Math.round(rect.width), dh = Math.round(rect.height);
+      if (dw > 0 && dh > 0 && (fit === 'cover' || fit === 'contain')) {
+        try {
+          var cw = Math.max(2, dw * scale), ch = Math.max(2, dh * scale);
+          var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+          var cx = cv.getContext('2d');
+          cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+          var iw = loaded.naturalWidth, ih = loaded.naturalHeight, ir = iw / ih, cr = cw / ch;
+          if (fit === 'cover') {
+            var sx = 0, sy = 0, sw = iw, sh = ih;
+            if (ir > cr) { sw = ih * cr; sx = (iw - sw) / 2; }
+            else { sh = iw / cr; sy = (ih - sh) / 2; }
+            cx.drawImage(loaded, sx, sy, sw, sh, 0, 0, cw, ch);
+          } else {
+            var dx = 0, dy = 0, bw = cw, bh = ch;
+            if (ir > cr) { bh = cw / ir; dy = (ch - bh) / 2; }
+            else { bw = ch * ir; dx = (cw - bw) / 2; }
+            cx.drawImage(loaded, 0, 0, iw, ih, dx, dy, bw, bh);
+          }
+          var nextSrc = cv.toDataURL('image/png');
+          img.style.objectFit = 'fill';
+          img.src = nextSrc;
+          if (typeof img.decode === 'function') await img.decode().catch(function(){});
+        } catch (_) {}
+      }
+    }));
+  }
+
+  async function avBakeCloneSvgs(clonePage) {
+    var svgs = Array.prototype.slice.call(clonePage.querySelectorAll('svg'));
+    await Promise.all(svgs.map(async function(svg){
+      var cs = getComputedStyle(svg);
+      var r = svg.getBoundingClientRect();
+      var w = Math.max(1, Math.round(r.width || parseFloat(cs.width) || 16));
+      var h = Math.max(1, Math.round(r.height || parseFloat(cs.height) || 16));
+      var cl = svg.cloneNode(true);
+      cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      cl.setAttribute('width', String(w));
+      cl.setAttribute('height', String(h));
+      var col = cs.color || '#333b84';
+      var stroke = cs.stroke && cs.stroke !== 'none' ? cs.stroke : col;
+      cl.setAttribute('fill', cs.fill || 'none');
+      cl.setAttribute('stroke', stroke === 'currentColor' ? col : stroke);
+      cl.setAttribute('stroke-width', cs.strokeWidth || '2');
+      cl.setAttribute('stroke-linecap', cs.strokeLinecap || 'round');
+      cl.setAttribute('stroke-linejoin', cs.strokeLinejoin || 'round');
+      var xml = new XMLSerializer().serializeToString(cl);
+      var uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+      var im = document.createElement('img');
+      im.src = uri;
+      im.alt = '';
+      im.setAttribute('aria-hidden', 'true');
+      var cls = svg.getAttribute('class');
+      if (cls) im.className = cls;
+      im.style.width = w + 'px';
+      im.style.height = h + 'px';
+      im.style.display = cs.display === 'none' ? 'none' : 'inline-block';
+      im.style.flex = 'none';
+      im.style.verticalAlign = cs.verticalAlign || 'middle';
+      await avLoadDecodedImage(uri);
+      svg.replaceWith(im);
+    }));
+  }
+
+  async function downloadArchiveReceiptPdf(sheetEl, pageSelector, pdfBaseName, btnEl) {
+    if (!sheetEl || !window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+      showToastNotice('Offline PDF library unavailable. Use Print instead.', 'error');
+      return;
+    }
+    var origHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<span class="ui-btn-spin" aria-hidden="true"></span><span>Downloading...</span>';
+    }
+    var capHost = null;
+    try {
+      if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (_) {} }
+      await waitFontsAndImages(sheetEl);
+      var srcPages = sheetEl.matches && sheetEl.matches(pageSelector)
+        ? [sheetEl]
+        : Array.prototype.slice.call(sheetEl.querySelectorAll(pageSelector));
+      if (!srcPages.length) throw new Error('No receipt pages found');
+      var scope = sheetEl.closest('.ar-receipt-page, .mpr-wrap') || document.body;
+      capHost = document.createElement('div');
+      capHost.className = 'rcpt-print-clone-host';
+      capHost.setAttribute('data-rcpt-capture-host', '1');
+      scope.appendChild(capHost);
+      var docFix = document.createElement('style');
+      docFix.id = 'rcpt-h2c-baseline-fix';
+      docFix.textContent = 'img[src^="data:image/gif;base64,R0lGODlhAQABAI"] { display: inline !important; max-width: none !important; }';
+      document.head.appendChild(docFix);
+      var pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+      for (var i = 0; i < srcPages.length; i++) {
+        var cp = srcPages[i].cloneNode(true);
+        cp.removeAttribute('id');
+        cp.classList.add('rcpt-print-clone-page');
+        cp.style.transform = 'none';
+        cp.style.transformOrigin = 'top left';
+        cp.style.margin = '0';
+        cp.style.border = '0';
+        cp.style.boxShadow = 'none';
+        cp.style.width = '794px';
+        cp.style.height = srcPages[i].classList.contains('mpr-page') ? 'auto' : '1122px';
+        if (srcPages[i].classList.contains('mpr-page')) cp.style.minHeight = '1122px';
+        capHost.innerHTML = '';
+        capHost.appendChild(cp);
+        await avPrepareCloneImages(cp, 3);
+        await avBakeCloneSvgs(cp);
+        var capW = Math.round(cp.offsetWidth || 794);
+        var capH = Math.max(1122, Math.round(cp.scrollHeight || cp.offsetHeight || 1122));
+        cp.style.height = capH + 'px';
+        var cv = await window.html2canvas(cp, {
+          scale: 3, useCORS: true, allowTaint: true, backgroundColor: '#ffffff',
+          width: capW, height: capH, windowWidth: capW, windowHeight: capH, scrollX: 0, scrollY: 0, logging: false,
+          onclone: function(doc) {
+            var fix = doc.createElement('style');
+            fix.textContent = 'img[src^="data:image/gif;base64,R0lGODlh"] { display: inline !important; max-width: none !important; }';
+            doc.head.appendChild(fix);
+            var ch = doc.querySelector('[data-rcpt-capture-host="1"]');
+            if (ch) { ch.style.left = '0'; ch.style.top = '0'; }
+          }
+        });
+        if (i > 0) pdf.addPage('a4', 'portrait');
+        var mmH = capH > 1126 ? (210 * capH) / capW : 297;
+        pdf.addImage(cv.toDataURL('image/png'), 'PNG', 0, 0, 210, Math.min(297, mmH), undefined, 'MEDIUM');
+      }
+      var filename = (pdfBaseName || 'Receipt') + '.pdf';
+      pdf.save(filename);
+      showToastNotice('Downloaded ' + filename, 'success');
+    } catch (err) {
+      console.error('[archive-pdf] download failed', err);
+      showToastNotice('Could not download receipt PDF.', 'error');
+    } finally {
+      var df = document.getElementById('rcpt-h2c-baseline-fix');
+      if (df && df.parentNode) df.parentNode.removeChild(df);
+      if (capHost && capHost.parentNode) capHost.parentNode.removeChild(capHost);
+      if (btnEl && btnEl.isConnected) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = origHtml;
+        paintIcons(btnEl);
+      }
+    }
   }
 
   function openPaymentDetailsModal(entry) {
@@ -2122,8 +2289,8 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
       var admPdfTitle = buildAvReceiptTitle(admModel && admModel.receiptNo || s.receiptNo || s.admissionReceiptNo || s.studentId, s.name, s.studentId || s.id);
       document.getElementById('av-rc-back').onclick = function(){ NAV.page = NAV.receiptBackPage || 'receipts'; syncHashFromNav(false); renderView(); };
       document.getElementById('av-rc-profile').onclick = function(){ NAV.page = 'student-profile'; NAV.studentDocId = s.id; NAV.spTab = 'personal'; syncHashFromNav(false); renderView(); };
-      document.getElementById('av-rc-print').onclick = function(){ triggerPrintHtml(admPagesHtml, { pdfTitle: admPdfTitle, showSaveHint: false }); };
-      document.getElementById('av-rc-pdf').onclick = function(){ triggerPrintHtml(admPagesHtml, { pdfTitle: admPdfTitle, showSaveHint: true }); };
+      document.getElementById('av-rc-print').onclick = function(){ triggerPrintHtml(admPagesHtml, { pdfTitle: admPdfTitle }); };
+      document.getElementById('av-rc-pdf').onclick = function(){ downloadArchiveReceiptPdf(document.getElementById('av-adm-sheet'), '.ar-page', admPdfTitle, document.getElementById('av-rc-pdf')); };
       return;
     }
 
@@ -2148,8 +2315,8 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
 
     document.getElementById('av-mpr-back').onclick = function(){ NAV.page = NAV.receiptBackPage || 'payments'; syncHashFromNav(false); renderView(); };
     document.getElementById('av-mpr-profile').onclick = function(){ NAV.page = 'student-profile'; NAV.studentDocId = s.id; NAV.spTab = 'personal'; syncHashFromNav(false); renderView(); };
-    document.getElementById('av-mpr-print').onclick = function(){ triggerPrintHtml(payHtmlWrap, { pdfTitle: payPdfTitle, showSaveHint: false }); };
-    document.getElementById('av-mpr-pdf').onclick = function(){ triggerPrintHtml(payHtmlWrap, { pdfTitle: payPdfTitle, showSaveHint: true }); };
+    document.getElementById('av-mpr-print').onclick = function(){ triggerPrintHtml(payHtmlWrap, { pdfTitle: payPdfTitle }); };
+    document.getElementById('av-mpr-pdf').onclick = function(){ downloadArchiveReceiptPdf(document.getElementById('av-mpr-sheet'), '#av-mpr-sheet', payPdfTitle, document.getElementById('av-mpr-pdf')); };
   }
 
   function renderReportsView(el) {

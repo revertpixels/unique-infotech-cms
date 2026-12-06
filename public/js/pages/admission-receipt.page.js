@@ -1,7 +1,7 @@
 // admission-receipt.page.js — Youth Admission Receipt page module.
 // Renders the approved Youth admission receipt (matching reference-templates/Ui.html)
-// from saved Firestore snapshots. Both Print and Download PDF share the browser print pipeline.
-import { db } from '../config/firebase-config.js';
+// from saved Firestore snapshots. Print opens browser dialog; Download PDF captures the exact print layout.
+import { db, storage } from '../config/firebase-config.js';
 import {
   doc,
   getDoc,
@@ -10,12 +10,12 @@ import {
   query,
   where
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.224';
-import { createSelect } from '../components/ui-select.js?v=1.8.224';
-import { buildYouthReceiptData, fmtRs } from '../utils/admission-receipt.js?v=1.8.224';
-import { printOrSaveReceiptPdf, cancelPendingReceiptPrintTitleRestore } from '../utils/receipt-print.js?v=1.8.224';
-import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.224';
-import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.224';
+import { showToast } from '../components/toast.js?v=1.8.225';
+import { createSelect } from '../components/ui-select.js?v=1.8.225';
+import { buildYouthReceiptData, fmtRs } from '../utils/admission-receipt.js?v=1.8.225';
+import { printReceipt, downloadReceiptPdf, cancelPendingReceiptPrintTitleRestore } from '../utils/receipt-print.js?v=1.8.225';
+import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.225';
+import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.225';
 
 const COL = 'students';
 let studentDocId = '';
@@ -231,21 +231,27 @@ function setupActionBar(admission) {
     };
   }
 
-  const triggerReceiptPrint = (asDownload) => printOrSaveReceiptPdf({
-    receiptNo: currentReceiptData?.receiptNo || studentDocId || 'Receipt',
-    studentName: currentReceiptData?.studentName || '',
-    fallback: studentDocId || 'Receipt',
-    stageEl: $('ar-sheet'),
-    asDownload,
-    showToastFn: asDownload ? showToast : null
-  });
-
   if (downloadBtn) {
-    downloadBtn.onclick = () => triggerReceiptPrint(true);
+    downloadBtn.onclick = () => downloadReceiptPdf({
+      receiptNo: currentReceiptData?.receiptNo || studentDocId || 'Receipt',
+      studentName: currentReceiptData?.studentName || '',
+      fallback: studentDocId || 'Receipt',
+      rootEl: $('ar-sheet'),
+      pageSelector: '.ar-page',
+      buttonEl: downloadBtn,
+      showToastFn: showToast,
+      isStillActiveFn: () => Boolean($('ar-sheet')?.isConnected),
+      storage
+    });
   }
 
   if (printBtn) {
-    printBtn.onclick = () => triggerReceiptPrint(false);
+    printBtn.onclick = () => printReceipt({
+      receiptNo: currentReceiptData?.receiptNo || studentDocId || 'Receipt',
+      studentName: currentReceiptData?.studentName || '',
+      fallback: studentDocId || 'Receipt',
+      stageEl: $('ar-sheet')
+    });
   }
 }
 

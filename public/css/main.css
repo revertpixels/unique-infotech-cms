@@ -151,3 +151,35 @@
     scrollbar-color: rgba(255, 255, 255, 0.34) transparent;
   }
 }
+
+/* ---------- Shared receipt print-clone & button spinner (v1.8.225) ---------- */
+.rcpt-print-clone-host {
+  position: fixed;
+  left: -12000px;
+  top: 0;
+  width: 794px;
+  margin: 0;
+  padding: 0;
+  background: #ffffff;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.rcpt-print-clone-page {
+  border: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  width: 794px !important;
+}
+
+.ui-btn-spin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  display: inline-block;
+  flex: none;
+  animation: spin 0.75s linear infinite;
+}

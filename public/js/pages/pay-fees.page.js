@@ -11,15 +11,15 @@ import {
   runTransaction,
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.224';
-import { openPopup } from '../components/modal.js?v=1.8.224';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.224';
-import { showToast } from '../components/toast.js?v=1.8.224';
-import { getSelectedSessionId, getCachedSessions, loadSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.224';
-import { todayISO, fmtDate, examWindowOf, installmentSchedule } from '../utils/session-rules.js?v=1.8.224';
-import { formatCourseOption, formatBranchOption } from '../utils/entity-labels.js?v=1.8.224';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.224';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.224';
+import { createSelect } from '../components/ui-select.js?v=1.8.225';
+import { openPopup } from '../components/modal.js?v=1.8.225';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.225';
+import { showToast } from '../components/toast.js?v=1.8.225';
+import { getSelectedSessionId, getCachedSessions, loadSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.225';
+import { todayISO, fmtDate, examWindowOf, installmentSchedule } from '../utils/session-rules.js?v=1.8.225';
+import { formatCourseOption, formatBranchOption } from '../utils/entity-labels.js?v=1.8.225';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.225';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.225';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -28,7 +28,7 @@ import {
   getCachedYouthStudents,
   patchYouthStudentInWarmCaches,
   isCacheStale
-} from '../services/report.service.js?v=1.8.224';
+} from '../services/report.service.js?v=1.8.225';
 import {
   calculateLateFee,
   fetchStudentPayments,
@@ -40,7 +40,7 @@ import {
   courseBalanceWithoutExam,
   calculateStudentFinancials,
   repairStudentAdmissionPayment
-} from '../services/payment.service.js?v=1.8.224';
+} from '../services/payment.service.js?v=1.8.225';
 
 let currentUserProfile = null;
 let currentCtx = 'youth';

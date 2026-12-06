@@ -1,0 +1,25 @@
+Unique Infotech CMS — v1.8.225 Changes Summary
+================================================
+
+1. Restored real one-tap Direct Download PDF (same look as Print, zero print dialog)
+   - Removed the v1.8.224 Print-dialog workaround and "Choose 'Save as PDF'" toast from Download buttons.
+   - Print buttons (#ar-print, #uk-print, #mpr-print, #av-rc-print, #av-mpr-print) continue calling window.print() cleanly (verified 0%-0.0047% unchanged vs v1.8.223).
+   - Restored vendored html2canvas 1.4.1 (public/vendor/archive/html2canvas.min.js) and jsPDF (public/vendor/jspdf.umd.min.js) from v1.8.223 (9f769c9).
+   - Rebuilt public/js/utils/receipt-print.js (printReceipt, downloadReceiptPdf, buildReceiptPdfTitle, cancelPendingReceiptPrintTitleRestore):
+     * Awaits document.fonts.ready + IBM Plex Sans & Libre Franklin face loads.
+     * Captures inside the receipt's scoped wrapper (.ar-receipt-page / .uk-receipt-page / .mpr-wrap) via .rcpt-print-clone-host / .rcpt-print-clone-page in public/css/main.css.
+     * Injects #rcpt-h2c-baseline-fix (display: inline !important on html2canvas FontMetrics 1x1 GIF) so reset.css does not shift baselines down.
+     * Inlines all images (fetch CORS + Firebase Storage getBlob fallback) and pre-bakes object-fit (cover/contain) + inline Lucide SVGs onto crisp data-URI bitmaps.
+     * Captures at 300 DPI (RENDER_SCALE = 3.125) into 210x297mm A4 jsPDF pages (proportional fit if > 1126px) with "Downloading..." spinner and Downloaded toast.
+   - Re-bundled viewer/vendor/html2canvas.min.js & viewer/vendor/jspdf.umd.min.js and synced downloadArchiveReceiptPdf in public/js/services/archive.service.js and public/js/utils/archive-viewer-builder.js.
+   - Wired admission-receipt.page.js, school-admission-receipt.page.js, and payment-receipt.page.js Print vs Download handlers (kept pdfmake/loadPdfMake in admission-receipt-pdf.js strictly for Financial Reports in report.service.js).
+
+2. Removed "Receipt code (Kids)" UI from Organisation Details (#/org)
+   - Removed #org-receiptCode, label, and helper text from public/pages/org-details.html and expanded #org-email to span-2.
+   - Removed receiptCode field bindings/reads/writes from public/js/pages/org-details.page.js (legacy Firestore settings/org_config.receiptCode and hardcoded 'HO' receipt numbering left untouched).
+
+3. Proof, Tests & Version Bump
+   - Version bumped across 59 files (426 ?v=1.8.225 refs, APP_VERSION = '1.8.225').
+   - Verified Print vs Download structural pixel diff <= 0.7435% across all 6 receipt types (8 A4 pages) with Storage photo rendering, Desktop 1366x900 & Mobile 390x844 touch Downloads, Offline Archives (Chrome + Edge), run-emu-suite (9/9), run-tests, audit-static, check-imports, verify-dashboard, verify-storage-rules, verify-v18216/217/219/220/221, and audit-mobile-v18222.
+   - Added docs/reports/v1.8.225-report.md, docs/reports/v1.8.225-screens/*, and updated docs/02-PROGRESS-LOG.md.
+   - NOT deployed; ready for user review and deploy approval.

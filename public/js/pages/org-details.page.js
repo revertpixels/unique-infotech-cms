@@ -1,20 +1,19 @@
 import { db } from '../config/firebase-config.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.224';
-import { showToast } from '../components/toast.js?v=1.8.224';
-import { createManageDataController } from '../core/data-transfer.js?v=1.8.224';
-import { mount as mountBranchHeads } from './branch-heads.page.js?v=1.8.224';
-import { mountAuthorisedUsers } from './authorised-users.js?v=1.8.224';
-import { syncPublicBranding } from '../services/user-directory.service.js?v=1.8.224';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.225';
+import { showToast } from '../components/toast.js?v=1.8.225';
+import { createManageDataController } from '../core/data-transfer.js?v=1.8.225';
+import { mount as mountBranchHeads } from './branch-heads.page.js?v=1.8.225';
+import { mountAuthorisedUsers } from './authorised-users.js?v=1.8.225';
+import { syncPublicBranding } from '../services/user-directory.service.js?v=1.8.225';
 import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
-const KEYS = ['name', 'tagline', 'phones', 'receiptCode', 'email', 'website', 'address'];
+const KEYS = ['name', 'tagline', 'phones', 'email', 'website', 'address'];
 const DB_FIELD = {
-  name: 'orgName', tagline: 'tagline', phones: 'phones', receiptCode: 'receiptCode',
+  name: 'orgName', tagline: 'tagline', phones: 'phones',
   email: 'email', website: 'website', address: 'address'
 };
 const MAX_PHONES = 3;
 const PHONE_RE = /^[0-9+\-\s()]{7,20}$/;
-const RECEIPT_CODE_RE = /^[A-Z0-9]{2,12}$/;
 
 let manageDataCtrl = null;
 let unregisterOrgDirty = null;
@@ -40,8 +39,6 @@ function readForm() {
   KEYS.forEach((k) => {
     if (k === 'phones') {
       v.phones = phoneInputs().map((e) => e.value.trim()).filter(Boolean);
-    } else if (k === 'receiptCode') {
-      v[k] = 'HO';
     } else {
       const el = input(k);
       v[k] = el ? el.value.trim() : '';
@@ -158,7 +155,7 @@ export async function mount({ profile }) {
     if (!isSuper || usersMounted || usersLoading || !usersHost) return;
     usersLoading = true;
     try {
-      const res = await fetch('pages/branch-heads.html?v=1.8.224');
+      const res = await fetch('pages/branch-heads.html?v=1.8.225');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       usersHost.innerHTML = await res.text();
       const ctrl = await mountBranchHeads({ profile });
@@ -270,7 +267,7 @@ export async function mount({ profile }) {
 
   const ref = doc(db, 'settings', 'org_config');
   let saved = {
-    name: '', tagline: '', phones: [], receiptCode: '', email: '', website: '', address: ''
+    name: '', tagline: '', phones: [], email: '', website: '', address: ''
   };
   let saving = false;
   let touched = false;
@@ -354,7 +351,6 @@ export async function mount({ profile }) {
       saved.name = d.orgName || '';
       saved.tagline = d.tagline || '';
       saved.phones = Array.isArray(d.phones) ? d.phones.filter(Boolean) : (d.phone ? [d.phone] : []);
-      saved.receiptCode = 'HO';
       saved.email = d.email || '';
       saved.website = d.website || '';
       saved.address = d.address || '';
@@ -388,8 +384,6 @@ export async function mount({ profile }) {
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const v = readForm();
-    const rcEl = input('receiptCode');
-    if (rcEl) rcEl.value = v.receiptCode;
     touched = true;
     const err = validate(v);
     showErrors(err);
@@ -417,7 +411,7 @@ export async function mount({ profile }) {
       window.APP_CACHE = window.APP_CACHE || {};
       window.APP_CACHE.org = Object.assign({}, window.APP_CACHE.org || {}, {
         orgName: v.name, tagline: v.tagline, phones: v.phones, phone: v.phones[0] || '',
-        receiptCode: v.receiptCode, email: v.email, website: v.website, address: v.address
+        email: v.email, website: v.website, address: v.address
       });
       updateSidebarBrand(v.name, v.tagline);
       syncPublicBranding({ orgName: v.name }).catch(() => { });

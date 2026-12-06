@@ -39,6 +39,35 @@
 
 ---
 
+### [2026-12-06 19:50] Version 1.8.225 — Direct One-Tap Download PDF (Exact Print Parity) & Remove Kids Receipt Code Setting
+
+**What was built / changed:**
+- **Restored One-Tap Receipt `Download PDF` (`public/js/utils/receipt-print.js`, `public/css/main.css`, `public/js/pages/{admission-receipt,school-admission-receipt,payment-receipt}.page.js`):** Removed the v1.8.224 Print-dialog redirect and `"Save as PDF"` toast on Download buttons; restored vendored `html2canvas.min.js` (`1.4.1`) & `jspdf.umd.min.js` from `9f769c9` (`v1.8.223`) and captured the exact print DOM (`300 DPI` / `scale: 3.125`) inside scoped `.rcpt-print-clone-host` with `document.fonts` readiness, `#rcpt-h2c-baseline-fix` `FontMetrics` fix, Firebase Storage `getBlob` + CORS `data:` URL inlining, `object-fit` pre-baking, and Lucide `<svg>` bitmap baking into A4 `jsPDF` files. Kept `Print` unchanged (`window.print()`) and kept `pdfmake` strictly for Financial Reports (`report.service.js`).
+- **Offline Archive Download PDF (`public/js/services/archive.service.js`, `public/js/utils/archive-viewer-builder.js`):** Re-bundled `viewer/vendor/html2canvas.min.js` + `viewer/vendor/jspdf.umd.min.js` and updated `downloadArchiveReceiptPdf` with identical SVG/`object-fit`/`FontMetrics` capture for `#av-rc-pdf` and `#av-mpr-pdf` (`file://` Chrome & Edge verified).
+- **Organisation Details (`public/pages/org-details.html`, `public/js/pages/org-details.page.js`):** Removed `"Receipt code (Kids)"` (`#org-receiptCode`, label, helper note) and unused `receiptCode` read/write while expanding `#org-email` to `span-2` and leaving hardcoded `'HO'` receipt generation + legacy Firestore `receiptCode` untouched.
+- **Version Bump & Report:** Bumped `APP_VERSION` and `426` `?v=` refs to `1.8.225` across `59` files; added `docs/reports/v1.8.225-report.md`, `docs/reports/v1.8.225-changes.txt`, and `docs/reports/v1.8.225-screens/*`.
+
+**Why:**
+- Clicking Download PDF must save a `.pdf` file directly in one tap (desktop & mobile) matching Chrome's Print -> Save as PDF layout pixel-for-pixel instead of opening the print dialog or falling back to mismatched `pdfmake`/colliding-SVG outputs, and the fixed `HO` Kids receipt code setting in `#/org` is obsolete.
+
+**Files touched (created / modified / restorable):**
+- RESTORED: `public/vendor/archive/html2canvas.min.js`, `public/vendor/jspdf.umd.min.js`
+- MODIFIED: `public/js/utils/receipt-print.js`, `public/css/main.css`, `public/js/pages/admission-receipt.page.js`, `public/js/pages/school-admission-receipt.page.js`, `public/js/pages/payment-receipt.page.js`, `public/js/services/archive.service.js`, `public/js/utils/archive-viewer-builder.js`, `public/pages/org-details.html`, `public/js/pages/org-details.page.js`, plus `?v=1.8.225` refs across `public/` (`59` files via `tools/bump-version.js 1.8.225`)
+- CREATED: `docs/reports/v1.8.225-report.md`, `docs/reports/v1.8.225-changes.txt`, `docs/reports/v1.8.225-screens/*`
+
+**Firestore / Rules / Index changes:**
+- None (legacy `settings/org_config.receiptCode` untouched; Hosting-only deploy once approved).
+
+**Tested on:**
+- Chrome Desktop (`1366×900`) & Touch Mobile (`390×844` viewport): ✅ `verify-v18225.mjs --mode=after` passed (`0.12%`–`0.74%` AA-excluded diff across all `6` receipt types / `8` pages, Storage photos rendered, Print unchanged vs `v1.8.223`, `#/org` field removed & save working); physical Android Chrome hardware not attached here.
+- Offline Archives (`file://` Chrome & Edge): ✅ `verify-archive-parity.mjs` passed across all `11` routes + receipt Print/Download PDF.
+- Regression Suites: ✅ `run-emu-suite.mjs` (`9/9`), `run-tests.mjs`, `audit-static.mjs`, `check-imports.js`, `verify-dashboard.mjs`, `verify-storage-rules.mjs`, `verify-v18216` / `217` / `219` / `220` / `221`, `audit-mobile-v18222.mjs --mode=after` (`0` overflows, `0` console errors).
+
+**Next task:**
+- Await user approval before running `firebase deploy --only hosting`.
+
+---
+
 ### [2026-12-06 18:30] Version 1.8.224 — Mobile Organisation/Modal/Topbar Alignment, Sidebar Logo & Exact Print-Parity Receipt PDFs
 
 **What was built / changed:**

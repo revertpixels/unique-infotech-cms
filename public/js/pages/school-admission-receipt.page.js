@@ -1,16 +1,16 @@
 // school-admission-receipt.page.js — Renders the approved Kids admission receipt
 // (matching reference-templates/uk.html design) from saved Firestore snapshots.
 // Scope: Super Admin.
-import { db } from '../config/firebase-config.js';
+import { db, storage } from '../config/firebase-config.js';
 import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.224';
-import { createSelect } from '../components/ui-select.js?v=1.8.224';
-import { formatDateIN } from '../utils/formatter.js?v=1.8.224';
-import { buildSchoolReceiptData, fmtRs } from '../utils/school-receipt.js?v=1.8.224';
-import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.224';
-import { printOrSaveReceiptPdf, cancelPendingReceiptPrintTitleRestore } from '../utils/receipt-print.js?v=1.8.224';
-import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.224';
-import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.224';
+import { showToast } from '../components/toast.js?v=1.8.225';
+import { createSelect } from '../components/ui-select.js?v=1.8.225';
+import { formatDateIN } from '../utils/formatter.js?v=1.8.225';
+import { buildSchoolReceiptData, fmtRs } from '../utils/school-receipt.js?v=1.8.225';
+import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.225';
+import { printReceipt, downloadReceiptPdf, cancelPendingReceiptPrintTitleRestore } from '../utils/receipt-print.js?v=1.8.225';
+import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.225';
+import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.225';
 
 const COL = 'students';
 let studentDocId = '';
@@ -151,9 +151,9 @@ export async function mount({ container, profile, ctx }) {
   const nfBackBtn = $('uk-nf-back');
   if (nfBackBtn) nfBackBtn.onclick = () => { location.hash = '#/school-students'; };
   const printBtn = $('uk-print');
-  if (printBtn) printBtn.onclick = () => triggerReceiptPrint(false);
+  if (printBtn) printBtn.onclick = () => triggerReceiptPrint();
   const dlBtn = $('uk-download');
-  if (dlBtn) dlBtn.onclick = () => triggerReceiptPrint(true);
+  if (dlBtn) dlBtn.onclick = () => triggerReceiptDownload(dlBtn);
 
   const profBtn = $('uk-profile-btn');
   if (profBtn) {
@@ -166,7 +166,7 @@ export async function mount({ container, profile, ctx }) {
   await setupCourseSelect(admission);
   if (/[?&]print=1\b/.test(location.hash)) {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    triggerReceiptPrint(false);
+    triggerReceiptPrint();
   }
 }
 
@@ -602,13 +602,25 @@ function renderReceipt(container, d) {
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
-function triggerReceiptPrint(asDownload = false) {
-  return printOrSaveReceiptPdf({
+function triggerReceiptPrint() {
+  return printReceipt({
     receiptNo: (currentReceiptData && currentReceiptData.receiptNo) || studentDocId || 'Receipt',
     studentName: (currentReceiptData && currentReceiptData.studentName) || 'STUDENT',
     fallback: studentDocId || 'Receipt',
-    stageEl: $('uk-sheet'),
-    asDownload,
-    showToastFn: asDownload ? showToast : null
+    stageEl: $('uk-sheet')
+  });
+}
+
+function triggerReceiptDownload(btnEl) {
+  return downloadReceiptPdf({
+    receiptNo: (currentReceiptData && currentReceiptData.receiptNo) || studentDocId || 'Receipt',
+    studentName: (currentReceiptData && currentReceiptData.studentName) || 'STUDENT',
+    fallback: studentDocId || 'Receipt',
+    rootEl: $('uk-sheet'),
+    pageSelector: '.uk-page',
+    buttonEl: btnEl,
+    showToastFn: showToast,
+    isStillActiveFn: () => Boolean($('uk-sheet')?.isConnected),
+    storage
   });
 }

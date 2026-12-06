@@ -1,23 +1,23 @@
 // payment-receipt.page.js — Monthly and Exam Payment Receipt page module.
 // Matches reference-templates/monthly-payment-receipt (2).html and monthly-payment-receipt-late-fine (1).html
-import { db } from '../config/firebase-config.js';
+import { db, storage } from '../config/firebase-config.js';
 import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { inWords } from '../utils/admission-receipt.js?v=1.8.224';
-import { showToast } from '../components/toast.js?v=1.8.224';
-import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.224';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.224';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.224';
-import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.224';
-import { printOrSaveReceiptPdf, cancelPendingReceiptPrintTitleRestore } from '../utils/receipt-print.js?v=1.8.224';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.224';
-import { dueDateForMonth, formatShortMonthYear, formatExtraItemTypeLabel, normalizeExtraItems, sumExtraItemsTotal } from '../utils/school-billing.js?v=1.8.224';
-import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.224';
+import { inWords } from '../utils/admission-receipt.js?v=1.8.225';
+import { showToast } from '../components/toast.js?v=1.8.225';
+import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.225';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.225';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.225';
+import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.225';
+import { printReceipt, downloadReceiptPdf, cancelPendingReceiptPrintTitleRestore } from '../utils/receipt-print.js?v=1.8.225';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.225';
+import { dueDateForMonth, formatShortMonthYear, formatExtraItemTypeLabel, normalizeExtraItems, sumExtraItemsTotal } from '../utils/school-billing.js?v=1.8.225';
+import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.225';
 import {
   fetchStudentPayments,
   isInstallmentPaid,
   installmentCourseFee,
   installmentBalanceDue
-} from '../services/payment.service.js?v=1.8.224';
+} from '../services/payment.service.js?v=1.8.225';
 
 function $(id) {
   return document.getElementById(id);
@@ -151,11 +151,11 @@ function bindActions() {
   }
 
   if (printBtn) {
-    printBtn.onclick = () => triggerReceiptPrint(false);
+    printBtn.onclick = () => triggerReceiptPrint();
   }
 
   if (dlBtn) {
-    dlBtn.onclick = () => triggerReceiptPrint(true);
+    dlBtn.onclick = () => triggerReceiptDownload(dlBtn);
   }
 }
 
@@ -337,7 +337,7 @@ async function loadAndRenderReceipt(token = mountSeq) {
     if (autoPrint) {
       await waitForReceiptAssets($('mpr-sheet'));
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      triggerReceiptPrint(false);
+      triggerReceiptPrint();
     }
   } catch (err) {
     if (isStale()) return;
@@ -878,13 +878,26 @@ function renderKidsReceiptHTML({ student, payment, org, orgLogo, bills, photoUrl
   sheet.innerHTML = html;
 }
 
-function triggerReceiptPrint(asDownload = false) {
-  return printOrSaveReceiptPdf({
+function triggerReceiptPrint() {
+  return printReceipt({
     receiptNo: currentReceiptMeta.receiptNo || paymentId || 'Receipt',
     studentName: currentReceiptMeta.studentName || studentDocId || 'Student',
     fallback: paymentId || 'Receipt',
-    stageEl: $('mpr-sheet'),
-    asDownload,
-    showToastFn: asDownload ? showToast : null
+    stageEl: $('mpr-sheet')
+  });
+}
+
+function triggerReceiptDownload(btnEl) {
+  const startSeq = mountSeq;
+  return downloadReceiptPdf({
+    receiptNo: currentReceiptMeta.receiptNo || paymentId || 'Receipt',
+    studentName: currentReceiptMeta.studentName || studentDocId || 'Student',
+    fallback: paymentId || 'Receipt',
+    rootEl: $('mpr-sheet'),
+    pageSelector: '#mpr-sheet',
+    buttonEl: btnEl,
+    showToastFn: showToast,
+    isStillActiveFn: () => mountSeq === startSeq && Boolean($('mpr-sheet')?.isConnected),
+    storage
   });
 }

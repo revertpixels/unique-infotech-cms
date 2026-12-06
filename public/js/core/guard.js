@@ -1,13 +1,13 @@
 import { auth, db } from '../config/firebase-config.js';
 import { terminate, clearIndexedDbPersistence } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { clearAppCache } from './app.js?v=1.8.220';
-import { clearRouterCache } from './router.js?v=1.8.220';
+import { clearAppCache } from './app.js?v=1.8.221';
+import { clearRouterCache } from './router.js?v=1.8.221';
 import { resolveSession, signOutUser } from './auth.js';
-import { playLogoutSound } from '../utils/sound.js?v=1.8.220';
-import { clearAllReportCaches } from '../services/report.service.js?v=1.8.220';
-import { invalidateArchiveReminderCache } from '../services/archive.service.js?v=1.8.220';
-import { clearUsersDirectoryCache } from '../services/user-directory.service.js?v=1.8.220';
-import { clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.220';
+import { playLogoutSound } from '../utils/sound.js?v=1.8.221';
+import { clearAllReportCaches } from '../services/report.service.js?v=1.8.221';
+import { invalidateArchiveReminderCache } from '../services/archive.service.js?v=1.8.221';
+import { clearUsersDirectoryCache } from '../services/user-directory.service.js?v=1.8.221';
+import { clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.221';
 
 const INACTIVITY_LIMIT_MS = 30 * 60 * 1000;
 const LOGOUT_MIN_TRANSITION_MS = 1200;

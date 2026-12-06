@@ -1,0 +1,41 @@
+v1.8.221 - Small Fix: "Select students" Tick Icon Style & Selection Bar Links (Youth + Kids Students)
+
+NEW FILES / ARTIFACTS:
+- docs/reports/v1.8.221-report.md
+- docs/reports/v1.8.221-changes.txt
+- docs/reports/v1.8.221-screens/before-{youth,kids}-toggle-{off,hover,on}.png
+- docs/reports/v1.8.221-screens/before-{youth,kids}-selection-bar-1366.png
+- docs/reports/v1.8.221-screens/after-{youth,kids}-toggle-{off,hover,focus,on}.png
+- docs/reports/v1.8.221-screens/after-youth-selection-bar-1366.png
+- docs/reports/v1.8.221-screens/after-youth-selection-bar-hover-clear-1366.png
+- docs/reports/v1.8.221-screens/after-kids-selection-bar-1366.png
+- docs/reports/v1.8.221-screens/after-{youth,kids}-selection-360.png
+
+MODIFIED CODE / CSS / HTML (4 functional files + 57 ?v=1.8.221 version bump files):
+- public/pages/admissions.html
+    Removed ui-btn ghost rc-icon-btn classes from #adm-select-toggle and rendered paired 16x16px
+    outline (.adm-sel-ic-off) and filled solid (.adm-sel-ic-on) tick-square SVGs.
+- public/pages/school-admissions.html
+    Removed ui-btn ghost rc-icon-btn classes from #adm-select-toggle and rendered paired 16x16px
+    outline (.adm-sel-ic-off) and filled solid (.adm-sel-ic-on) tick-square SVGs.
+- public/js/utils/student-cleanup.js
+    Updated syncToggleUi() tooltip and aria-label between "Select students" (off) and "Exit selection"
+    (on). Added inline 13px "x" icon inside #adm-bulk-clear and wrapped link text in .adm-bulk-link-lbl
+    on both "Clear" and "Select all M matching students" for hover-only underline styling.
+- public/css/pages/admissions.css
+    Removed background square, border, and shadow from .adm-select-toggle in all states (off, hover,
+    on, focus-visible); set muted grey at rest, section primary on hover and when active, solid icon when
+    active, and thin 2px outline focus ring around icon on :focus-visible. Updated .adm-bulk-info to 8px
+    gap + 32px min-height for vertical centering and styled .adm-bulk-link with border:0, transparent bg,
+    section primary color, hover-only underline, and 2px focus-visible ring.
+- docs/02-PROGRESS-LOG.md
+    Prepended v1.8.221 changelog entry.
+- Version bump (node tools/bump-version.js 1.8.221):
+    Updated APP_VERSION, window.__BUILD__, and all ?v=1.8.221 query strings across public/.
+
+VERIFICATION SUMMARY (ALL PASSED AFTER FINAL APP EDIT, EXIT 0, 0 CONSOLE ERRORS):
+- node tools/check-imports.js (124 files, 517 imports, 503 exports)
+- verify-v18221.mjs (off/hover/focus/on/reset states, tooltip swap, 8px gap, links on Youth & Kids at 1366px & 360px)
+- verify-v18220.mjs, verify-v18219.mjs, verify-v18218.mjs, verify-v18217.mjs, verify-v18216.mjs, verify-dashboard.mjs
+- run-tests.mjs (all unit tests)
+- run-emu-suite.mjs (9/9 suites)

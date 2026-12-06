@@ -39,6 +39,29 @@
 
 ---
 
+### [2026-12-06 11:20] Version 1.8.221 — Small Fix: "Select students" Tick Icon Style & Selection Bar Links
+
+**What was built / changed:**
+- **Icon-Only `"Select students"` Toggle Polish (`admissions.html`, `school-admissions.html`, `admissions.css`, `student-cleanup.js`):** Removed `ui-btn ghost rc-icon-btn` box classes from `#adm-select-toggle` so no grey square box renders in any state (`off`, `hover`, `on`, or keyboard `:focus-visible`). Kept exact `16×16px` icon size aligned vertically (`0px` diff) with `"N students"`; muted grey when OFF -> section main colour (`#323A85` Youth / `#0F766E` Kids) on hover -> filled solid tick-square SVG when ON, with tooltip flipping between `"Select students"` and `"Exit selection"` and a thin `2px` outline ring on `:focus-visible`.
+- **Selection Bar `"Clear"` & `"Select all N matching students"` Link Polish (`admissions.css`, `student-cleanup.js`):** Styled both links as borderless transparent text links at `13px` in the section's main colour with an `8px` gap from `"N selected"`, added an inline `13px` `"x"` icon before `"Clear"`, vertically centered with `"N selected"` and action buttons, underlined on hover only, and ringed on `:focus-visible`.
+- **Audit & Documentation (`docs/reports/v1.8.221-report.md`, `v1.8.221-changes.txt`):** Documented all other icon-only buttons across the app that still show heavy grey/boxed hover backgrounds (untouched), added BEFORE/AFTER screenshots across Youth & Kids (`1366px` & `360px`), and bumped version strings (`tools/bump-version.js 1.8.221`).
+
+**Files touched:**
+- CODE / HTML / CSS (`4` + `57` version-bumped files): `public/pages/admissions.html`, `public/pages/school-admissions.html`, `public/js/utils/student-cleanup.js`, `public/css/pages/admissions.css`, plus `?v=1.8.221` bump across `public/`
+- DOCS / SCREENS: `docs/02-PROGRESS-LOG.md`, `docs/reports/v1.8.221-report.md`, `docs/reports/v1.8.221-changes.txt`, `docs/reports/v1.8.221-screens/*.png`
+
+**Firestore / Rules changes:**
+- None (Super Admin email untouched everywhere; nothing deployed).
+
+**Tested on:**
+- Chrome Desktop (`1366px`) & Mobile (`360px`): ✅ `0` horizontal overflow, `0` console errors across `off`/`hover`/`focus`/`on`/bar link states for Youth & Kids
+- Suites passed after final app edit: `check-imports.js`, `verify-v18221.mjs`, `verify-v18220.mjs`, `verify-v18219.mjs`, `verify-v18218.mjs`, `verify-v18217.mjs`, `verify-v18216.mjs`, `verify-dashboard.mjs`, `run-tests.mjs`, and `run-emu-suite.mjs` (`9/9`).
+
+**Next task:**
+- Await owner approval for deploy (`firestore:rules,storage:rules` before `hosting` if `v1.8.219` rules aren't deployed yet), and decision on whether to update the remaining boxed icon-only buttons listed in `v1.8.221-report.md`.
+
+---
+
 ### [2026-12-06 03:55] Version 1.8.220 — Students Page: Kids-Only Activity Filter & Selection Mode Toggle
 
 **What was built / changed:**

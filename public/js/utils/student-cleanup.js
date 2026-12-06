@@ -15,8 +15,8 @@ import {
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { ref as storageRef, deleteObject } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js';
-import { showToast } from '../components/toast.js?v=1.8.220';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.220';
+import { showToast } from '../components/toast.js?v=1.8.221';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.221';
 import {
   openStudentActionModal,
   smAlert,
@@ -25,11 +25,11 @@ import {
   smTypeConfirm,
   smButtons,
   smNote
-} from '../components/student-action-modal.js?v=1.8.220';
-import { formatINR, formatDateIN, formatPersonName } from './formatter.js?v=1.8.220';
-import { todayISO } from './session-rules.js?v=1.8.220';
-import { computeKidsStudentDues } from './school-billing.js?v=1.8.220';
-import { downloadCsv } from '../services/report.service.js?v=1.8.220';
+} from '../components/student-action-modal.js?v=1.8.221';
+import { formatINR, formatDateIN, formatPersonName } from './formatter.js?v=1.8.221';
+import { todayISO } from './session-rules.js?v=1.8.221';
+import { computeKidsStudentDues } from './school-billing.js?v=1.8.221';
+import { downloadCsv } from '../services/report.service.js?v=1.8.221';
 
 export const ACTIVITY_FILTER_OPTIONS = [
   { value: 'all', label: 'All activity', icon: 'activity' },
@@ -826,6 +826,9 @@ export function createStudentSelectionController({
     if (toggleBtn) {
       toggleBtn.classList.toggle('is-active', selectionMode);
       toggleBtn.setAttribute('aria-pressed', selectionMode ? 'true' : 'false');
+      const tip = selectionMode ? 'Exit selection' : 'Select students';
+      toggleBtn.title = tip;
+      toggleBtn.setAttribute('aria-label', tip);
     }
     if (thCheck) thCheck.hidden = !selectionMode;
     if (tableEl) tableEl.classList.toggle('is-selecting', selectionMode);
@@ -904,7 +907,10 @@ export function createStudentSelectionController({
       matchBtn.type = 'button';
       matchBtn.id = 'adm-bulk-select-all-matching';
       matchBtn.className = 'adm-bulk-link';
-      matchBtn.textContent = `Select all ${latestList.length} matching students`;
+      const matchLbl = document.createElement('span');
+      matchLbl.className = 'adm-bulk-link-lbl';
+      matchLbl.textContent = `Select all ${latestList.length} matching students`;
+      matchBtn.appendChild(matchLbl);
       matchBtn.onclick = () => {
         clearedNote = '';
         latestList.forEach((st) => selectedIds.add(st.id));
@@ -916,8 +922,8 @@ export function createStudentSelectionController({
     const clearBtn = document.createElement('button');
     clearBtn.type = 'button';
     clearBtn.id = 'adm-bulk-clear';
-    clearBtn.className = 'adm-bulk-link';
-    clearBtn.textContent = 'Clear';
+    clearBtn.className = 'adm-bulk-link adm-bulk-clear-btn';
+    clearBtn.innerHTML = '<svg class="adm-bulk-x-ic" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span class="adm-bulk-link-lbl">Clear</span>';
     clearBtn.onclick = () => {
       selectedIds.clear();
       clearedNote = '';

@@ -27,7 +27,7 @@ import {
   fetchStudentPayments,
   calculateStudentFinancials,
   isStudentEligibleForDues
-} from './payment.service.js?v=1.8.220';
+} from './payment.service.js?v=1.8.221';
 import {
   evaluateKidsPendingBills,
   buildKidsPaymentLedger,
@@ -37,19 +37,19 @@ import {
   formatExtraItemTypeLabel,
   normalizeExtraItems,
   sumExtraItemsTotal
-} from '../utils/school-billing.js?v=1.8.220';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.220';
+} from '../utils/school-billing.js?v=1.8.221';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.221';
 import {
   todayISO,
   fmtDate,
   getOrgTimezone
-} from '../utils/session-rules.js?v=1.8.220';
-import { formatINR } from '../utils/formatter.js?v=1.8.220';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.220';
-import { formatNameWithCode } from '../utils/entity-labels.js?v=1.8.220';
-import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.220';
-import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.220';
-import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.220';
+} from '../utils/session-rules.js?v=1.8.221';
+import { formatINR } from '../utils/formatter.js?v=1.8.221';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.221';
+import { formatNameWithCode } from '../utils/entity-labels.js?v=1.8.221';
+import { resolveUserDisplay, loadUsersDirectory, getRoleTitle } from './user-directory.service.js?v=1.8.221';
+import { loadPdfMake, urlToDataUrl } from '../utils/admission-receipt-pdf.js?v=1.8.221';
+import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.221';
 
 const CACHE_KEY = 'financialReports';
 export const CACHE_STALE_MS = 30000;

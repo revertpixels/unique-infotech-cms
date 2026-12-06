@@ -1,7 +1,7 @@
 // course-rank.js — Unique Kids Level rank (`levelNumber`), uniqueness checks, and upgrade-only rules.
 // Strictly for Unique Kids (`ctx === 'school'`). Youth Centre is session-based and does NOT use levelNumber.
 
-import { isCourseActive } from './session-rules.js?v=1.8.220';
+import { isCourseActive } from './session-rules.js?v=1.8.221';
 
 export const LEVEL_NUMBER_HELP_TEXT = 'Each level must have a different number. Higher number = higher level. Upgrades can only go to a higher number.';
 export const MISSING_LEVEL_NUMBERS_ERROR = 'Set level numbers in Courses & Packages first.';

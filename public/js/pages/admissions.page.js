@@ -15,15 +15,15 @@ import {
   arrayUnion,
   addDoc
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.221';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.221';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.221';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.221';
-import { createSelect } from '../components/ui-select.js?v=1.8.221';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.221';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.221';
-import { openMenu } from '../components/ui-menu.js?v=1.8.221';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.221';
+import { showToast } from '../components/toast.js?v=1.8.222';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.222';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.222';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.222';
+import { createSelect } from '../components/ui-select.js?v=1.8.222';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.222';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.222';
+import { openMenu } from '../components/ui-menu.js?v=1.8.222';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.222';
 import {
   openStudentActionModal,
   smAlert,
@@ -35,23 +35,23 @@ import {
   smHelp,
   smNote,
   smButtons
-} from '../components/student-action-modal.js?v=1.8.221';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.221';
-import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.221';
+} from '../components/student-action-modal.js?v=1.8.222';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.222';
+import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.222';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.221';
-import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.221';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.221';
-import { formatCourseOption, formatCourseCell, formatBranchOption, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.221';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.221';
-import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.221';
-import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.221';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.221';
-import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.221';
+} from '../utils/dom-scroll.js?v=1.8.222';
+import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.222';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.222';
+import { formatCourseOption, formatCourseCell, formatBranchOption, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.222';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.222';
+import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.222';
+import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.222';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.222';
+import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.222';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -62,16 +62,16 @@ import {
   scheduleDelayedSkeleton,
   loadStudentPhotos,
   getCachedStudentPhoto
-} from '../services/report.service.js?v=1.8.221';
+} from '../services/report.service.js?v=1.8.222';
 import {
   openDeleteStudentsModal,
   getStudentDueAmount,
   createStudentSelectionController
-} from '../utils/student-cleanup.js?v=1.8.221';
-import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.221';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.221';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.221';
-import { APP_CACHE } from '../core/app.js?v=1.8.221';
+} from '../utils/student-cleanup.js?v=1.8.222';
+import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.222';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.222';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.222';
+import { APP_CACHE } from '../core/app.js?v=1.8.222';
 
 const COL = 'students';
 
@@ -1706,8 +1706,7 @@ export async function mount({ container, profile, ctx }) {
             const pill = STATUS_PILLS.find(x => x.value === s.status) || STATUS_PILLS[0];
 
             if (showSelCol) {
-              const tdChk = mk('td', 'adm-col-check');
-              tdChk.dataset.label = 'Select';
+              const tdChk = mk('td', 'adm-col-check adm-td-check');
               const rowCb = document.createElement('input');
               rowCb.type = 'checkbox';
               rowCb.className = 'adm-row-check';
@@ -1719,9 +1718,12 @@ export async function mount({ container, profile, ctx }) {
               tr.appendChild(tdChk);
             }
 
-            tr.appendChild(mk('td', 'col-left', s.studentId || ' - '));
+            const tdId = mk('td', 'col-left adm-td-id', s.studentId || ' - ');
+            tdId.dataset.label = 'Student ID';
+            tr.appendChild(tdId);
 
-            const tdSt = mk('td', 'col-left');
+            const tdSt = mk('td', 'col-left adm-td-student');
+            tdSt.dataset.label = 'Student';
             const stNameDisp = formatPersonName(s.name || '') || ' - ';
             const guardDisp = formatPersonName(s.guardianName || '') || '-';
             const stCell = mk('div', 'fr-student-cell');
@@ -1745,49 +1747,69 @@ export async function mount({ container, profile, ctx }) {
               if (s.studentId) location.hash = '#/students/' + s.studentId;
               else if (s.id) location.hash = '#/students/' + s.id;
             });
-            stMeta.append(nameBtn, mk('span', 'adm-sub', guardDisp));
+            const mobIdSpan = mk('span', 'adm-mob-id', s.studentId || '-');
+            stMeta.append(nameBtn, mobIdSpan, mk('span', 'adm-sub', guardDisp));
             stCell.appendChild(stMeta);
             tdSt.appendChild(stCell);
             tr.appendChild(tdSt);
 
-            tr.appendChild(mk('td', 'hide-sm col-center', s.phone || ' - '));
+            const tdPh = mk('td', 'hide-sm col-center adm-td-phone', s.phone || ' - ');
+            tdPh.dataset.label = 'Phone';
+            tr.appendChild(tdPh);
 
-            const tdCb = mk('td', 'col-left');
+            const tdCb = mk('td', 'col-left adm-td-course');
+            tdCb.dataset.label = 'Course & Batch';
+            const cbVal = mk('div', 'adm-td-val');
             const crCell = formatCourseCell({ courseCode: c.courseCode || c.code || '', name: c.name || '' }, '-');
             if (crCell.hasCode) {
               const stEl = mk('strong', '', crCell.primaryText);
               if (crCell.tooltip) stEl.title = crCell.tooltip;
-              tdCb.appendChild(stEl);
+              cbVal.appendChild(stEl);
             } else {
               const spEl = mk('span', '', crCell.primaryText);
               if (crCell.tooltip) spEl.title = crCell.tooltip;
-              tdCb.appendChild(spEl);
+              cbVal.appendChild(spEl);
             }
             const bCell = formatBatchCell(b, '-');
             tdCb.title = [crCell.tooltip, bCell.tooltip].filter(Boolean).join('\n') || '-';
-            tdCb.appendChild(mk('br'));
+            cbVal.appendChild(mk('br'));
             const bSub = mk('span', 'adm-sub', bCell.name);
             if (bCell.tooltip) bSub.title = bCell.tooltip;
-            tdCb.appendChild(bSub);
+            cbVal.appendChild(bSub);
+            tdCb.appendChild(cbVal);
             tr.appendChild(tdCb);
 
-            tr.appendChild(mk('td', 'hide-sm col-center', formatDateIN(s.admissionDate)));
+            const tdAdmDate = mk('td', 'hide-sm col-center adm-td-admdate', formatDateIN(s.admissionDate));
+            tdAdmDate.dataset.label = 'Admission date';
+            tr.appendChild(tdAdmDate);
 
-            const tdSt2 = mk('td', 'hide-md col-center');
+            const tdSt2 = mk('td', 'hide-md col-center adm-td-status');
+            tdSt2.dataset.label = 'Status';
             tdSt2.appendChild(mk('span', 'adm-pill ' + pill.cls, pill.label));
+            let mobFeeText = '';
+            let mobFeeCls = '';
             if (pill.value !== 'dropped' && pill.value !== 'archived') {
               const bal = Number.isFinite(Number(s.balanceDue))
                 ? Math.max(0, Number(s.balanceDue))
                 : Math.max(0, Number(s.feeTotal || 0) - Number(s.paidAmount ?? s.totalPaid ?? 0));
               if (bal > 0) {
-                tdSt2.appendChild(mk('span', 'adm-sub adm-fee-sub has-due', 'Due ' + formatINR(bal)));
+                mobFeeText = 'Due ' + formatINR(bal);
+                mobFeeCls = 'has-due';
+                tdSt2.appendChild(mk('span', 'adm-sub adm-fee-sub has-due', mobFeeText));
               } else if (Number(s.feeTotal || 0) > 0 || Number(s.paidAmount || s.totalPaid || 0) > 0 || s.fullPaid) {
-                tdSt2.appendChild(mk('span', 'adm-sub adm-fee-sub is-clear', 'Fees paid'));
+                mobFeeText = 'Fees paid';
+                mobFeeCls = 'is-clear';
+                tdSt2.appendChild(mk('span', 'adm-sub adm-fee-sub is-clear', mobFeeText));
               }
             }
             tr.appendChild(tdSt2);
 
-            const tdAct = mk('td', 'adm-actions col-right');
+            const tdMobFee = mk('td', 'adm-td-fee' + (mobFeeText ? '' : ' adm-td-fee-empty'));
+            tdMobFee.dataset.label = 'Fees';
+            tdMobFee.appendChild(mk('span', 'adm-mob-fee-val ' + mobFeeCls, mobFeeText || '—'));
+            tr.appendChild(tdMobFee);
+
+            const tdAct = mk('td', 'adm-actions col-right adm-td-actions');
             const kebab = mk('button', 'ui-kebab');
             kebab.type = 'button';
             kebab.setAttribute('aria-label', 'Actions for ' + (s.name || 'student'));
@@ -2546,8 +2568,8 @@ export async function mount({ container, profile, ctx }) {
     xBtn.addEventListener('click', (ev) => { ev.stopPropagation(); back.remove(); });
     btns.appendChild(viewRcpt);
     btns.appendChild(editBtn);
-    btns.appendChild(xBtn);
     head.appendChild(btns);
+    head.appendChild(xBtn);
     box.appendChild(head);
 
     // Card grid sections

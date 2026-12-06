@@ -10,17 +10,26 @@ import {
   query,
   where
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.221';
-import { createSelect } from '../components/ui-select.js?v=1.8.221';
-import { buildYouthReceiptData, fmtRs } from '../utils/admission-receipt.js?v=1.8.221';
-import { downloadYouthReceiptPdf } from '../utils/admission-receipt-pdf.js?v=1.8.221';
-import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.221';
+import { showToast } from '../components/toast.js?v=1.8.222';
+import { createSelect } from '../components/ui-select.js?v=1.8.222';
+import { buildYouthReceiptData, fmtRs } from '../utils/admission-receipt.js?v=1.8.222';
+import { downloadYouthReceiptPdf } from '../utils/admission-receipt-pdf.js?v=1.8.222';
+import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.222';
+import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.222';
 
 const COL = 'students';
 let studentDocId = '';
 let currentReceiptData = null;
 let sessionSelectInstance = null;
 let isDownloadingPdf = false;
+let cleanupReceiptScale = null;
+
+export function unmount() {
+  if (cleanupReceiptScale) {
+    cleanupReceiptScale();
+    cleanupReceiptScale = null;
+  }
+}
 
 function $(id) {
   const el = document.getElementById(id);
@@ -175,6 +184,8 @@ async function loadReceipt(docId) {
     sheet.innerHTML = renderReceiptHtml(currentReceiptData);
     loading.hidden = true;
     notFound.hidden = true;
+    if (cleanupReceiptScale) cleanupReceiptScale();
+    cleanupReceiptScale = setupReceiptResponsiveScale(sheet, '.ar-page');
 
     // Setup action bar
     setupActionBar(admission);

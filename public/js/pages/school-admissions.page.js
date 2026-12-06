@@ -9,15 +9,15 @@ import {
   collection, getDocs, query, where, doc, getDoc, addDoc, updateDoc, serverTimestamp,
   runTransaction, deleteField, writeBatch, deleteDoc, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.221';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.221';
-import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.221';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.221';
-import { createSelect } from '../components/ui-select.js?v=1.8.221';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.221';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.221';
-import { openMenu } from '../components/ui-menu.js?v=1.8.221';
-import { openPopup } from '../components/modal.js?v=1.8.221';
+import { showToast } from '../components/toast.js?v=1.8.222';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.222';
+import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.222';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.222';
+import { createSelect } from '../components/ui-select.js?v=1.8.222';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.222';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.222';
+import { openMenu } from '../components/ui-menu.js?v=1.8.222';
+import { openPopup } from '../components/modal.js?v=1.8.222';
 import {
   openStudentActionModal,
   smAlert,
@@ -31,38 +31,38 @@ import {
   smNote,
   smCheck,
   smButtons
-} from '../components/student-action-modal.js?v=1.8.221';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.221';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.221';
+} from '../components/student-action-modal.js?v=1.8.222';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.222';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.222';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.221';
-import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.221';
-import { formatCourseOption, formatCourseCell, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.221';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.221';
-import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.221';
-import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.221';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.221';
-import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.221';
+} from '../utils/dom-scroll.js?v=1.8.222';
+import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.222';
+import { formatCourseOption, formatCourseCell, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.222';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.222';
+import { readStudentId, readReceiptNo, writeCounter } from '../services/admission.service.js?v=1.8.222';
+import { isCourseActive, batchAllowsCourse, todayISO } from '../utils/session-rules.js?v=1.8.222';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile } from '../utils/image-compress.js?v=1.8.222';
+import { firstMonthlyMonth, formatNoPaymentReason } from '../utils/school-receipt.js?v=1.8.222';
 import {
   formatBreakStatusText,
   isBreakOverdueReturn,
   computeKidsStudentDues,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.221';
-import { formatKidsPaymentWindow } from '../utils/kids-billing-rules.js?v=1.8.221';
+} from '../utils/school-billing.js?v=1.8.222';
+import { formatKidsPaymentWindow } from '../utils/kids-billing-rules.js?v=1.8.222';
 import {
   createBillingStartSelector,
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.221';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.221';
-import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.221';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.221';
+} from '../utils/school-break-modals.js?v=1.8.222';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.222';
+import { openPaymentPopup, promptAdmissionSuccess } from '../components/payment-popup.js?v=1.8.222';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.222';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -76,8 +76,8 @@ import {
   getCachedStudentPhoto,
   loadKidsPaymentHistory,
   getCachedKidsHistory
-} from '../services/report.service.js?v=1.8.221';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.221';
+} from '../services/report.service.js?v=1.8.222';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.222';
 import {
   ACTIVITY_FILTER_OPTIONS,
   computeStudentLastActivity,
@@ -85,7 +85,7 @@ import {
   openDeleteStudentsModal,
   getStudentDueAmount,
   createStudentSelectionController
-} from '../utils/student-cleanup.js?v=1.8.221';
+} from '../utils/student-cleanup.js?v=1.8.222';
 
 const COL = 'students';
 const GENDERS = [
@@ -724,10 +724,15 @@ export async function mount({ container, profile, ctx }) {
         const stNameDisp = formatPersonName(s.name || '') || '-';
         const guardDisp = formatPersonName(s.guardianName || '') || '-';
         const actInfo = activityOf(s);
+        const mobFeeText = showFeeSub
+          ? (duesInfo.totalDue > 0 ? 'Due ' + formatINR(duesInfo.totalDue) : 'Fees paid')
+          : '';
+        const mobFeeCls = showFeeSub ? (duesInfo.totalDue > 0 ? 'has-due' : 'is-clear') : '';
+        const mobFeeHtml = '<td class="adm-td-fee' + (mobFeeText ? '' : ' adm-td-fee-empty') + '" data-label="Fees"><span class="adm-mob-fee-val ' + mobFeeCls + '">' + escHtml(mobFeeText || '—') + '</span></td>';
         const actCellHtml = showActivityCol
-          ? ('<td class="col-center adm-col-activity" title="' + escHtml(actInfo.date ? `${actInfo.source}: ${formatDateIN(actInfo.date)}` : 'No activity recorded') + '">' +
-            '<span class="adm-act-date">' + escHtml(actInfo.date ? formatDateIN(actInfo.date) : '—') + '</span>' +
-            '<span class="adm-act-rel">' + escHtml(actInfo.relLabel || '') + '</span>' +
+          ? ('<td class="col-center adm-col-activity adm-td-activity" data-label="Last activity" title="' + escHtml(actInfo.date ? `${actInfo.source}: ${formatDateIN(actInfo.date)}` : 'No activity recorded') + '">' +
+            '<div class="adm-td-val"><span class="adm-act-date">' + escHtml(actInfo.date ? formatDateIN(actInfo.date) : '—') + '</span>' +
+            '<span class="adm-act-rel">' + escHtml(actInfo.relLabel || '') + '</span></div>' +
             '</td>')
           : '';
         const cachedPh = getCachedStudentPhoto(s.id) || getStudentPhotoSrc(s, null);
@@ -735,36 +740,38 @@ export async function mount({ container, profile, ctx }) {
           ? `<img class="fr-avatar" src="${escHtml(cachedPh)}" alt="${escHtml(stNameDisp)}">`
           : `<span class="fr-avatar-fallback fr-avatar-slot" data-sid="${escHtml(s.id || '')}">${escHtml(initials(stNameDisp || 'ST'))}</span>`;
         const selCellHtml = showSelCol
-          ? '<td class="adm-col-check" data-label="Select"><input type="checkbox" class="adm-row-check" data-sid="' + escHtml(s.id || '') + '" ' + (selCtrl.isSelected(s.id) ? 'checked' : '') + ' aria-label="Select ' + escHtml(stNameDisp) + '"></td>'
+          ? '<td class="adm-col-check adm-td-check"><input type="checkbox" class="adm-row-check" data-sid="' + escHtml(s.id || '') + '" ' + (selCtrl.isSelected(s.id) ? 'checked' : '') + ' aria-label="Select ' + escHtml(stNameDisp) + '"></td>'
           : '';
         const tr = document.createElement('tr');
         tr.innerHTML =
           selCellHtml +
-          '<td class="col-left">' + escHtml(s.studentId || '-') + '</td>' +
-          '<td class="col-left">' +
+          '<td class="col-left adm-td-id" data-label="Student ID">' + escHtml(s.studentId || '-') + '</td>' +
+          '<td class="col-left adm-td-student" data-label="Student">' +
           '<div class="fr-student-cell">' +
           avatarHtml +
           '<div class="fr-student-meta">' +
           '<a href="#/students/' + encodeURIComponent(s.id) + '" class="fr-student-link" title="' + escHtml(stNameDisp) + '">' + escHtml(stNameDisp) + '</a>' +
+          '<span class="adm-mob-id">' + escHtml(s.studentId || '-') + '</span>' +
           '<span class="adm-sub">' + escHtml(guardDisp) + '</span>' +
           '</div>' +
           '</div>' +
           '</td>' +
-          '<td class="hide-sm col-center">' + escHtml(s.phone || '-') + '</td>' +
-          '<td class="col-left">' +
+          '<td class="hide-sm col-center adm-td-phone" data-label="Phone">' + escHtml(s.phone || '-') + '</td>' +
+          '<td class="col-left adm-td-course" data-label="Level & Batch"><div class="adm-td-val">' +
           (crCell.hasCode
             ? '<strong title="' + courseTip + '">' + crCell.primaryText + '</strong>'
             : '<span title="' + courseTip + '">' + crCell.primaryText + '</span>') + '<br>' +
           '<span class="adm-sub" title="' + batchTip + '">' + (bCell.name || '-') + '</span>' +
-          '</td>' +
-          '<td class="hide-sm col-center">' + formatDateIN(s.admissionDate) + '</td>' +
-          '<td class="hide-md col-center"><span title="' + escHtml(actInfo.date ? `Last activity: ${formatDateIN(actInfo.date)} (${actInfo.source})` : '') + '">' + statusPill(s.status || 'active', s) + feeSubHtml + '</span></td>' +
+          '</div></td>' +
+          '<td class="hide-sm col-center adm-td-admdate" data-label="Admission date">' + formatDateIN(s.admissionDate) + '</td>' +
+          '<td class="hide-md col-center adm-td-status" data-label="Status"><span title="' + escHtml(actInfo.date ? `Last activity: ${formatDateIN(actInfo.date)} (${actInfo.source})` : '') + '">' + statusPill(s.status || 'active', s) + feeSubHtml + '</span></td>' +
+          mobFeeHtml +
           actCellHtml;
         const rowCb = tr.querySelector('.adm-row-check');
         if (rowCb) {
           rowCb.addEventListener('change', () => selCtrl.setRowSelected(s.id, rowCb.checked));
         }
-        const tdAct = mk('td', 'adm-actions col-right');
+        const tdAct = mk('td', 'adm-actions col-right adm-td-actions');
         const kebab = mk('button', 'ui-kebab');
         kebab.type = 'button';
         kebab.setAttribute('aria-label', 'Actions for ' + (s.name || 'student'));
@@ -1021,59 +1028,7 @@ export async function mount({ container, profile, ctx }) {
     studentHead.append(photoBox, infoBox);
     container.appendChild(studentHead);
 
-    const mountViewPhoto = (src) => {
-      if (!src || !photoBox.isConnected) return;
-      photoBox.textContent = '';
-      const img = document.createElement('img');
-      img.src = src;
-      img.alt = formatPersonName(s.name || '') || 'Student photo';
-      img.onerror = () => {
-        img.remove();
-        photoBox.textContent = initials(s.name || '');
-      };
-      photoBox.appendChild(img);
-    };
-
-    const cachedPhotoUrl = getCachedStudentPhoto(s.id) || getStudentPhotoSrc(s, null);
-    if (cachedPhotoUrl) {
-      mountViewPhoto(cachedPhotoUrl);
-    }
-
-    let aadhaarMasked = ' - ';
-    try {
-      const aadhaarSnap = await getDoc(doc(db, 'students', s.id, 'aadhaar', 'aadhaar'));
-      if (aadhaarSnap.exists() && aadhaarSnap.data()?.aadhaar) {
-        const a = aadhaarSnap.data().aadhaar;
-        aadhaarMasked = '••••-••••-' + a.slice(-4);
-      }
-    } catch (_) { /* non-fatal */ }
-
-    if (!cachedPhotoUrl) {
-      try {
-        let docsMap = {};
-        const photoSnap = await getDoc(doc(db, 'students', s.id, 'docs', 'photo'));
-        if (photoSnap.exists()) {
-          docsMap.photo = { id: photoSnap.id, ...photoSnap.data() };
-        }
-        let photoUrl = getStudentPhotoSrc(s, docsMap);
-        if (!photoUrl) {
-          const docsSnap = await getDocs(collection(db, 'students', s.id, 'docs'));
-          docsMap = {};
-          docsSnap.docs.forEach((d) => { docsMap[d.id] = { id: d.id, ...d.data() }; });
-          photoUrl = getStudentPhotoSrc(s, docsMap);
-        }
-        if (photoUrl) mountViewPhoto(photoUrl);
-      } catch (_) { /* keep initials fallback */ }
-    }
-
-    const [stBills, stBreaks] = await Promise.all([
-      billsFor(s),
-      queryByStudent('breaks', s).catch(() => [])
-    ]);
-    const dues = computeKidsStudentDues(s, stBills, stBreaks).totalDue;
-    const feePaid = s.actualAmountReceived ?? s.admissionFee ?? 0;
-
-    // 1. Academic & Batch Section
+    // 1. Academic & Batch Section (render synchronously so popup never jumps after open)
     const acadSec = mk('div', 'pk-info-section');
     acadSec.appendChild(mk('div', 'pk-info-section-title', 'Academic & Batch Information'));
     const acadGrid = mk('div', 'pk-info-grid-3');
@@ -1097,6 +1052,7 @@ export async function mount({ container, profile, ctx }) {
     const personalSec = mk('div', 'pk-info-section');
     personalSec.appendChild(mk('div', 'pk-info-section-title', 'Personal & Guardian Details'));
     const personalGrid = mk('div', 'pk-info-grid-3');
+    let aadhaarValEl = null;
     [
       ['Guardian Name', s.guardianName || '-'],
       ['Mobile Phone', s.phone || '-'],
@@ -1104,35 +1060,41 @@ export async function mount({ container, profile, ctx }) {
       ['Email Address', s.email || '-'],
       ['Date of Birth', formatDateIN(s.dob) || '-'],
       ['Gender', (s.gender || '-').charAt(0).toUpperCase() + (s.gender || '').slice(1)],
-      ['Aadhaar (Masked)', aadhaarMasked],
+      ['Aadhaar (Masked)', 'Loading...'],
     ].forEach(([l, v]) => {
       const it = mk('div', 'pk-info-item');
       it.appendChild(mk('div', 'pk-info-label', l));
-      it.appendChild(mk('div', 'pk-info-val', v));
+      const valNode = mk('div', 'pk-info-val', v);
+      if (l === 'Aadhaar (Masked)') aadhaarValEl = valNode;
+      it.appendChild(valNode);
       personalGrid.appendChild(it);
     });
     personalSec.appendChild(personalGrid);
     container.appendChild(personalSec);
 
     // 3. Fee Overview Section
+    const feePaid = s.actualAmountReceived ?? s.admissionFee ?? 0;
+    const initialDues = computeKidsStudentDues(s, datasetBills, datasetBreaks).totalDue;
     const feeSec = mk('div', 'pk-info-section');
     feeSec.appendChild(mk('div', 'pk-info-section-title', 'Fee & Dues Overview'));
     const feeGrid = mk('div', 'pk-info-grid-3');
+    let duesValEl = null;
     [
       ['Monthly Fee', formatINR(Number(s.monthlyFee || 0))],
       ['Admission Fee Paid', formatINR(Number(feePaid))],
-      ['Outstanding Dues', formatINR(dues), dues > 0 ? 'pk-info-val pk-dues-has' : 'pk-info-val pk-dues-none'],
+      ['Outstanding Dues', formatINR(initialDues), initialDues > 0 ? 'pk-info-val pk-dues-has' : 'pk-info-val pk-dues-none'],
     ].forEach(([l, v, cls]) => {
       const it = mk('div', 'pk-info-item');
       it.appendChild(mk('div', 'pk-info-label', l));
       const valEl = mk('div', cls || 'pk-info-val', v);
+      if (l === 'Outstanding Dues') duesValEl = valEl;
       it.appendChild(valEl);
       feeGrid.appendChild(it);
     });
     feeSec.appendChild(feeGrid);
     container.appendChild(feeSec);
 
-    // Footer
+    // Footer (pinned outside scroll body on popup.box immediately)
     const foot = mk('div', 'adm-view-foot');
     if (isSuper && (s.status || 'active') !== 'deleted') {
       const editBtn = mk('button', 'ui-btn primary', 'Edit');
@@ -1144,7 +1106,73 @@ export async function mount({ container, profile, ctx }) {
     closeBtn.type = 'button';
     closeBtn.addEventListener('click', () => popup.close());
     foot.appendChild(closeBtn);
-    container.appendChild(foot);
+    popup.box.appendChild(foot);
+
+    const mountViewPhoto = (src) => {
+      if (!src || !photoBox.isConnected) return;
+      photoBox.textContent = '';
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = formatPersonName(s.name || '') || 'Student photo';
+      img.onerror = () => {
+        img.remove();
+        photoBox.textContent = initials(s.name || '');
+      };
+      photoBox.appendChild(img);
+    };
+
+    const cachedPhotoUrl = getCachedStudentPhoto(s.id) || getStudentPhotoSrc(s, null);
+    if (cachedPhotoUrl) {
+      mountViewPhoto(cachedPhotoUrl);
+    }
+
+    (async () => {
+      let aadhaarMasked = ' - ';
+      try {
+        const aadhaarSnap = await getDoc(doc(db, 'students', s.id, 'aadhaar', 'aadhaar'));
+        if (aadhaarSnap.exists() && aadhaarSnap.data()?.aadhaar) {
+          const a = aadhaarSnap.data().aadhaar;
+          aadhaarMasked = '••••-••••-' + a.slice(-4);
+        }
+      } catch (_) { /* non-fatal */ }
+      if (aadhaarValEl && aadhaarValEl.isConnected) aadhaarValEl.textContent = aadhaarMasked;
+    })();
+
+    if (!cachedPhotoUrl) {
+      (async () => {
+        try {
+          let docsMap = {};
+          const photoSnap = await getDoc(doc(db, 'students', s.id, 'docs', 'photo'));
+          if (photoSnap.exists()) {
+            docsMap.photo = { id: photoSnap.id, ...photoSnap.data() };
+          }
+          let photoUrl = getStudentPhotoSrc(s, docsMap);
+          if (!photoUrl) {
+            const docsSnap = await getDocs(collection(db, 'students', s.id, 'docs'));
+            docsMap = {};
+            docsSnap.docs.forEach((d) => { docsMap[d.id] = { id: d.id, ...d.data() }; });
+            photoUrl = getStudentPhotoSrc(s, docsMap);
+          }
+          if (photoUrl) mountViewPhoto(photoUrl);
+        } catch (_) { /* keep initials fallback */ }
+      })();
+    }
+
+    (async () => {
+      try {
+        const [stBills, stBreaks] = await Promise.all([
+          billsFor(s),
+          queryByStudent('breaks', s).catch(() => [])
+        ]);
+        const dues = computeKidsStudentDues(s, stBills, stBreaks).totalDue;
+        if (duesValEl && duesValEl.isConnected) {
+          duesValEl.textContent = formatINR(dues);
+          duesValEl.className = dues > 0 ? 'pk-info-val pk-dues-has' : 'pk-info-val pk-dues-none';
+        }
+      } catch (_) {
+        if (duesValEl && duesValEl.isConnected) duesValEl.textContent = '—';
+      }
+    })();
   }
 
   // ---------- popup: change batch ----------

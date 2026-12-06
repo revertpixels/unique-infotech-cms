@@ -11,15 +11,15 @@ import {
   runTransaction,
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.221';
-import { openPopup } from '../components/modal.js?v=1.8.221';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.221';
-import { showToast } from '../components/toast.js?v=1.8.221';
-import { getSelectedSessionId, getCachedSessions, loadSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.221';
-import { todayISO, fmtDate, examWindowOf, installmentSchedule } from '../utils/session-rules.js?v=1.8.221';
-import { formatCourseOption, formatBranchOption } from '../utils/entity-labels.js?v=1.8.221';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.221';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.221';
+import { createSelect } from '../components/ui-select.js?v=1.8.222';
+import { openPopup } from '../components/modal.js?v=1.8.222';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.222';
+import { showToast } from '../components/toast.js?v=1.8.222';
+import { getSelectedSessionId, getCachedSessions, loadSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.222';
+import { todayISO, fmtDate, examWindowOf, installmentSchedule } from '../utils/session-rules.js?v=1.8.222';
+import { formatCourseOption, formatBranchOption } from '../utils/entity-labels.js?v=1.8.222';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.222';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.222';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -28,7 +28,7 @@ import {
   getCachedYouthStudents,
   patchYouthStudentInWarmCaches,
   isCacheStale
-} from '../services/report.service.js?v=1.8.221';
+} from '../services/report.service.js?v=1.8.222';
 import {
   calculateLateFee,
   fetchStudentPayments,
@@ -40,7 +40,7 @@ import {
   courseBalanceWithoutExam,
   calculateStudentFinancials,
   repairStudentAdmissionPayment
-} from '../services/payment.service.js?v=1.8.221';
+} from '../services/payment.service.js?v=1.8.222';
 
 let currentUserProfile = null;
 let currentCtx = 'youth';
@@ -1001,14 +1001,21 @@ function renderInstallmentScheduleTable() {
     }
 
     const headTd = mk('td', 'font-semibold', 'Installment ' + it.no);
+    headTd.dataset.label = 'Fee Head';
     const monthTd = mk('td', '', it.month || '-');
+    monthTd.dataset.label = 'Billing Month';
     const dueTd = mk('td', 'font-semibold', formatDateIN(it.due));
+    dueTd.dataset.label = 'Due Date';
     const schedAmt = Number(it.amount || 0);
     const amtTd = mk('td', 'num', formatINR(schedAmt));
+    amtTd.dataset.label = 'Amount';
     const lateTd = mk('td', 'num ' + (lateFine > 0 && !isPaid ? 'text-danger font-semibold' : 'text-mute'), isPaid ? '—' : formatINR(lateFine));
+    lateTd.dataset.label = 'Late Fee Today';
     const totalTd = mk('td', 'num font-semibold', isPaid ? formatINR(paidRec?.amount || schedAmt) : formatINR(schedAmt + lateFine));
+    totalTd.dataset.label = 'Total Payable';
 
     const statusTd = mk('td');
+    statusTd.dataset.label = 'Status';
     let subDateText = '';
     if (isWaived) {
       statusLabel = 'Waived';
@@ -1035,15 +1042,18 @@ function renderInstallmentScheduleTable() {
       }
     }
 
+    const statusVal = mk('div', 'pf-td-val');
     const pill = mk('span', statusClass, statusLabel);
-    statusTd.appendChild(pill);
+    statusVal.appendChild(pill);
     if (subDateText) {
       const sub = mk('div', 'pf-status-sub', subDateText);
-      statusTd.appendChild(sub);
+      statusVal.appendChild(sub);
     }
+    statusTd.appendChild(statusVal);
 
     // Action column with sequential payment check
     const actTd = mk('td', 'act');
+    actTd.dataset.label = 'Action';
 
     if (isPaid) {
       const receiptBtn = mk('button', 'ui-btn ghost sm pf-btn-receipt');
@@ -1191,14 +1201,22 @@ function renderExamFeeSection() {
   // Verify courseId is in session.examFeeCollection.fees without fallback
   if (!examElig.hasCourseFeeKey && !examElig.paid) {
     const headTd = mk('td', 'font-semibold', 'Board Examination Fee');
+    headTd.dataset.label = 'Fee Head';
     const sessTd = mk('td', '', session.name || '-');
+    sessTd.dataset.label = 'Session';
     const dueTd = mk('td', '', session.endDate ? formatDateIN(session.endDate) : '—');
+    dueTd.dataset.label = 'Due Date';
     const amtTd = mk('td', 'num text-mute', '—');
+    amtTd.dataset.label = 'Amount';
     const lateTd = mk('td', 'num text-mute', '—');
+    lateTd.dataset.label = 'Late Fee';
     const totalTd = mk('td', 'num text-mute', '—');
+    totalTd.dataset.label = 'Total Payable';
     const statusTd = mk('td');
+    statusTd.dataset.label = 'Status';
     statusTd.appendChild(mk('span', 'pill down', 'Not Set'));
     const actTd = mk('td', 'act');
+    actTd.dataset.label = 'Action';
     const errMsg = mk('span', 'pf-action-disabled text-danger', `Exam fee not set for this course in this session. Contact ${getRoleTitle('superadmin')}.`);
     actTd.appendChild(errMsg);
 
@@ -1221,21 +1239,31 @@ function renderExamFeeSection() {
   const allInstPaid = s.paymentPlan === 'full' || sched.every(it => isInstallmentPaid(it, currentPayments, s));
 
   const headTd = mk('td', 'font-semibold', 'Board Examination Fee');
+  headTd.dataset.label = 'Fee Head';
   const sessTd = mk('td', '', session.name || '-');
+  sessTd.dataset.label = 'Session';
   const dueTd = mk('td', '', session.endDate ? formatDateIN(session.endDate) : '—');
+  dueTd.dataset.label = 'Due Date';
   const amtTd = mk('td', 'num', formatINR(lockedFee));
+  amtTd.dataset.label = 'Amount';
   const lateTd = mk('td', 'num text-mute', 'Rs. 0.00');
+  lateTd.dataset.label = 'Late Fee';
   const totalTd = mk('td', 'num font-semibold', formatINR(lockedFee));
+  totalTd.dataset.label = 'Total Payable';
 
   const statusTd = mk('td');
+  statusTd.dataset.label = 'Status';
+  const statusVal = mk('div', 'pf-td-val');
   const pill = mk('span', 'pill ' + (isPaid ? 'up' : 'neutral'), isPaid ? 'Paid' : 'Unpaid');
-  statusTd.appendChild(pill);
+  statusVal.appendChild(pill);
   if (isPaid && examTxn) {
     const sub = mk('div', 'pf-status-sub', `on ${formatDateIN(examTxn.paidOn || examTxn.date)}`);
-    statusTd.appendChild(sub);
+    statusVal.appendChild(sub);
   }
+  statusTd.appendChild(statusVal);
 
   const actTd = mk('td', 'act');
+  actTd.dataset.label = 'Action';
   if (isPaid) {
     const receiptBtn = mk('button', 'ui-btn ghost sm pf-btn-receipt');
     receiptBtn.type = 'button';
@@ -1474,16 +1502,22 @@ function renderExamFeeManagementView() {
     youthCourses.forEach(c => {
       const tr = mk('tr');
       const codeTd = mk('td', 'font-semibold font-mono', c.code || c.courseCode || '-');
+      codeTd.dataset.label = 'Course Code';
       const nameTd = mk('td', '', c.name || '-');
+      nameTd.dataset.label = 'Course Name';
       const levelTd = mk('td', '', c.level ? `Sem ${c.level}` : '-');
+      levelTd.dataset.label = 'Level';
 
       const feeAmount = isStarted
         ? Number(session?.examFeeCollection?.fees?.[c.id] ?? c.fees?.exam ?? 0)
         : Number(c.fees?.exam ?? 0);
 
       const feeTd = mk('td', 'num font-semibold');
+      feeTd.dataset.label = 'Exam Fee';
       const statusTd = mk('td');
-      const actTd = mk('td', 'adm-actions');
+      statusTd.dataset.label = 'Status';
+      const actTd = mk('td', 'adm-actions act');
+      actTd.dataset.label = 'Action';
 
       if (isStarted) {
         feeTd.textContent = formatINR(feeAmount);

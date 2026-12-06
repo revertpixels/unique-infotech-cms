@@ -273,6 +273,18 @@
   color: var(--primary, #323A85);
   background: rgba(50, 58, 133, 0.08);
 }
+@media (max-width: 768px) {
+  .sp-id-copy-btn {
+    min-width: 40px;
+    min-height: 40px;
+    margin: -9px -8px -9px 0;
+  }
+  .sp-hero-actions .sp-kids-actions > button.ui-btn,
+  .sp-hero-actions .sp-kids-actions > a.ui-btn {
+    height: 38px;
+    min-height: 38px;
+  }
+}
 .sp-id-copy-btn svg.lucide {
   width: 14px;
   height: 14px;
@@ -1686,11 +1698,25 @@
     flex-direction: column;
     align-items: flex-start;
   }
+  .sp-meta-inline-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .sp-meta-sep {
+    display: none;
+  }
   .sp-hero-info,
   .sp-meta-inline-row,
   .sp-branch-row {
     max-width: 100%;
     min-width: 0;
+  }
+  .sp-doc-actions .ui-btn,
+  .sp-table-action-btn,
+  .sp-doc-dl-icon-btn {
+    min-height: 40px;
+    height: 40px;
   }
   .sp-meta-inline {
     white-space: normal;

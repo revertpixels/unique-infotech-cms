@@ -4,10 +4,10 @@ import { createSelect } from '../components/ui-select.js';
 import { openMenu } from '../components/ui-menu.js';
 import { confirmDialog } from '../components/ui-confirm.js';
 import { showToast } from '../components/toast.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.221';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.221';
-import { notifySessionsChanged, todayISO, expectedStatus, statusMismatch, daysLeft } from '../core/sessions.js?v=1.8.221';
-import { firstInstallmentOf, admissionState, installmentSchedule, sessionPattern, fmtDate } from '../utils/session-rules.js?v=1.8.221';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.222';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.222';
+import { notifySessionsChanged, todayISO, expectedStatus, statusMismatch, daysLeft } from '../core/sessions.js?v=1.8.222';
+import { firstInstallmentOf, admissionState, installmentSchedule, sessionPattern, fmtDate } from '../utils/session-rules.js?v=1.8.222';
 
 const TEXT_KEYS = ['name', 'start', 'end'];
 const KEYS = ['name', 'start', 'end', 'status'];
@@ -277,14 +277,16 @@ export async function mount({ profile, ctx }) {
     }
     list.forEach((r) => {
       const tr = mk('tr');
-      tr.appendChild(mk('td', 'br-name col-left', r.name || ' - '));
-      tr.appendChild(mk('td', 'col-center', fmt(r.startDate)));
-      tr.appendChild(mk('td', 'col-center', fmt(r.endDate)));
-      tr.appendChild(mk('td', 'hide-sm col-center', fmt(firstInstallmentOf(r))));
-      tr.appendChild(mk('td', 'hide-sm col-center', lengthText(r.startDate, r.endDate)));
+      tr.appendChild(mk('td', 'br-name col-left lp-td-primary', r.name || ' - '));
+      const tdS = mk('td', 'col-center', fmt(r.startDate)); tdS.dataset.label = 'Start'; tr.appendChild(tdS);
+      const tdE = mk('td', 'col-center', fmt(r.endDate)); tdE.dataset.label = 'End'; tr.appendChild(tdE);
+      const tdF = mk('td', 'hide-sm col-center', fmt(firstInstallmentOf(r))); tdF.dataset.label = '1st installment'; tr.appendChild(tdF);
+      const tdL = mk('td', 'hide-sm col-center', lengthText(r.startDate, r.endDate)); tdL.dataset.label = 'Length'; tr.appendChild(tdL);
        const tdSt = mk('td', 'col-center');
+       tdSt.dataset.label = 'Status';
+       const stVal = mk('div', 'lp-td-val');
        const st = r.status || 'upcoming';
-       tdSt.appendChild(mk('span', 'br-pill ' + (PILL[st] || 'off'), LABEL[st] || st));
+       stVal.appendChild(mk('span', 'br-pill ' + (PILL[st] || 'off'), LABEL[st] || st));
        if (statusMismatch(r)) {
          const exp = expectedStatus(r.startDate, r.endDate);
          let title = '';
@@ -297,10 +299,12 @@ export async function mount({ profile, ctx }) {
          else title = 'Dates don\'t match status';
           const chip = mk('span', 'ss-mismatch', "Dates don't match status");
           chip.title = title;
-          tdSt.appendChild(chip);
+          stVal.appendChild(chip);
        }
+       tdSt.appendChild(stVal);
        tr.appendChild(tdSt);
-      const tdAct = mk('td', 'br-actions col-right');
+      const tdAct = mk('td', 'br-actions col-right act');
+      tdAct.dataset.label = 'Actions';
       const k = mk('button', 'ui-kebab');
       k.type = 'button';
       k.setAttribute('aria-label', 'Actions for ' + (r.name || 'session'));

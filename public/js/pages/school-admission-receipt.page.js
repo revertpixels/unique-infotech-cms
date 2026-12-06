@@ -3,13 +3,14 @@
 // Scope: Super Admin.
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.221';
-import { createSelect } from '../components/ui-select.js?v=1.8.221';
-import { formatDateIN } from '../utils/formatter.js?v=1.8.221';
-import { buildSchoolReceiptData, fmtRs } from '../utils/school-receipt.js?v=1.8.221';
-import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.221';
-import { downloadSchoolReceiptPdf } from '../utils/school-receipt-pdf.js?v=1.8.221';
-import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.221';
+import { showToast } from '../components/toast.js?v=1.8.222';
+import { createSelect } from '../components/ui-select.js?v=1.8.222';
+import { formatDateIN } from '../utils/formatter.js?v=1.8.222';
+import { buildSchoolReceiptData, fmtRs } from '../utils/school-receipt.js?v=1.8.222';
+import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.222';
+import { downloadSchoolReceiptPdf } from '../utils/school-receipt-pdf.js?v=1.8.222';
+import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.222';
+import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.222';
 
 const COL = 'students';
 let studentDocId = '';
@@ -17,6 +18,14 @@ let currentReceiptData = null;
 let currentStudentId = '';
 let courseSelectInstance = null;
 let isDownloadingPdf = false;
+let cleanupReceiptScale = null;
+
+export function unmount() {
+  if (cleanupReceiptScale) {
+    cleanupReceiptScale();
+    cleanupReceiptScale = null;
+  }
+}
 
 function $(id) {
   const el = document.getElementById(id);
@@ -587,6 +596,8 @@ function renderReceipt(container, d) {
   stage.append(p1, p2);
   container.innerHTML = '';
   container.appendChild(stage);
+  if (cleanupReceiptScale) cleanupReceiptScale();
+  cleanupReceiptScale = setupReceiptResponsiveScale(stage, '.uk-page');
 
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }

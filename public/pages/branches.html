@@ -17,7 +17,7 @@
       <span class="lp-count" id="br-count">0 branches</span>
     </div>
     <div class="lp-scroll">
-      <table class="lp-table">
+      <table class="lp-table lp-mobile-cards">
         <thead>
           <tr>
             <th>Branch</th>
@@ -44,22 +44,27 @@
     <div class="set-card">
       <div class="set-side">
         <h3 id="br-form-title">New branch</h3>
-        <p>The code is a short unique ID used on receipts, e.g. BNK or KND1. To close a branch that has history, set it to Inactive.</p>
+        <p>The code is a short unique ID used on receipts, e.g. BNK or KND1. To close a branch that has history, set it
+          to Inactive.</p>
       </div>
       <div class="set-fields">
         <div class="ui-field">
-          <div class="ui-label-row"><label for="br-name">Branch name <em>*</em></label><span class="ui-count" data-for="br-name"></span></div>
-          <div class="ui-input-wrap"><i data-lucide="building"></i><input id="br-name" class="ui-input" type="text" maxlength="60" autocomplete="off" placeholder="e.g. Bankura Main"></div>
+          <div class="ui-label-row"><label for="br-name">Branch name <em>*</em></label><span class="ui-count"
+              data-for="br-name"></span></div>
+          <div class="ui-input-wrap"><i data-lucide="building"></i><input id="br-name" class="ui-input" type="text"
+              maxlength="60" autocomplete="off" placeholder="e.g. Bankura Main"></div>
           <div class="ui-err" id="br-name-err"></div>
         </div>
         <div class="ui-field">
           <div class="ui-label-row"><label for="br-code">Code <em>*</em></label></div>
-          <div class="ui-input-wrap"><i data-lucide="hash"></i><input id="br-code" class="ui-input" type="text" maxlength="10" autocomplete="off" placeholder="e.g. BNK"></div>
+          <div class="ui-input-wrap"><i data-lucide="hash"></i><input id="br-code" class="ui-input" type="text"
+              maxlength="10" autocomplete="off" placeholder="e.g. BNK"></div>
           <div class="ui-err" id="br-code-err"></div>
         </div>
         <div class="ui-field">
           <div class="ui-label-row"><label for="br-email">Email</label></div>
-          <div class="ui-input-wrap"><i data-lucide="mail"></i><input id="br-email" class="ui-input" type="email" maxlength="80" autocomplete="off" placeholder="e.g. bankura@uniqueinfotech.in"></div>
+          <div class="ui-input-wrap"><i data-lucide="mail"></i><input id="br-email" class="ui-input" type="email"
+              maxlength="80" autocomplete="off" placeholder="e.g. bankura@uniqueinfotech.in"></div>
           <div class="ui-err" id="br-email-err"></div>
         </div>
         <div class="ui-field">
@@ -68,19 +73,25 @@
           <div class="ui-err" id="br-status-err"></div>
         </div>
         <div class="ui-field span-2">
-          <div class="ui-label-row"><label>Phone numbers</label><span class="ui-count" id="br-phones-count">0/3</span></div>
+          <div class="ui-label-row"><label>Phone numbers</label><span class="ui-count" id="br-phones-count">0/3</span>
+          </div>
           <div id="br-phones" class="br-phones"></div>
-          <button type="button" id="br-phone-add" class="ui-btn ghost br-phone-add"><i data-lucide="plus"></i>Add number</button>
+          <button type="button" id="br-phone-add" class="ui-btn ghost br-phone-add"><i data-lucide="plus"></i>Add
+            number</button>
           <div class="ui-err" id="br-phones-err"></div>
         </div>
         <div class="ui-field span-2">
-          <div class="ui-label-row"><label for="br-address">Address</label><span class="ui-count" data-for="br-address"></span></div>
-          <div class="ui-input-wrap top"><i data-lucide="map-pin"></i><textarea id="br-address" class="ui-input" rows="3" maxlength="300" placeholder="Street, town, district"></textarea></div>
+          <div class="ui-label-row"><label for="br-address">Address</label><span class="ui-count"
+              data-for="br-address"></span></div>
+          <div class="ui-input-wrap top"><i data-lucide="map-pin"></i><textarea id="br-address" class="ui-input"
+              rows="3" maxlength="300" placeholder="Street, town, district"></textarea></div>
           <div class="ui-err" id="br-address-err"></div>
         </div>
         <div class="ui-field span-2">
           <div class="ui-label-row"><label for="br-mapUrl">Google Maps link</label></div>
-          <div class="ui-input-wrap"><i data-lucide="map"></i><input id="br-mapUrl" class="ui-input" type="url" maxlength="500" autocomplete="off" placeholder="Paste the Share link from Google Maps, e.g. https://maps.app.goo.gl/..."></div>
+          <div class="ui-input-wrap"><i data-lucide="map"></i><input id="br-mapUrl" class="ui-input" type="url"
+              maxlength="500" autocomplete="off"
+              placeholder="Paste the Share link from Google Maps, e.g. https://maps.app.goo.gl/..."></div>
           <div class="ui-err" id="br-mapUrl-err"></div>
         </div>
       </div>
@@ -89,7 +100,8 @@
       <span id="br-state" class="save-state" role="status" aria-live="polite">Fill in the details</span>
       <div class="save-actions">
         <button type="button" id="br-cancel" class="ui-btn ghost"><i data-lucide="x"></i>Cancel</button>
-        <button type="submit" id="br-save" class="ui-btn primary" disabled><i data-lucide="save"></i>Save branch</button>
+        <button type="submit" id="br-save" class="ui-btn primary" disabled><i data-lucide="save"></i>Save
+          branch</button>
       </div>
     </div>
   </form>

@@ -1,13 +1,13 @@
 import { db } from '../config/firebase-config.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.221';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.222';
 import { collection, getDocs, query, where, doc, addDoc, updateDoc, deleteDoc, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { createSelect } from '../components/ui-select.js';
 import { openMenu } from '../components/ui-menu.js';
 import { confirmDialog } from '../components/ui-confirm.js';
 import { showToast } from '../components/toast.js';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.221';
-import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.221';
-import { isCourseActive } from '../utils/session-rules.js?v=1.8.221';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.222';
+import { INST_PER_SEM, feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.222';
+import { isCourseActive } from '../utils/session-rules.js?v=1.8.222';
 import {
   parseLevelNumber,
   hasValidLevelNumber,
@@ -16,14 +16,14 @@ import {
   formatMissingLevelNumberBanner,
   saveKidsLevelTx,
   deleteKidsLevelTx
-} from '../utils/course-rank.js?v=1.8.221';
+} from '../utils/course-rank.js?v=1.8.222';
 import {
   ensureReferenceData,
   getCachedReferenceData,
   scopeReferenceDataByCtx,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.221';
+} from '../services/report.service.js?v=1.8.222';
 
 const ENDED = ['ended', 'closed', 'completed', 'archived', 'cancelled'];
 const LOCK_FIELDS = { admission: 'Admission fee', installment: 'Installment amount', material: 'Material fee' };
@@ -837,41 +837,64 @@ export async function mount({ container, ctx, profile }) {
           const fe = r.fees || {};
           const pre = lv === 1 ? null : (r.prerequisiteCode || (byId[r.prerequisiteId] || {}).code || 'missing');
           const tdCode = mk('td');
+          tdCode.dataset.label = 'Code';
           tdCode.appendChild(mk('div', 'cs-code', r.code || '-'));
           const tdName = mk('td');
-          tdName.appendChild(mk('div', 'cs-name', r.name || '-'));
-          tdName.appendChild(mk('div', 'cs-meta', (lv === 1 ? 'Eligibility: ' + (r.eligibilityText || r.eligibility || 'Not set') + ' - ' : '') + (r.curriculum || []).length + ' topics'
+          tdName.dataset.label = 'Name';
+          const nameVal = mk('div', 'lp-td-val');
+          nameVal.appendChild(mk('div', 'cs-name', r.name || '-'));
+          nameVal.appendChild(mk('div', 'cs-meta', (lv === 1 ? 'Eligibility: ' + (r.eligibilityText || r.eligibility || 'Not set') + ' - ' : '') + (r.curriculum || []).length + ' topics'
             + (runningBatchesFor(r.id).length ? ' - fee locked' : '')));
+          tdName.appendChild(nameVal);
           const tdLvl = mk('td', 'col-center');
+          tdLvl.dataset.label = 'Level';
           tdLvl.appendChild(mk('span', 'cs-lvl l' + lv, LEVEL_NAME[lv]));
           const tdDur = mk('td', 'col-center', (r.durationMonths || DURATION[lv]) + ' months');
+          tdDur.dataset.label = 'Duration';
           const tdPre = mk('td', 'col-center');
+          tdPre.dataset.label = 'Prerequisite';
           if (pre) tdPre.appendChild(mk('span', 'cs-code', pre)); else tdPre.appendChild(mk('span', 'cs-meta', 'None (base)'));
           const tdFee = mk('td');
-          tdFee.appendChild(mk('div', 'cs-feeline', rs(feeTotal(fe))));
+          tdFee.dataset.label = 'This-sem fee';
+          const feeVal = mk('div', 'lp-td-val');
+          feeVal.appendChild(mk('div', 'cs-feeline', rs(feeTotal(fe))));
           const parts = ['Adm ' + num(fe.admission), 'Inst ' + num(fe.installment) + ' x 4'];
           if (num(fe.exam)) parts.push('Exam ' + num(fe.exam));
           if (num(fe.material)) parts.push('Mat ' + num(fe.material));
           const rowFullAmt = num(fe.fullPaymentAmount) || num(r.fullPaymentAmount);
           const disc = discountOf(fe || r);
           if (rowFullAmt) parts.push('Full ' + rs(rowFullAmt) + (disc.pct ? ' (' + disc.pct + '% off)' : ''));
-          tdFee.appendChild(mk('div', 'cs-meta', parts.join(', ')));
+          feeVal.appendChild(mk('div', 'cs-meta', parts.join(', ')));
+          tdFee.appendChild(feeVal);
           const chain = chainOf(r);
-          const tdTot = mk('td', 'cs-total-cell col-center', rs(packageTotal(r)));
-          tdTot.appendChild(mk('small', '', chain.map((c) => c.code).join(' + ') + ' - ' + chain.length * INST_PER_SEM + ' inst.'));
+          const tdTot = mk('td', 'cs-total-cell col-center');
+          tdTot.dataset.label = 'Full package';
+          const totVal = mk('div', 'lp-td-val');
+          totVal.append(document.createTextNode(rs(packageTotal(r))), mk('small', '', chain.map((c) => c.code).join(' + ') + ' - ' + chain.length * INST_PER_SEM + ' inst.'));
+          tdTot.appendChild(totVal);
           tr.append(tdCode, tdName, tdLvl, tdDur, tdPre, tdFee, tdTot);
         } else {
+          const tdNm = mk('td', 'cs-name lp-td-primary', r.name || '-');
           const tdRank = mk('td', 'num');
+          tdRank.dataset.label = 'Level number';
           if (hasValidLevelNumber(r)) {
             tdRank.appendChild(mk('span', 'cs-rank-badge', String(parseLevelNumber(r))));
           } else {
             tdRank.appendChild(mk('span', 'cs-rank-missing', 'Not set'));
           }
-          tr.append(mk('td', 'cs-name', r.name || '-'), tdRank, mk('td', 'num', rs(r.admissionFee)), mk('td', 'num', rs(r.monthlyFee) + ' / month'), mk('td', 'cs-meta', (r.curriculum || []).length + ' topics'));
+          const tdAdm = mk('td', 'num', rs(r.admissionFee));
+          tdAdm.dataset.label = 'Admission';
+          const tdMo = mk('td', 'num', rs(r.monthlyFee) + ' / month');
+          tdMo.dataset.label = 'Monthly fee';
+          const tdTop = mk('td', 'cs-meta', (r.curriculum || []).length + ' topics');
+          tdTop.dataset.label = 'Topics';
+          tr.append(tdNm, tdRank, tdAdm, tdMo, tdTop);
         }
         const tdS = mk('td', 'col-center');
+        tdS.dataset.label = 'Status';
         tdS.appendChild(mk('span', 'br-pill ' + (isOn ? 'on' : 'off'), isOn ? 'Active' : 'Inactive'));
-        const tdA = mk('td', 'br-actions col-right');
+        const tdA = mk('td', 'br-actions col-right act');
+        tdA.dataset.label = 'Actions';
         if (isHead) {
           const btn = mk('button', 'ui-kebab');
           btn.type = 'button';

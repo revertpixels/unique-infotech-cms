@@ -167,6 +167,17 @@
   justify-content: center;
   cursor: pointer;
 }
+@media (max-width: 768px) {
+  .md-pw-toggle {
+    width: 40px;
+    height: 40px;
+    right: 4px;
+  }
+  .pm-btn-sm {
+    min-height: 40px;
+    height: 40px;
+  }
+}
 .md-pw-toggle:hover { color: #FFFFFF; background: rgba(255, 255, 255, .08); }
 .md-pw-toggle svg.lucide { width: 16px; height: 16px; }
 

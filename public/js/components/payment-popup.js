@@ -1,14 +1,14 @@
 // payment-popup.js — Single Shared Payment Popup for Student Profile and Pay Fees
 import { auth } from '../config/firebase-config.js';
-import { openPopup } from './modal.js?v=1.8.221';
-import { createSelect } from './ui-select.js?v=1.8.221';
-import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.221';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.221';
-import { todayISO } from '../utils/session-rules.js?v=1.8.221';
-import { getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.221';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.221';
-import { showToast } from './toast.js?v=1.8.221';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.221';
+import { openPopup } from './modal.js?v=1.8.222';
+import { createSelect } from './ui-select.js?v=1.8.222';
+import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.222';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.222';
+import { todayISO } from '../utils/session-rules.js?v=1.8.222';
+import { getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.222';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.222';
+import { showToast } from './toast.js?v=1.8.222';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.222';
 import {
   recordPayment,
   recordAdmissionWithPayment,
@@ -18,7 +18,7 @@ import {
   isAdmissionFeePaid,
   isMaterialFeePaid,
   canCollectExamFee
-} from '../services/payment.service.js?v=1.8.221';
+} from '../services/payment.service.js?v=1.8.222';
 import {
   computeLateFee,
   formatShortMonthYear,
@@ -28,7 +28,7 @@ import {
   formatExtraItemTypeLabel,
   normalizeExtraItems,
   sumExtraItemsTotal
-} from '../utils/school-billing.js?v=1.8.221';
+} from '../utils/school-billing.js?v=1.8.222';
 
 function formatDateTime(d) {
   const dt = d instanceof Date ? d : new Date(d);
@@ -1256,10 +1256,6 @@ export async function openPaymentPopup({
 
   const footer = document.createElement('div');
   footer.className = 'adm-view-foot';
-  footer.style.display = 'flex';
-  footer.style.justifyContent = 'flex-end';
-  footer.style.gap = '10px';
-  footer.style.marginTop = '8px';
 
   const cancelBtn = document.createElement('button');
   cancelBtn.type = 'button';
@@ -1273,8 +1269,8 @@ export async function openPaymentPopup({
   saveBtn.textContent = 'Confirm & Record Payment';
 
   footer.append(cancelBtn, saveBtn);
-  form.appendChild(footer);
   popup.container.appendChild(form);
+  popup.box.appendChild(footer);
 
   saveBtn.onclick = async () => {
     const waived = isSuper && !!(waiveCheckbox && waiveCheckbox.checked);

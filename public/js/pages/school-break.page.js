@@ -2,10 +2,10 @@
 // Whole-month planned breaks, searchable "+ Start break", Extend break (future months only),
 // Resume / Rejoin, tabs, month & status filters, Print/CSV export, and shared dataset caching.
 
-import { showToast } from '../components/toast.js?v=1.8.221';
-import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.221';
-import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.221';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.221';
+import { showToast } from '../components/toast.js?v=1.8.222';
+import { PAGE_SIZE, buildStats, buildToolbar, renderPager } from '../components/list-page.js?v=1.8.222';
+import { formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.222';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.222';
 import {
   ymRange,
   formatBreakPeriod,
@@ -13,13 +13,13 @@ import {
   isBreakOverdueReturn,
   isOngoingBreakRecord,
   summarizeKidsBreaks
-} from '../utils/school-billing.js?v=1.8.221';
+} from '../utils/school-billing.js?v=1.8.222';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsExtendBreakModal
-} from '../utils/school-break-modals.js?v=1.8.221';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.221';
+} from '../utils/school-break-modals.js?v=1.8.222';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.222';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -30,7 +30,7 @@ import {
   scheduleDelayedSkeleton,
   downloadCsv,
   openPrintSheet
-} from '../services/report.service.js?v=1.8.221';
+} from '../services/report.service.js?v=1.8.222';
 
 let cleanupPage = null;
 export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }
@@ -420,17 +420,17 @@ export async function mount({ container, profile, ctx }) {
       const tr = document.createElement('tr');
       const reasonTxt = String(b.reason || '-').trim() || '-';
       tr.innerHTML =
-        `<td class="sk-id col-left"><b>${esc(dispId)}</b></td>` +
-        `<td class="col-left"><a class="fr-student-link skb-student-link" href="#/students/${encodeURIComponent(docId)}" title="${esc(dispName)}">${esc(dispName)}</a>` +
+        `<td class="sk-id col-left" data-label="Student ID"><b>${esc(dispId)}</b></td>` +
+        `<td class="col-left" data-label="Student"><div class="lp-td-val"><a class="fr-student-link skb-student-link" href="#/students/${encodeURIComponent(docId)}" title="${esc(dispName)}">${esc(dispName)}</a>` +
         (s?.phone ? `<div class="skb-sub">${esc(s.phone)}</div>` : '') +
-        `</td>` +
-        `<td class="col-left"><strong>${esc(period)}</strong>` +
+        `</div></td>` +
+        `<td class="col-left" data-label="Period"><div class="lp-td-val"><strong>${esc(period)}</strong>` +
         (returnSub ? `<div class="skb-sub">${returnSub}</div>` : '') +
-        `</td>` +
-        `<td class="col-center"><span class="skb-months-badge">${monthsCount} mo</span></td>` +
-        `<td class="col-left skb-reason" title="${esc(reasonTxt)}">${esc(reasonTxt)}</td>` +
-        `<td class="col-center">${statusPill(b, today)}</td>` +
-        `<td class="skb-audit col-left">${formatAuditCell(b)}</td>`;
+        `</div></td>` +
+        `<td class="col-center" data-label="Months"><span class="skb-months-badge">${monthsCount} mo</span></td>` +
+        `<td class="col-left skb-reason" data-label="Reason" title="${esc(reasonTxt)}">${esc(reasonTxt)}</td>` +
+        `<td class="col-center" data-label="Status">${statusPill(b, today)}</td>` +
+        `<td class="skb-audit col-left" data-label="Started / Resumed By"><div class="lp-td-val">${formatAuditCell(b)}</div></td>`;
       rowsHost.appendChild(tr);
     });
     if (typeof lucide !== 'undefined') lucide.createIcons();

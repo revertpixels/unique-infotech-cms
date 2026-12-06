@@ -1,5 +1,5 @@
-import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.221';
-import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.221';
+import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.222';
+import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.222';
 
 /**
  * Builds the static viewer files packed into each archive ZIP:
@@ -1707,16 +1707,28 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
               '<div class="sp-kv-item"><span class="sp-kv-label">Branch</span><span class="sp-kv-val">' + esc(branchDisplayName) + '</span></div>' +
               '<div class="sp-kv-item"><span class="sp-kv-label">Certification</span><span class="sp-kv-val font-semibold text-success">On Passing Exam</span></div>' +
             '</div></div></div>' +
-            '<div class="lp-card"><div class="lp-card-head"><div class="lp-card-title"><i data-lucide="credit-card"></i><span>Fee Breakdown (Locked at Admission)</span></div></div><div class="lp-scroll"><table class="lp-table"><thead><tr><th>Fee head</th><th class="num">Amount</th></tr></thead><tbody>' + feeBreakRowsHtml + '</tbody></table></div></div>' +
-            '<div class="lp-card"><div class="lp-card-head"><div class="lp-card-title"><i data-lucide="calendar"></i><span>Scheduled Installment Plan</span></div></div><div class="lp-scroll"><table class="lp-table"><thead><tr><th>Installment</th><th>Billing month</th><th>Opens on</th><th>Due date</th><th class="num">Installment fee</th></tr></thead><tbody>' + courseSchedRowsHtml + '</tbody></table></div></div>' +
+            '<div class="lp-card"><div class="lp-card-head"><div class="lp-card-title"><i data-lucide="credit-card"></i><span>Fee Breakdown (Locked at Admission)</span></div></div><div class="lp-scroll"><table class="lp-table lp-mobile-cards"><thead><tr><th>Fee head</th><th class="num">Amount</th></tr></thead><tbody>' + feeBreakRowsHtml + '</tbody></table></div></div>' +
+            '<div class="lp-card"><div class="lp-card-head"><div class="lp-card-title"><i data-lucide="calendar"></i><span>Scheduled Installment Plan</span></div></div><div class="lp-scroll"><table class="lp-table lp-mobile-cards"><thead><tr><th>Installment</th><th>Billing month</th><th>Opens on</th><th>Due date</th><th class="num">Installment fee</th></tr></thead><tbody>' + courseSchedRowsHtml + '</tbody></table></div></div>' +
           '</div></section>' +
           '<section class="sp-pane' + (tab==='payments'?' active':'') + '"' + (tab==='payments'?'':' hidden') + '><div class="sp-stack">' +
-            '<div class="lp-card"><div class="lp-card-head"><div class="lp-card-title"><i data-lucide="calendar"></i><span>Fee Schedule &amp; Installment Status</span></div></div><div class="lp-scroll"><table class="lp-table"><thead><tr><th>Fee head</th><th>Billing month</th><th>Due date</th><th class="num">Scheduled</th><th class="num">Paid amount</th><th>Paid on</th><th>Status</th><th class="act">Action</th></tr></thead><tbody>' + statusRowsHtml + '</tbody></table></div></div>' +
-            '<div class="lp-card"><div class="lp-card-head"><div class="lp-card-title"><i data-lucide="receipt"></i><span>Chronological Payment Transactions</span></div></div><div class="lp-scroll"><table class="lp-table"><thead><tr><th>Date</th><th>Receipt no</th><th>Type</th><th class="num">Amount collected</th><th>Mode</th><th>Transaction ID</th><th>Collected &amp; Recorded by</th><th>Remarks</th><th class="act">Action</th></tr></thead><tbody>' + txnsHtml + '</tbody></table></div></div>' +
+            '<div class="lp-card"><div class="lp-card-head"><div class="lp-card-title"><i data-lucide="calendar"></i><span>Fee Schedule &amp; Installment Status</span></div></div><div class="lp-scroll"><table class="lp-table lp-mobile-cards"><thead><tr><th>Fee head</th><th>Billing month</th><th>Due date</th><th class="num">Scheduled</th><th class="num">Paid amount</th><th>Paid on</th><th>Status</th><th class="act">Action</th></tr></thead><tbody>' + statusRowsHtml + '</tbody></table></div></div>' +
+            '<div class="lp-card"><div class="lp-card-head"><div class="lp-card-title"><i data-lucide="receipt"></i><span>Chronological Payment Transactions</span></div></div><div class="lp-scroll"><table class="lp-table lp-mobile-cards"><thead><tr><th>Date</th><th>Receipt no</th><th>Type</th><th class="num">Amount collected</th><th>Mode</th><th>Transaction ID</th><th>Collected &amp; Recorded by</th><th>Remarks</th><th class="act">Action</th></tr></thead><tbody>' + txnsHtml + '</tbody></table></div></div>' +
           '</div></section>' +
         '</div>' +
       '</div>';
 
+    el.querySelectorAll('table.lp-mobile-cards').forEach(function(tbl){
+      var ths = Array.prototype.slice.call(tbl.querySelectorAll('thead th')).map(function(th){ return th.textContent.replace(/\s+/g, ' ').trim(); });
+      if (!ths.length) return;
+      tbl.querySelectorAll('tbody tr').forEach(function(tr){
+        var cells = tr.children;
+        if (cells.length === 1 && Number(cells[0].colSpan || 1) > 1) return;
+        for (var i = 0, col = 0; i < cells.length; i++) {
+          if (col < ths.length && ths[col] && !cells[i].getAttribute('data-label')) cells[i].setAttribute('data-label', ths[col]);
+          col += Math.max(1, Number(cells[i].colSpan || 1));
+        }
+      });
+    });
     document.getElementById('av-sp-back').onclick = function(){ NAV.page = 'students'; syncHashFromNav(false); renderView(); };
     document.getElementById('av-sp-copy-id').onclick = function(){ copyText(s.studentId || s.id, document.getElementById('av-sp-copy-id')); };
     document.getElementById('av-sp-adm-rcpt').onclick = function(){ openAdmissionReceiptView(s.id, 'student-profile'); };

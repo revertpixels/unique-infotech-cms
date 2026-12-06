@@ -141,6 +141,7 @@ export function buildToolbar(opts) {
       r.title = 'Refresh';
       r.appendChild(icon('refresh-cw'));
       rowFilters.appendChild(r);
+      if (rowSearch) rowFilters.classList.add('has-inline-refresh');
       refreshBtn = r;
     }
     r.addEventListener('click', async () => {

@@ -1,0 +1,64 @@
+v1.8.222 - Mobile Responsive Fixes & Full App Mobile Sweep (Youth + Kids)
+
+NEW FILES / ARTIFACTS:
+- docs/reports/v1.8.222-report.md
+- docs/reports/v1.8.222-changes.txt
+- docs/reports/v1.8.222-screens/before-*.png (58 files)
+- docs/reports/v1.8.222-screens/after-*.png (58 files)
+
+MODIFIED CODE / CSS / HTML (45 functional files + 42 ?v=1.8.222 version-bump-only files; 87 files in public/):
+- public/css/pages/admissions.css
+    Full-width Students mobile cards with header (avatar/name/ID + status pill/kebab), Label:Value
+    rows, inline top-left selection checkbox without "SELECT" label, bulk bar wrapping with 40px buttons,
+    and CSS Grid Quick-View header (56px minmax(0,1fr) 40px).
+- public/css/pages/school-admissions.css
+    Scoped footer grid to .ui-modal .adm-view-foot:not(.sm-foot) (preserving v1.8.217) and bumped
+    custom reason select & billing-start datepicker buttons to min-height: 40px on <=768px.
+- public/js/pages/admissions.page.js, public/js/pages/school-admissions.page.js
+    Added mobile card header/checkbox structure and adm-td-actions class (fixing Kids card 3-dot alignment);
+    updated Kids viewDetailsPopup(s) to render synchronously with initialDues while refreshing in background.
+- public/css/components/list-page.css, public/js/components/list-page.js
+    Added mobile sheet modal constraints (min-height: 0 body + pinned footer row buttons),
+    .lp-mobile-cards rules across td[colspan] and .col-center/.col-left cells, and 40px mobile action controls.
+- public/pages/pay-fees.html, public/pages/school-fees.html, public/css/pages/pay-fees.css,
+  public/css/pages/school-fees.css, public/js/pages/pay-fees.page.js, public/js/pages/school-fees.page.js,
+  public/js/components/payment-popup.js
+    Anchored search suggestion dropdowns to full .pf-search-bar-wrap width, fixed .pf-suggest-sub single-line
+    ellipsis truncation, separated billing/late badges, cardified Pay/Collect Fees tables on <=900px, and
+    mounted payment popup footer directly inside popup.box for onscreen mobile sticky actions.
+- public/js/utils/dom-scroll.js, public/js/pages/admission-receipt.page.js,
+  public/js/pages/school-admission-receipt.page.js, public/js/pages/payment-receipt.page.js,
+  public/css/pages/admission-receipt.css, public/css/pages/school-admission-receipt.css,
+  public/css/pages/payment-receipt.css
+    Added setupReceiptResponsiveScale scaling 794px A4 pages cleanly on mobile and resetting on desktop,
+    beforeprint, @media print, and html2canvas onclone; stacked mobile receipt toolbars; clamped desktop
+    .uk-course-select-wrap & .ar-session-select-wrap fixing 1280/1366px horizontal overflow.
+- public/css/pages/financial-reports.css, public/css/pages/dashboard.css,
+  public/css/components/ref-cards.css, public/css/components/tables.css,
+  public/css/pages/settings.css, public/css/layout/topbar.css, public/js/components/topbar.js
+    Full-width labelled Reset filters button (<=560px) and mobile card styles for Payment History & Pending;
+    uniform 38x38px mobile Dashboard pill toolbar icons (keeping tbBtnRows = 1); 40px mobile icon/tab/settings
+    targets; viewport-bounded topbar dropdowns.
+- public/pages/student-profile.html, public/css/pages/student-profile.css,
+  public/js/pages/student-profile.page.js
+    Stacked hero inline metadata hiding pipe separators on <=640px, kept 38px hero button height parity,
+    40px doc/table icon buttons, and cardified all 7 profile tables + modal upgrade-history tables.
+- public/pages/{batches,courses,branches,sessions,school-break,branch-heads}.html,
+  public/js/pages/{batches,courses,branches,sessions,school-break,branch-heads,dashboard}.page.js,
+  public/js/utils/{archive-viewer-builder,archive-viewer-styles}.js
+    Converted remaining tables (and Archive Viewer / Dashboard Kids break tables) to .lp-mobile-cards with
+    data-label headers.
+- docs/02-PROGRESS-LOG.md
+    Prepended v1.8.222 changelog entry.
+- Version bump (node tools/bump-version.js 1.8.222):
+    Updated APP_VERSION, window.__BUILD__, and all 425 ?v=1.8.222 strings across 87 public/ files (42 version-only).
+
+VERIFICATION SUMMARY (ALL PASSED AFTER FINAL CODE EDIT, EXIT 0, 0 CONSOLE ERRORS):
+- node tools/check-imports.js (124 files, 520 imports, 506 exports)
+- audit-static.mjs (0 BOM, 425 ?v=1.8.222)
+- run-tests.mjs (all unit & parity suites)
+- run-emu-suite.mjs (9/9 suites)
+- verify-dashboard.mjs, verify-v18216.mjs, verify-v18217.mjs, verify-v18218.mjs, verify-v18219.mjs,
+  verify-v18220.mjs, verify-v18221.mjs
+- audit-mobile-v18222.mjs --mode=after (123 pages + 34 popups + 84 desktop baseline checks; 0 overflows,
+  0 real issues, 0 console/network errors)

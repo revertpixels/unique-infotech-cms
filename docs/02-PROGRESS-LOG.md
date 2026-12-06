@@ -39,6 +39,29 @@
 
 ---
 
+### [2026-12-06 13:15] Version 1.8.222 — Mobile Responsive Fixes & Full App Mobile Sweep (Youth + Kids)
+
+**What was built / changed:**
+- **Students Cards & Quick-View Popups (`admissions.css`, `admissions.page.js`, `school-admissions.css`, `school-admissions.page.js`, `list-page.css`):** Fixed broken half-width mobile student cards (`#/students`, `#/school-students`) into full-width cards (photo/avatar + name + ID + status pill + 3-dot kebab header, aligned `Label : Value` rows, top-left inline checkbox with zero `"SELECT"` row), fixed Kids 3-dot placement via `adm-td-actions`, wrapped the bulk bar cleanly, updated Quick-View modal header to CSS Grid (`56px minmax(0,1fr) 40px`), pinned modal footers onscreen on `360px`–`768px`, and made Kids `viewDetailsPopup` render synchronously with `initialDues`.
+- **Receipts, Pay/Collect Fees & Full Mobile Sweep (`dom-scroll.js`, receipt JS/CSS, `pay-fees.*`, `school-fees.*`, `payment-popup.js`, `financial-reports.css`, `dashboard.css`, `student-profile.*`, `topbar.*`, `ref-cards.css`, `tables.css`, `settings.css`, remaining list pages, `archive-viewer-*`):** Added `setupReceiptResponsiveScale` with print/`html2canvas` unscaled resets plus desktop select clamp (`1280/1366px` overflow fix); anchored search suggestion dropdowns to `.pf-search-bar-wrap` with ellipsis `.pf-suggest-sub`; pinned payment popup footer to `popup.box`; labelled full-width `Reset filters` on `<= 560px`; cardified remaining Youth, Kids, Profile, Reports, Dashboard Kids Break & Archive tables via `.lp-mobile-cards` + `data-label`; kept mobile Dashboard toolbar buttons uniform `38×38px` (`tbBtnRows = 1`) and Hero action buttons `38px`; bounded topbar dropdowns inside mobile viewports.
+- **Documentation & Version Bump (`v1.8.222`):** Captured `116` BEFORE/AFTER screenshots (`docs/reports/v1.8.222-screens/`), wrote `docs/reports/v1.8.222-report.md` and `v1.8.222-changes.txt`, and ran `node tools/bump-version.js 1.8.222`.
+
+**Files touched:**
+- CODE / HTML / CSS (`45` functional + `42` `?v=`-only files = `87` files in `public/`): `public/css/pages/admissions.css`, `school-admissions.css`, `list-page.css`, `pay-fees.css`, `school-fees.css`, `financial-reports.css`, `dashboard.css`, `student-profile.css`, `admission-receipt.css`, `school-admission-receipt.css`, `payment-receipt.css`, `ref-cards.css`, `tables.css`, `settings.css`, `topbar.css`; `public/js/utils/dom-scroll.js`, `archive-viewer-builder.js`, `archive-viewer-styles.js`; `public/js/components/list-page.js`, `payment-popup.js`, `topbar.js`; `public/js/pages/admissions.page.js`, `school-admissions.page.js`, `pay-fees.page.js`, `school-fees.page.js`, `admission-receipt.page.js`, `school-admission-receipt.page.js`, `payment-receipt.page.js`, `batches.page.js`, `courses.page.js`, `branches.page.js`, `sessions.page.js`, `school-break.page.js`, `branch-heads.page.js`, `dashboard.page.js`, `student-profile.page.js`; `public/pages/{batches,courses,branches,sessions,school-break,branch-heads,pay-fees,school-fees,student-profile}.html`; plus `?v=1.8.222` bump across `public/`
+- DOCS / SCREENS: `docs/02-PROGRESS-LOG.md`, `docs/reports/v1.8.222-report.md`, `docs/reports/v1.8.222-changes.txt`, `docs/reports/v1.8.222-screens/{before,after}-*.png` (`116` files)
+
+**Firestore / Rules changes:**
+- None (`firestore.rules`, `storage.rules`, `firestore.indexes.json` untouched; nothing deployed).
+
+**Tested on:**
+- Chrome Mobile & Tablet (`360px`, `390px`, `412px`, `768px`) + Desktop (`1280px`, `1366px`, `1920px`) for Super Admin & Branch Head (`Youth + Kids`): ✅ `123` page checks + `34` popup checks + `84` desktop checks -> `0` overflows, `0` real issues, `0` console/network errors
+- Suites passed after final code edit: `check-imports.js`, `audit-static.mjs`, `run-tests.mjs`, `run-emu-suite.mjs` (`9/9`), `verify-dashboard.mjs`, `verify-v18216.mjs`, `verify-v18217.mjs`, `verify-v18218.mjs`, `verify-v18219.mjs`, `verify-v18220.mjs`, `verify-v18221.mjs`, `audit-mobile-v18222.mjs --mode=after`
+
+**Next task:**
+- Await owner approval for deploy (note `v1.8.219` rule updates + `hosting`, do not deploy until approved).
+
+---
+
 ### [2026-12-06 11:20] Version 1.8.221 — Small Fix: "Select students" Tick Icon Style & Selection Bar Links
 
 **What was built / changed:**

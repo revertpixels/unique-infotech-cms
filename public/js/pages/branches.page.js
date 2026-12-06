@@ -4,10 +4,10 @@ import { createSelect } from '../components/ui-select.js';
 import { openMenu } from '../components/ui-menu.js';
 import { confirmDialog } from '../components/ui-confirm.js';
 import { showToast } from '../components/toast.js';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.221';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.221';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.221';
-import { getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.221';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.222';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.222';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.222';
+import { getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.222';
 
 let unbindBranchesBranding = null;
 
@@ -300,30 +300,41 @@ export async function mount({ profile }) {
     }
     list.forEach((r) => {
       const tr = mk('tr');
-      tr.appendChild(mk('td', 'br-name', r.name || ' - '));
+      tr.appendChild(mk('td', 'br-name lp-td-primary', r.name || ' - '));
       const tdCode = mk('td', 'col-center');
+      tdCode.dataset.label = 'Code';
       tdCode.appendChild(mk('span', 'br-code', r.code || ' - '));
       tr.appendChild(tdCode);
-      tr.appendChild(headCell(r));
+      const tdHead = headCell(r);
+      tdHead.dataset.label = 'Branch user';
+      tr.appendChild(tdHead);
       const tdC = mk('td', 'hide-sm br-contact');
+      tdC.dataset.label = 'Contact';
+      const cVal = mk('div', 'lp-td-val');
       const ph = phonesOf(r);
-      tdC.appendChild(mk('b', '', ph[0] || ' - '));
-      if (ph.length > 1) tdC.appendChild(mk('span', 'br-muted', '+' + (ph.length - 1) + ' more'));
-      if (r.email) tdC.appendChild(mk('span', 'br-muted', r.email));
+      cVal.appendChild(mk('b', '', ph[0] || ' - '));
+      if (ph.length > 1) cVal.appendChild(mk('span', 'br-muted', '+' + (ph.length - 1) + ' more'));
+      if (r.email) cVal.appendChild(mk('span', 'br-muted', r.email));
+      tdC.appendChild(cVal);
       tr.appendChild(tdC);
       const tdA = mk('td', 'hide-md br-addr');
-      tdA.appendChild(mk('span', '', r.address || ' - '));
+      tdA.dataset.label = 'Address';
+      const aVal = mk('div', 'lp-td-val');
+      aVal.appendChild(mk('span', '', r.address || ' - '));
       if (r.mapUrl) {
         const a = mk('a', 'br-map', 'Open map');
         a.href = r.mapUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
-        tdA.appendChild(a);
+        aVal.appendChild(a);
       }
+      tdA.appendChild(aVal);
       tr.appendChild(tdA);
       const tdSt = mk('td', 'col-center');
+      tdSt.dataset.label = 'Status';
       const active = (r.status || 'active') === 'active';
       tdSt.appendChild(mk('span', 'br-pill ' + (active ? 'on' : 'off'), active ? 'Active' : 'Inactive'));
       tr.appendChild(tdSt);
-      const tdAct = mk('td', 'br-actions');
+      const tdAct = mk('td', 'br-actions act');
+      tdAct.dataset.label = 'Actions';
       const k = mk('button', 'ui-kebab');
       k.type = 'button';
       k.setAttribute('aria-label', 'Actions for ' + (r.name || 'branch'));

@@ -348,14 +348,49 @@
 }
 
 @media (max-width: 768px) {
+  .topbar {
+    padding: 0 12px;
+    gap: 6px;
+  }
   #page-title {
     display: none;
+  }
+  #menu-btn,
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .ctx-btn {
+    min-width: 40px;
+    height: 38px;
+    padding: 0 10px;
   }
   .ctx-btn span {
     display: none;
   }
-  .ctx-btn {
+  #session-btn {
+    min-width: 40px;
+    height: 40px;
     padding: 0 10px;
+  }
+  .user-chip-btn {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
+  }
+  .tb-menu,
+  .tb-profile-menu {
+    max-width: calc(100vw - 16px);
+  }
+}
+
+@media (max-width: 400px) {
+  .topbar {
+    padding: 0 10px;
+    gap: 5px;
+  }
+  .ctx-btn {
+    padding: 0 8px;
   }
 }
 

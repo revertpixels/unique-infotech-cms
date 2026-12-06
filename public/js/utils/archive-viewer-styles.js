@@ -246,6 +246,25 @@ export const ARCHIVE_VIEWER_OVERRIDES_CSS = `/* archive-overrides.css — Topbar
   .arx-tb-scope-chip {
     display: none;
   }
+  .sp-doc-actions .ui-btn,
+  .sp-doc-dl-icon-btn {
+    min-height: 40px !important;
+    height: 40px !important;
+  }
+  .sp-doc-dl-icon-btn {
+    width: 40px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .sp-meta-inline-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .sp-meta-sep {
+    display: none;
+  }
 }
 
 /* Print stage & crisp @media print rules for offline PDF & paper printing */

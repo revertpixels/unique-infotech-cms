@@ -1,9 +1,9 @@
-import { getRunningPeriod, getPeriodOptions } from '../utils/date.utils.js?v=1.8.221';
-import { loadSessions, getSelectedSessionId, setSelectedSession } from '../core/sessions.js?v=1.8.221';
-import { confirmLeave } from '../utils/unsaved-guard.js?v=1.8.221';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.221';
-import { getRoleTitle, getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.221';
-import { openProfileModal } from './profile-modal.js?v=1.8.221';
+import { getRunningPeriod, getPeriodOptions } from '../utils/date.utils.js?v=1.8.222';
+import { loadSessions, getSelectedSessionId, setSelectedSession } from '../core/sessions.js?v=1.8.222';
+import { confirmLeave } from '../utils/unsaved-guard.js?v=1.8.222';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.222';
+import { getRoleTitle, getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.222';
+import { openProfileModal } from './profile-modal.js?v=1.8.222';
 
 let topbarProfileCleanup = null;
 
@@ -13,6 +13,36 @@ function roleLabel(role) {
 
 let listenersRegistered = false;
 let sessionsListenerRegistered = false;
+
+function clampTopbarDropdown(anchor, menuEl) {
+  if (!anchor || !menuEl) return;
+  const vw = window.innerWidth || 0;
+  const margin = 8;
+  // Reset any previous inline coordinates first so natural width can be measured cleanly
+  menuEl.style.position = '';
+  menuEl.style.top = '';
+  menuEl.style.left = '';
+  menuEl.style.right = '';
+  menuEl.style.maxWidth = '';
+  if (!vw) return;
+
+  const ar = anchor.getBoundingClientRect();
+  const mr = menuEl.getBoundingClientRect();
+  const needsClamp = vw <= 900 || mr.left < margin || mr.right > vw - margin;
+  if (!needsClamp) return;
+
+  const maxW = Math.max(180, vw - margin * 2);
+  menuEl.style.position = 'fixed';
+  menuEl.style.maxWidth = maxW + 'px';
+  const menuW = Math.min(menuEl.offsetWidth || mr.width || 250, maxW);
+  const top = Math.min(ar.bottom + 6, Math.max(margin, (window.innerHeight || 640) - 80));
+  let left = ar.right - menuW;
+  if (left + menuW > vw - margin) left = vw - menuW - margin;
+  if (left < margin) left = margin;
+  menuEl.style.top = Math.round(top) + 'px';
+  menuEl.style.left = Math.round(left) + 'px';
+  menuEl.style.right = 'auto';
+}
 
 function initials(profile) {
   const name = (profile && profile.name) ? profile.name.trim() : '';
@@ -128,6 +158,10 @@ export function renderTopbar({ profile, ctx, canSwitch, onMenu, onSwitch, onOpen
       sessionBtn.setAttribute('aria-expanded', 'false');
     }
 
+    function positionSessionMenu() {
+      if (sessionWrap.classList.contains('open')) clampTopbarDropdown(sessionBtn, menu);
+    }
+
     async function fillSessions() {
       const list = await loadSessions(ctx);
       menu.textContent = '';
@@ -210,9 +244,18 @@ export function renderTopbar({ profile, ctx, canSwitch, onMenu, onSwitch, onOpen
     sessionBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const open = !sessionWrap.classList.contains('open');
+      if (open) {
+        const openProfile = topbar.querySelector('.tb-profile-menu:not([hidden])');
+        if (openProfile) {
+          openProfile.hidden = true;
+          topbar.querySelector('.user-chip-btn')?.setAttribute('aria-expanded', 'false');
+        }
+      }
       sessionWrap.classList.toggle('open', open);
       sessionBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) requestAnimationFrame(positionSessionMenu);
     });
+    window.addEventListener('resize', positionSessionMenu);
     topbar.appendChild(sessionWrap);
   } else {
     // Kids context: clear stale session-filler reference so the shared
@@ -347,10 +390,21 @@ export function renderTopbar({ profile, ctx, canSwitch, onMenu, onSwitch, onOpen
   }
 
   function openProfileMenu() {
+    document.querySelectorAll('.tb-session.open').forEach((el) => {
+      el.classList.remove('open');
+      el.querySelector('#session-btn')?.setAttribute('aria-expanded', 'false');
+    });
     syncTopbarIdentity();
     profileMenu.hidden = false;
     chipBtn.setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(() => {
+      if (!profileMenu.hidden) clampTopbarDropdown(chipBtn, profileMenu);
+    });
   }
+
+  const onResizeProfile = () => {
+    if (!profileMenu.hidden) clampTopbarDropdown(chipBtn, profileMenu);
+  };
 
   chipBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -404,6 +458,7 @@ export function renderTopbar({ profile, ctx, canSwitch, onMenu, onSwitch, onOpen
 
   document.addEventListener('click', onDocClick);
   document.addEventListener('keydown', onDocKey);
+  window.addEventListener('resize', onResizeProfile);
   window.addEventListener('uic:profile-updated', onProfileChange);
   window.addEventListener('uic:users-updated', onProfileChange);
   window.addEventListener('uic:branding-updated', onProfileChange);
@@ -412,6 +467,7 @@ export function renderTopbar({ profile, ctx, canSwitch, onMenu, onSwitch, onOpen
   topbarProfileCleanup = () => {
     document.removeEventListener('click', onDocClick);
     document.removeEventListener('keydown', onDocKey);
+    window.removeEventListener('resize', onResizeProfile);
     window.removeEventListener('uic:profile-updated', onProfileChange);
     window.removeEventListener('uic:users-updated', onProfileChange);
     window.removeEventListener('uic:branding-updated', onProfileChange);

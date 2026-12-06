@@ -11,21 +11,21 @@ import {
   serverTimestamp,
   runTransaction
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.221';
-import { openPopup } from '../components/modal.js?v=1.8.221';
-import { createSelect } from '../components/ui-select.js?v=1.8.221';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.221';
-import { openMenu } from '../components/ui-menu.js?v=1.8.221';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.221';
-import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.221';
-import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.221';
-import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.221';
-import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.221';
-import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.221';
-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.221';
-import { todayISO } from '../utils/session-rules.js?v=1.8.221';
-import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.221';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.221';
+import { showToast } from '../components/toast.js?v=1.8.222';
+import { openPopup } from '../components/modal.js?v=1.8.222';
+import { createSelect } from '../components/ui-select.js?v=1.8.222';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.222';
+import { openMenu } from '../components/ui-menu.js?v=1.8.222';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.222';
+import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.222';
+import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.222';
+import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.222';
+import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.222';
+import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.222';
+import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.222';
+import { todayISO } from '../utils/session-rules.js?v=1.8.222';
+import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.222';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.222';
 import {
   fetchStudentPayments,
   recordPaymentTx,
@@ -39,8 +39,8 @@ import {
   getExamFeeEligibility,
   hasExamPaymentRecord,
   isExamFeePaid
-} from '../services/payment.service.js?v=1.8.221';
-import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.221';
+} from '../services/payment.service.js?v=1.8.222';
+import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.222';
 import {
   isBreakOverdueReturn,
   formatBreakStatusText,
@@ -56,14 +56,14 @@ import {
   sumExtraItemsTotal,
   formatExtraItemsSummary,
   buildKidsCourseHistory
-} from '../utils/school-billing.js?v=1.8.221';
-import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.221';
+} from '../utils/school-billing.js?v=1.8.222';
+import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.222';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.221';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.221';
+} from '../utils/school-break-modals.js?v=1.8.222';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.222';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -74,9 +74,28 @@ import {
   patchYouthStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.221';
+} from '../services/report.service.js?v=1.8.222';
 
 const COL = 'students';
+
+function applyMobileTableLabels(tbody) {
+  if (!tbody) return;
+  const tbl = tbody.closest('table');
+  const ths = tbl ? Array.from(tbl.querySelectorAll('thead th')) : [];
+  if (!ths.length) return;
+  const labels = ths.map((th) => th.textContent.replace(/\s+/g, ' ').trim());
+  Array.from(tbody.querySelectorAll('tr')).forEach((tr) => {
+    const cells = Array.from(tr.children);
+    if (cells.length === 1 && Number(cells[0].colSpan || 1) > 1) return;
+    let col = 0;
+    cells.forEach((td) => {
+      if (col < labels.length && labels[col] && !td.dataset.label) {
+        td.dataset.label = labels[col];
+      }
+      col += Math.max(1, Number(td.colSpan || 1));
+    });
+  });
+}
 const QUALIFICATIONS = ['VIII Pass', 'Secondary (X) Pass', 'Higher Secondary (XII) Pass', 'ITI', 'Diploma', 'Undergraduate (Graduate)', 'Postgraduate', 'Other'];
 const DOC_KEYS = [
   { key: 'dobProof', label: 'Date of Birth Proof', icon: 'calendar' },
@@ -2349,6 +2368,7 @@ function renderKidsBreakHistoryTable(s) {
     tr.append(periodTd, endTd, retTd, stTd, reasonTd, actorTd);
     tbody.appendChild(tr);
   });
+  applyMobileTableLabels(tbody);
 }
 
 async function renderKidsCourseTab(s, course, batch) {
@@ -2411,6 +2431,7 @@ async function renderKidsCourseTab(s, course, batch) {
       tr.append(mk('td', '', r.label), mk('td', r.cls, r.val));
       tbody.appendChild(tr);
     });
+    applyMobileTableLabels(tbody);
   }
 
   const schedCard = $('sp-sched-tbody')?.closest('.lp-card');
@@ -2714,6 +2735,7 @@ async function renderCourseTab() {
     );
     tbody.appendChild(examTr);
   }
+  applyMobileTableLabels(tbody);
 
   // Scheduled installment table
   const schedTbody = $('sp-sched-tbody');
@@ -2744,6 +2766,7 @@ async function renderCourseTab() {
       );
       schedTbody.appendChild(tr);
     });
+    applyMobileTableLabels(schedTbody);
   }
 
   // Navigate directly to the existing receipt page
@@ -2829,7 +2852,7 @@ async function openPreviousCourseModal(entry) {
     const billsCard = mk('div', 'adm-view-card');
     billsCard.innerHTML = `<div class="adm-view-card-head"><i data-lucide="calendar"></i><span class="adm-view-card-title">BILLS FOR THIS COURSE (${entry.bills?.length || 0})</span></div>`;
     const billsBody = mk('div', 'lp-scroll');
-    const bTbl = mk('table', 'lp-table');
+    const bTbl = mk('table', 'lp-table lp-mobile-cards');
     bTbl.innerHTML = '<thead><tr><th>Month</th><th>Due Date</th><th class="num">Fee</th><th class="num">Paid</th><th>Status</th></tr></thead>';
     const bTbody = mk('tbody');
     if (entry.bills && entry.bills.length) {
@@ -2853,6 +2876,7 @@ async function openPreviousCourseModal(entry) {
       bTbody.appendChild(r);
     }
     bTbl.appendChild(bTbody);
+    applyMobileTableLabels(bTbody);
     billsBody.appendChild(bTbl);
     billsCard.appendChild(billsBody);
     wrap.appendChild(billsCard);
@@ -2860,7 +2884,7 @@ async function openPreviousCourseModal(entry) {
     const payCard = mk('div', 'adm-view-card');
     payCard.innerHTML = `<div class="adm-view-card-head"><i data-lucide="receipt"></i><span class="adm-view-card-title">PAYMENTS FOR THIS COURSE (${entry.payments?.length || 0})</span></div>`;
     const payBody = mk('div', 'lp-scroll');
-    const pTbl = mk('table', 'lp-table');
+    const pTbl = mk('table', 'lp-table lp-mobile-cards');
     pTbl.innerHTML = '<thead><tr><th>Date</th><th>Receipt No</th><th>For</th><th class="num">Amount</th><th>Mode</th></tr></thead>';
     const pTbody = mk('tbody');
     if (entry.payments && entry.payments.length) {
@@ -2891,6 +2915,7 @@ async function openPreviousCourseModal(entry) {
       pTbody.appendChild(r);
     }
     pTbl.appendChild(pTbody);
+    applyMobileTableLabels(pTbody);
     payBody.appendChild(pTbl);
     payCard.appendChild(payBody);
     wrap.appendChild(payCard);
@@ -3433,6 +3458,7 @@ function renderInstallmentStatusTable(sched) {
     tbody.appendChild(tr);
   }
 
+  applyMobileTableLabels(tbody);
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
@@ -3684,6 +3710,7 @@ function renderTransactionsLedger() {
     tr.append(dateTd, rcptTd, typeTd, amtTd, modeTd, txnIdTd, collectorTd, remarksTd, actionTd);
     tbody.appendChild(tr);
   });
+  applyMobileTableLabels(tbody);
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
@@ -3893,6 +3920,7 @@ async function renderKidsPaymentsTab() {
       tbody.appendChild(tr);
     });
 
+    applyMobileTableLabels(tbody);
     renderKidsTransactionsLedger();
     if (typeof lucide !== 'undefined') lucide.createIcons();
   } catch (e) {
@@ -4153,6 +4181,7 @@ function renderKidsTransactionsLedger() {
     tr.append(dateTd, rcptTd, typeTd, amtTd, modeTd, txnTd, collectorTd, remarksTd, actionTd);
     tbody.appendChild(tr);
   });
+  applyMobileTableLabels(tbody);
 }
 
 /**

@@ -590,6 +590,10 @@ td.fr-action-td {
 }
 
 @media (max-width: 900px) {
+  #payh-table thead,
+  #pend-table thead {
+    display: none;
+  }
   #payh-table,
   #payh-table tbody,
   #payh-table tr,
@@ -732,9 +736,9 @@ td.fr-action-td {
   #payh-table td.fr-rcpt-td .fr-rcpt-link {
     width: 100%;
     justify-content: center;
-    min-height: 36px;
+    min-height: 40px;
     margin: 0;
-    padding: 6px 12px;
+    padding: 8px 12px;
     border-radius: var(--r, 6px);
     background: var(--primary-soft);
     border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
@@ -765,7 +769,8 @@ td.fr-action-td {
   #payh-table td.fr-action-td .fr-act-btn,
   #pend-table td.fr-action-td .fr-act-btn {
     width: 100%;
-    height: 36px;
+    min-height: 40px;
+    height: 40px;
     gap: 6px;
     padding: 6px 12px;
     border-color: var(--border);
@@ -1135,6 +1140,16 @@ td.fr-action-td {
   cursor: pointer;
   transition: background .12s, color .12s;
 }
+@media (max-width: 768px) {
+  .rep-seg-btn {
+    min-height: 40px;
+    min-width: 44px;
+    padding: 6px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
 
 .rep-seg-btn:hover {
   color: var(--text);
@@ -1260,7 +1275,18 @@ td.fr-action-td {
   }
   .rep-filter-actions {
     grid-column: auto;
-    justify-content: flex-end;
+    justify-content: stretch;
+  }
+  .rep-reset-btn {
+    width: 100%;
+    height: 40px;
+    min-height: 40px;
+    gap: 8px;
+  }
+  .rep-reset-btn::after {
+    content: 'Reset filters';
+    font-size: 13px;
+    font-weight: 600;
   }
 }
 

@@ -39,6 +39,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 .ar-toolbar-spacer { flex: 1; }
 .ar-toolbar .ui-btn {
@@ -77,8 +78,10 @@
 /* Session select in toolbar */
 .ar-session-select-wrap {
   position: relative;
-  width: 200px;
-  flex-shrink: 0;
+  width: clamp(190px, 22vw, 260px);
+  max-width: 100%;
+  min-width: 0;
+  flex-shrink: 1;
 }
 .ar-session-select-wrap .ui-select {
   width: 100%;
@@ -651,22 +654,40 @@
 
 @media (max-width: 820px) {
   .ar-toolbar {
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: stretch;
     padding: 10px 12px;
     gap: 8px;
   }
   .ar-toolbar-left, .ar-toolbar-right {
     flex-wrap: wrap;
+    width: 100%;
+    gap: 8px;
+  }
+  .ar-toolbar-left .ui-btn, .ar-toolbar-right .ui-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 40px;
+    height: auto;
+    padding: 8px 12px;
+    justify-content: center;
+    font-size: 13px;
   }
   .ar-toolbar-spacer {
     display: none;
   }
   .ar-session-select-wrap {
+    flex: 1 0 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+  .ar-session-chip {
     width: 100%;
   }
   .ar-stage {
     max-width: 100%;
-    overflow-x: auto;
+    overflow-x: hidden;
+    padding: 12px 10px 32px;
   }
 }
 
@@ -684,10 +705,17 @@
     padding: 0 !important;
     overflow: visible !important;
   }
+  .rcpt-scale-box {
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
   .ar-page {
     border: 0 !important;
     margin: 0 !important;
     box-shadow: none !important;
+    transform: none !important;
     page-break-after: always !important;
     break-after: page !important;
   }

@@ -920,7 +920,7 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   .dash-wrap .rc-page-head.dash-head {
     flex-direction: column;
     align-items: stretch;
@@ -929,6 +929,7 @@
 
   .dash-toolbar-pill {
     width: 100%;
+    height: 46px;
     margin-left: 0;
     justify-content: space-between;
   }
@@ -941,6 +942,16 @@
   .dash-toolbar-pill .ui-select-btn,
   .dash-branch-locked {
     max-width: 100%;
+    min-height: 38px;
+    height: 38px;
+  }
+
+  .dash-toolbar-pill .dash-tb-btn,
+  #dash-refresh {
+    min-width: 38px;
+    min-height: 38px;
+    width: 38px;
+    height: 38px;
   }
 
   .dash-tb-actions {

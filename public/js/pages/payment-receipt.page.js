@@ -2,20 +2,21 @@
 // Matches reference-templates/monthly-payment-receipt (2).html and monthly-payment-receipt-late-fine (1).html
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { inWords } from '../utils/admission-receipt.js?v=1.8.221';
-import { showToast } from '../components/toast.js?v=1.8.221';
-import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.221';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.221';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.221';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.221';
-import { dueDateForMonth, formatShortMonthYear, formatExtraItemTypeLabel, normalizeExtraItems, sumExtraItemsTotal } from '../utils/school-billing.js?v=1.8.221';
-import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.221';
+import { inWords } from '../utils/admission-receipt.js?v=1.8.222';
+import { showToast } from '../components/toast.js?v=1.8.222';
+import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.222';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.222';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.222';
+import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.222';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.222';
+import { dueDateForMonth, formatShortMonthYear, formatExtraItemTypeLabel, normalizeExtraItems, sumExtraItemsTotal } from '../utils/school-billing.js?v=1.8.222';
+import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.222';
 import {
   fetchStudentPayments,
   isInstallmentPaid,
   installmentCourseFee,
   installmentBalanceDue
-} from '../services/payment.service.js?v=1.8.221';
+} from '../services/payment.service.js?v=1.8.222';
 
 function $(id) {
   return document.getElementById(id);
@@ -44,9 +45,14 @@ let autoPrint = false;
 let currentUserProfile = null;
 let loadedStudentCtx = '';
 let mountSeq = 0;
+let cleanupReceiptScale = null;
 
 export function unmount() {
   mountSeq += 1;
+  if (cleanupReceiptScale) {
+    cleanupReceiptScale();
+    cleanupReceiptScale = null;
+  }
 }
 
 async function waitForReceiptAssets(root) {
@@ -322,6 +328,8 @@ async function loadAndRenderReceipt(token = mountSeq) {
 
     loading.hidden = true;
     stage.hidden = false;
+    if (cleanupReceiptScale) cleanupReceiptScale();
+    cleanupReceiptScale = setupReceiptResponsiveScale(stage, '.mpr-page');
     if (typeof lucide !== 'undefined') lucide.createIcons();
 
     if (autoPrint) {
@@ -898,9 +906,18 @@ async function downloadReceiptPdf() {
       onclone: (clonedDoc) => {
         const p = clonedDoc.getElementById('mpr-sheet');
         if (p) {
+          p.style.transform = 'none';
+          p.style.transformOrigin = 'top left';
           p.style.margin = '0';
           p.style.border = 'none';
           p.style.boxShadow = 'none';
+          const box = p.parentElement;
+          if (box && box.classList.contains('rcpt-scale-box')) {
+            box.style.width = '794px';
+            box.style.height = 'auto';
+            box.style.transform = 'none';
+            box.style.overflow = 'visible';
+          }
         }
       }
     });

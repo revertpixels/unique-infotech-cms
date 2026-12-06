@@ -1,14 +1,14 @@
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, query, where, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { createSelect } from '../components/ui-select.js?v=1.8.221';
-import { openMenu } from '../components/ui-menu.js?v=1.8.221';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.221';
-import { showToast } from '../components/toast.js?v=1.8.221';
-import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.221';
-import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.221';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.221';
-import { formatBranchOption, formatBranchCell } from '../utils/entity-labels.js?v=1.8.221';
-import { loadUsersDirectory, getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.221';
+import { createSelect } from '../components/ui-select.js?v=1.8.222';
+import { openMenu } from '../components/ui-menu.js?v=1.8.222';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.222';
+import { showToast } from '../components/toast.js?v=1.8.222';
+import { registerDirty, confirmLeave } from '../utils/unsaved-guard.js?v=1.8.222';
+import { PAGE_SIZE, buildStats, buildToolbar, renderPager, renderEmptyTableState } from '../components/list-page.js?v=1.8.222';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.222';
+import { formatBranchOption, formatBranchCell } from '../utils/entity-labels.js?v=1.8.222';
+import { loadUsersDirectory, getRoleTitle, getRolePluralTitle } from '../services/user-directory.service.js?v=1.8.222';
 
 const TEXT_KEYS = ['name', 'email', 'phone'];
 const KEYS = ['name', 'email', 'phone', 'branchId', 'status'];
@@ -268,13 +268,16 @@ export async function mount({ profile }) {
     }
     pageRows.forEach((r) => {
       const tr = mk('tr');
-      const nameTd = mk('td', 'bh-name');
+      const nameTd = mk('td', 'bh-name lp-td-primary');
       nameTd.appendChild(mk('b', '', formatPersonName(r.name || '') || ' - '));
       nameTd.appendChild(mk('br'));
       nameTd.appendChild(mk('span', 'bh-email', r.email || ''));
       tr.appendChild(nameTd);
-      tr.appendChild(mk('td', '', r.phone || ' - '));
+      const phoneTd = mk('td', '', r.phone || ' - ');
+      phoneTd.dataset.label = 'Phone';
+      tr.appendChild(phoneTd);
       const branchTd = mk('td');
+      branchTd.dataset.label = 'Branch';
       const b = branches.find((x) => x.id === r.branchId);
       if (b) {
         const brCell = formatBranchCell(b, ' - ');
@@ -293,9 +296,11 @@ export async function mount({ profile }) {
       tr.appendChild(branchTd);
       const st = (r.status || 'active') === 'active';
       const tdSt = mk('td', 'hide-md');
+      tdSt.dataset.label = 'Status';
       tdSt.appendChild(mk('span', 'bh-pill ' + (st ? 'on' : 'off'), st ? 'Active' : 'Inactive'));
       tr.appendChild(tdSt);
-      const tdAct = mk('td', 'bh-actions');
+      const tdAct = mk('td', 'bh-actions act');
+      tdAct.dataset.label = 'Actions';
       const k = mk('button', 'ui-kebab');
       k.type = 'button';
       k.setAttribute('aria-label', 'Actions for ' + (r.name || roleSingular().toLowerCase()));

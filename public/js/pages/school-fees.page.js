@@ -4,15 +4,15 @@
 
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.221';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.221';
-import { formatINR, formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.221';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.221';
-import { localToday, monthSeq } from '../utils/school-lifecycle.js?v=1.8.221';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.221';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.221';
-import { markRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.221';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.221';
+import { showToast } from '../components/toast.js?v=1.8.222';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.222';
+import { formatINR, formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.222';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.222';
+import { localToday, monthSeq } from '../utils/school-lifecycle.js?v=1.8.222';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.222';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.222';
+import { markRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.222';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.222';
 import {
   addMonthsYM,
   ymRange,
@@ -25,8 +25,8 @@ import {
   isBreakOverdueReturn,
   resolveEffectiveBreakMonthRange,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.221';
-import { formatKidsLateFineRuleText, formatKidsBillingScheduleBadge } from '../utils/kids-billing-rules.js?v=1.8.221';
+} from '../utils/school-billing.js?v=1.8.222';
+import { formatKidsLateFineRuleText, formatKidsBillingScheduleBadge } from '../utils/kids-billing-rules.js?v=1.8.222';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -38,7 +38,7 @@ import {
   patchKidsStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.221';
+} from '../services/report.service.js?v=1.8.222';
 
 let cleanupPage = null;
 export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }
@@ -740,24 +740,29 @@ export async function mount({ container, profile, ctx }) {
 
           // Month
           const tdMonth = mk('td');
-          tdMonth.appendChild(mk('strong', '', monthLabel));
+          tdMonth.dataset.label = 'Month';
+          const monthVal = mk('div', 'pf-td-val');
+          monthVal.appendChild(mk('strong', '', monthLabel));
           if (st === 'unpaid' || st === 'partial') {
             const effDue = dueDateForMonth(b.month) || b.dueDate;
-            if (effDue) tdMonth.appendChild(mk('div', 'pf-status-sub', `Due ${formatDateIN(effDue)}`));
+            if (effDue) monthVal.appendChild(mk('div', 'pf-status-sub', `Due ${formatDateIN(effDue)}`));
           } else if (st === 'break-waived' && b._breakInfo?.startMonth) {
-            tdMonth.appendChild(mk('div', 'pf-status-sub', `Break (${formatBreakPeriod(b._breakInfo.startMonth, b._breakInfo.plannedEndMonth || b._breakInfo.endMonth)})`));
+            monthVal.appendChild(mk('div', 'pf-status-sub', `Break (${formatBreakPeriod(b._breakInfo.startMonth, b._breakInfo.plannedEndMonth || b._breakInfo.endMonth)})`));
           } else if (b.dueDate) {
-            tdMonth.appendChild(mk('div', 'pf-status-sub', `Due ${formatDateIN(b.dueDate)}`));
+            monthVal.appendChild(mk('div', 'pf-status-sub', `Due ${formatDateIN(b.dueDate)}`));
           }
+          tdMonth.appendChild(monthVal);
 
           // Fee
           const tdFee = mk('td', 'num');
+          tdFee.dataset.label = 'Fee';
           tdFee.textContent = st === 'break-waived' ? '₹0.00' : formatINR(b.monthlyFee || 0);
 
           // Late fine
           const dl = (st === 'unpaid' || st === 'partial') ? daysLate(b.month, today) : 0;
           const lateNow = (st === 'unpaid' || st === 'partial') ? computeLateFee(b, today) : 0;
           const tdLate = mk('td', 'num');
+          tdLate.dataset.label = 'Late fine';
           if (st === 'break-waived' || st === 'stopped' || st === 'cancelled') {
             tdLate.className = 'num text-mute';
             tdLate.textContent = '—';
@@ -777,22 +782,26 @@ export async function mount({ container, profile, ctx }) {
 
           // Status
           const tdSt = mk('td');
+          tdSt.dataset.label = 'Status';
+          const stVal = mk('div', 'pf-td-val');
           if (st === 'paid') {
-            tdSt.innerHTML = '<span class="uk-pill active">Paid</span>';
+            stVal.innerHTML = '<span class="uk-pill active">Paid</span>';
           } else if (st === 'break-waived') {
-            tdSt.innerHTML = '<span class="uk-pill break-grey">Break - no fee</span>';
+            stVal.innerHTML = '<span class="uk-pill break-grey">Break - no fee</span>';
           } else if (st === 'stopped' || st === 'cancelled') {
-            tdSt.innerHTML = '<span class="uk-pill completed">Stopped</span>';
+            stVal.innerHTML = '<span class="uk-pill completed">Stopped</span>';
           } else if (dl > 0) {
-            tdSt.innerHTML = `<span class="uk-pill overdue">Overdue</span><div class="pf-status-sub">${dl} day${dl === 1 ? '' : 's'} late</div>`;
+            stVal.innerHTML = `<span class="uk-pill overdue">Overdue</span><div class="pf-status-sub">${dl} day${dl === 1 ? '' : 's'} late</div>`;
           } else if (st === 'partial') {
-            tdSt.innerHTML = '<span class="uk-pill unpaid">Partial</span>';
+            stVal.innerHTML = '<span class="uk-pill unpaid">Partial</span>';
           } else {
-            tdSt.innerHTML = '<span class="uk-pill unpaid">Unpaid</span>';
+            stVal.innerHTML = '<span class="uk-pill unpaid">Unpaid</span>';
           }
+          tdSt.appendChild(stVal);
 
           // Receipt no.
           const tdRcpt = mk('td');
+          tdRcpt.dataset.label = 'Receipt no.';
           if (st === 'paid' && b.receiptNo) {
             const pId = resolvePaymentIdForBill(b, s);
             const rLink = mk('a', 'pf-receipt-link sf-rcpt-code', b.receiptNo);
@@ -804,6 +813,7 @@ export async function mount({ container, profile, ctx }) {
 
           // Action
           const tdAct = mk('td', 'act');
+          tdAct.dataset.label = 'Action';
           if (st === 'unpaid' || st === 'partial') {
             const btn = mk('button', 'ui-btn primary sm pf-btn-collect');
             btn.type = 'button';

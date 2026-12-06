@@ -2,21 +2,22 @@
 // Matches reference-templates/monthly-payment-receipt (2).html and monthly-payment-receipt-late-fine (1).html
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { inWords } from '../utils/admission-receipt.js?v=1.8.223';
-import { showToast } from '../components/toast.js?v=1.8.223';
-import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.223';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.223';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.223';
-import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.223';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.223';
-import { dueDateForMonth, formatShortMonthYear, formatExtraItemTypeLabel, normalizeExtraItems, sumExtraItemsTotal } from '../utils/school-billing.js?v=1.8.223';
-import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.223';
+import { inWords } from '../utils/admission-receipt.js?v=1.8.224';
+import { showToast } from '../components/toast.js?v=1.8.224';
+import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.224';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.224';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.224';
+import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.224';
+import { printOrSaveReceiptPdf, cancelPendingReceiptPrintTitleRestore } from '../utils/receipt-print.js?v=1.8.224';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.224';
+import { dueDateForMonth, formatShortMonthYear, formatExtraItemTypeLabel, normalizeExtraItems, sumExtraItemsTotal } from '../utils/school-billing.js?v=1.8.224';
+import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.224';
 import {
   fetchStudentPayments,
   isInstallmentPaid,
   installmentCourseFee,
   installmentBalanceDue
-} from '../services/payment.service.js?v=1.8.223';
+} from '../services/payment.service.js?v=1.8.224';
 
 function $(id) {
   return document.getElementById(id);
@@ -39,16 +40,17 @@ function fmtMoney(num) {
 
 let studentDocId = '';
 let paymentId = '';
-let isDownloadingPdf = false;
 let fromParam = '';
 let autoPrint = false;
 let currentUserProfile = null;
 let loadedStudentCtx = '';
+let currentReceiptMeta = { receiptNo: '', studentName: '' };
 let mountSeq = 0;
 let cleanupReceiptScale = null;
 
 export function unmount() {
   mountSeq += 1;
+  cancelPendingReceiptPrintTitleRestore();
   if (cleanupReceiptScale) {
     cleanupReceiptScale();
     cleanupReceiptScale = null;
@@ -149,11 +151,11 @@ function bindActions() {
   }
 
   if (printBtn) {
-    printBtn.onclick = () => window.print();
+    printBtn.onclick = () => triggerReceiptPrint(false);
   }
 
   if (dlBtn) {
-    dlBtn.onclick = () => downloadReceiptPdf();
+    dlBtn.onclick = () => triggerReceiptPrint(true);
   }
 }
 
@@ -335,7 +337,7 @@ async function loadAndRenderReceipt(token = mountSeq) {
     if (autoPrint) {
       await waitForReceiptAssets($('mpr-sheet'));
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      window.print();
+      triggerReceiptPrint(false);
     }
   } catch (err) {
     if (isStale()) return;
@@ -378,6 +380,10 @@ function renderReceiptHTML({ student, payment, org, orgLogo, branch, allPayments
 
   const pDateStr = fmtDate(payment.paidOn || payment.date);
   const rNo = payment.receiptNo || 'RCPT-PREVIEW';
+  currentReceiptMeta = {
+    receiptNo: rNo,
+    studentName: formatPersonName(student.name || '') || student.studentId || 'Student'
+  };
 
   // Words for amount
   let amountWords = '';
@@ -599,6 +605,10 @@ function renderKidsReceiptHTML({ student, payment, org, orgLogo, bills, photoUrl
 
   const pDateStr = fmtDate(payment.receivedDate || payment.paidOn || payment.date);
   const rNo = payment.receiptNo || thisBill?.receiptNo || 'RCPT-PREVIEW';
+  currentReceiptMeta = {
+    receiptNo: rNo,
+    studentName: formatPersonName(student.name || '') || student.studentId || 'Student'
+  };
 
   const methodCode = String(payment.mode || payment.paymentMethod || 'cash').toLowerCase().trim() || 'cash';
   const METHOD_LABELS = { cash: 'Cash', upi: 'UPI', card: 'Card', bank: 'Bank Transfer', cheque: 'Cheque' };
@@ -868,103 +878,13 @@ function renderKidsReceiptHTML({ student, payment, org, orgLogo, bills, photoUrl
   sheet.innerHTML = html;
 }
 
-/**
- * Downloads pixel-perfect vector or high-res PDF
- */
-async function downloadReceiptPdf() {
-  if (isDownloadingPdf) return;
-  const dlBtn = $('mpr-download');
-  const startHash = location.hash;
-  if (dlBtn) {
-    dlBtn.disabled = true;
-    dlBtn.textContent = 'Preparing PDF…';
-  }
-  isDownloadingPdf = true;
-
-  try {
-    // Dynamically load html2canvas and jspdf if not loaded
-    if (!window.html2canvas) {
-      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
-    }
-    if (!window.jspdf) {
-      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', '/vendor/jspdf.umd.min.js');
-    }
-
-    const page = $('mpr-sheet');
-    if (!page || !page.isConnected || location.hash !== startHash) return;
-    // Ensure fonts and all images are settled before rendering canvas
-    await waitForReceiptAssets(page);
-    if (!page.isConnected || location.hash !== startHash) return;
-
-    const canvas = await window.html2canvas(page, {
-      scale: 3,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: '#ffffff',
-      scrollX: 0,
-      scrollY: 0,
-      onclone: (clonedDoc) => {
-        const p = clonedDoc.getElementById('mpr-sheet');
-        if (p) {
-          p.style.transform = 'none';
-          p.style.transformOrigin = 'top left';
-          p.style.margin = '0';
-          p.style.border = 'none';
-          p.style.boxShadow = 'none';
-          const box = p.parentElement;
-          if (box && box.classList.contains('rcpt-scale-box')) {
-            box.style.width = '794px';
-            box.style.height = 'auto';
-            box.style.transform = 'none';
-            box.style.overflow = 'visible';
-          }
-        }
-      }
-    });
-
-    const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({
-      orientation: 'portrait',
-      unit: 'mm',
-      format: 'a4',
-      compress: true
-    });
-
-    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297, undefined, 'FAST');
-    const filename = `Payment-Receipt-${studentDocId}-${paymentId}.pdf`;
-    pdf.save(filename);
-    showToast({ type: 'success', message: 'Receipt PDF downloaded successfully.' });
-  } catch (e) {
-    if (location.hash !== startHash || !$('mpr-sheet')?.isConnected) return;
-    console.error('[payment-receipt] PDF download failed', e);
-    showToast({ type: 'error', message: 'Could not create PDF. Opening Print dialog instead...' });
-    window.print();
-  } finally {
-    isDownloadingPdf = false;
-    if (dlBtn) {
-      dlBtn.disabled = false;
-      dlBtn.innerHTML = '<i data-lucide="download"></i> Download PDF';
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-    }
-  }
-}
-
-function loadScript(src, fallbackSrc) {
-  return new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = src;
-    s.onload = resolve;
-    s.onerror = () => {
-      if (fallbackSrc) {
-        const fb = document.createElement('script');
-        fb.src = fallbackSrc;
-        fb.onload = resolve;
-        fb.onerror = reject;
-        document.head.appendChild(fb);
-      } else {
-        reject(new Error('Failed to load ' + src));
-      }
-    };
-    document.head.appendChild(s);
+function triggerReceiptPrint(asDownload = false) {
+  return printOrSaveReceiptPdf({
+    receiptNo: currentReceiptMeta.receiptNo || paymentId || 'Receipt',
+    studentName: currentReceiptMeta.studentName || studentDocId || 'Student',
+    fallback: paymentId || 'Receipt',
+    stageEl: $('mpr-sheet'),
+    asDownload,
+    showToastFn: asDownload ? showToast : null
   });
 }

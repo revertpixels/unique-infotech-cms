@@ -1,0 +1,98 @@
+v1.8.224 - Changed Files Inventory
+===================================
+
+ADDED (public/ & docs/):
+- public/js/utils/receipt-print.js
+- docs/reports/v1.8.224-report.md
+- docs/reports/v1.8.224-changes.txt
+- docs/reports/v1.8.224-screens/ (61 files: 11 before-*.png, 19 after-*.png, 6 pdf-compare-*.png, 12 proof-*-p*.png, 8 proof-*.pdf, 3 rcpts-old-*.png, 2 rcpts-compare-*.png)
+
+DELETED (unused PDF receipt libraries & wrappers):
+- public/js/utils/school-receipt-pdf.js
+- public/vendor/jspdf.umd.min.js
+- public/vendor/archive/html2canvas.min.js
+- public/vendor/archive/pdfmake.min.js
+
+MODIFIED — FUNCTIONAL CODE & ASSETS (19 files in public/):
+- public/assets/images/logo-white.png (128x128 white transparent PNG institute crest for sidebar footer)
+- public/css/components/toast.css (hide .ui-toast-stack inside @media print)
+- public/css/layout/sidebar.css (.sb-foot-logo 16x16 white logo sizing, remove .sb-foot-crown styles)
+- public/css/layout/topbar.css (uniform 38px desktop / 40px mobile control heights, 1px borders & var(--r) corners)
+- public/css/pages/branches.css (40px touch target height for mobile org phone add/delete buttons)
+- public/css/pages/settings.css (2x2 mobile .org-tabs, 2-col/1-col Developer .au-super-actions grid, org Save/Users/Auth/Manage Data mobile alignment, .pm-photo-foot single-row 3-button modal footer & short labels <=480px)
+- public/css/pages/student-profile.css (.sp-upload-foot single-row 2-button modal footer on <=640px/<=420px)
+- public/js/components/payment-popup.js (route receipt print button through mounted #uk-print/#ar-print/#mpr-print for shared print title)
+- public/js/components/profile-modal.js (.pm-photo-foot + responsive Remove/Save full & short labels)
+- public/js/components/sidebar.js (replace Lucide crown icon with /assets/images/logo-white.png)
+- public/js/pages/admission-receipt.page.js (route Download PDF & Print + autoPrint to printOrSaveReceiptPdf)
+- public/js/pages/authorised-users.js (add .au-super-actions class to Developer actions container)
+- public/js/pages/payment-receipt.page.js (route Download PDF & Print + autoPrint to printOrSaveReceiptPdf; remove html2canvas/jsPDF code)
+- public/js/pages/school-admission-receipt.page.js (route Download PDF & Print + autoPrint to printOrSaveReceiptPdf)
+- public/js/pages/student-profile.page.js (.sp-upload-foot on openDocReplaceModal)
+- public/js/services/archive.service.js (remove deleted offline receipt PDF vendor libs from VIEWER_BINARY_ASSETS)
+- public/js/utils/admission-receipt-pdf.js (strip Youth receipt pdfmake builder; keep loadPdfMake & urlToDataUrl solely for Financial Report PDF)
+- public/js/utils/archive-viewer-builder.js (use triggerPrintHtml for #av-rc-pdf/#av-mpr-pdf; remove vendor PDF script tags; fix .join('\\n') syntax bug on line 988)
+- public/js/utils/archive-viewer-receipts.js (remove offline pdfmake & html2canvas/jsPDF receipt builders)
+
+MODIFIED — VERSION BUMP ONLY (?v=1.8.224 / window.__BUILD__ / APP_VERSION, 49 files):
+- public/index.html
+- public/js/components/branch-batch-filter.js
+- public/js/components/date-range-control.js
+- public/js/components/pagination.js
+- public/js/components/payment-details-modal.js
+- public/js/components/student-action-modal.js
+- public/js/components/topbar.js
+- public/js/core/app.js
+- public/js/core/data-transfer.js
+- public/js/core/guard.js
+- public/js/core/router.js
+- public/js/core/sessions.js
+- public/js/pages/admissions.page.js
+- public/js/pages/archives.page.js
+- public/js/pages/batches.page.js
+- public/js/pages/branch-heads.page.js
+- public/js/pages/branches.page.js
+- public/js/pages/courses.page.js
+- public/js/pages/dashboard.page.js
+- public/js/pages/login.page.js
+- public/js/pages/org-details.page.js
+- public/js/pages/pay-fees.page.js
+- public/js/pages/payments.page.js
+- public/js/pages/pending.page.js
+- public/js/pages/reports.page.js
+- public/js/pages/school-admissions.page.js
+- public/js/pages/school-break.page.js
+- public/js/pages/school-delete.page.js
+- public/js/pages/school-end.page.js
+- public/js/pages/school-fee-payment.page.js
+- public/js/pages/school-fees.page.js
+- public/js/pages/school-students.page.js
+- public/js/pages/school-transfer.page.js
+- public/js/pages/sessions.page.js
+- public/js/services/dashboard.service.js
+- public/js/services/payment.service.js
+- public/js/services/report.service.js
+- public/js/services/user-directory.service.js
+- public/js/utils/admission-receipt.js
+- public/js/utils/course-rank.js
+- public/js/utils/school-billing.js
+- public/js/utils/school-break-modals.js
+- public/js/utils/school-lifecycle.js
+- public/js/utils/school-receipt.js
+- public/js/utils/session-rules.js
+- public/js/utils/student-cleanup.js
+- public/js/utils/student-media.js
+- public/pages/batches.html
+- public/pages/login.html
+
+MODIFIED — DOCS:
+- docs/02-PROGRESS-LOG.md
+
+RETAINED (UNMODIFIED, Financial Report PDF only):
+- public/vendor/pdfmake.min.js
+- public/vendor/vfs_fonts.js
+
+UNTOUCHED RULES / INDEXES:
+- firestore.rules
+- storage.rules
+- firestore.indexes.json

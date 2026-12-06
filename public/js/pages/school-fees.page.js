@@ -4,15 +4,15 @@
 
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.223';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.223';
-import { formatINR, formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.223';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.223';
-import { localToday, monthSeq } from '../utils/school-lifecycle.js?v=1.8.223';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.223';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.223';
-import { markRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.223';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.223';
+import { showToast } from '../components/toast.js?v=1.8.224';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.224';
+import { formatINR, formatDateIN, formatPersonName } from '../utils/formatter.js?v=1.8.224';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.224';
+import { localToday, monthSeq } from '../utils/school-lifecycle.js?v=1.8.224';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.224';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.224';
+import { markRouteScrollHandled } from '../utils/dom-scroll.js?v=1.8.224';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.224';
 import {
   addMonthsYM,
   ymRange,
@@ -25,8 +25,8 @@ import {
   isBreakOverdueReturn,
   resolveEffectiveBreakMonthRange,
   syncOpenKidsBills
-} from '../utils/school-billing.js?v=1.8.223';
-import { formatKidsLateFineRuleText, formatKidsBillingScheduleBadge } from '../utils/kids-billing-rules.js?v=1.8.223';
+} from '../utils/school-billing.js?v=1.8.224';
+import { formatKidsLateFineRuleText, formatKidsBillingScheduleBadge } from '../utils/kids-billing-rules.js?v=1.8.224';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -38,7 +38,7 @@ import {
   patchKidsStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.223';
+} from '../services/report.service.js?v=1.8.224';
 
 let cleanupPage = null;
 export function unmount() { if (cleanupPage) cleanupPage(); cleanupPage = null; }

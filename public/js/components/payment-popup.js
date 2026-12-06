@@ -1,14 +1,14 @@
 // payment-popup.js — Single Shared Payment Popup for Student Profile and Pay Fees
 import { auth } from '../config/firebase-config.js';
-import { openPopup } from './modal.js?v=1.8.223';
-import { createSelect } from './ui-select.js?v=1.8.223';
-import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.223';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.223';
-import { todayISO } from '../utils/session-rules.js?v=1.8.223';
-import { getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.223';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.223';
-import { showToast } from './toast.js?v=1.8.223';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.223';
+import { openPopup } from './modal.js?v=1.8.224';
+import { createSelect } from './ui-select.js?v=1.8.224';
+import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.224';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.224';
+import { todayISO } from '../utils/session-rules.js?v=1.8.224';
+import { getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.224';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.224';
+import { showToast } from './toast.js?v=1.8.224';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.224';
 import {
   recordPayment,
   recordAdmissionWithPayment,
@@ -18,7 +18,7 @@ import {
   isAdmissionFeePaid,
   isMaterialFeePaid,
   canCollectExamFee
-} from '../services/payment.service.js?v=1.8.223';
+} from '../services/payment.service.js?v=1.8.224';
 import {
   computeLateFee,
   formatShortMonthYear,
@@ -28,7 +28,7 @@ import {
   formatExtraItemTypeLabel,
   normalizeExtraItems,
   sumExtraItemsTotal
-} from '../utils/school-billing.js?v=1.8.223';
+} from '../utils/school-billing.js?v=1.8.224';
 
 function formatDateTime(d) {
   const dt = d instanceof Date ? d : new Date(d);
@@ -423,7 +423,9 @@ export function promptAdmissionSuccess({
       await new Promise((r) => setTimeout(r, 60));
     }
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    window.print();
+    const printTrigger = document.getElementById(ctx === 'school' ? 'uk-print' : 'ar-print') || document.getElementById('mpr-print');
+    if (printTrigger) printTrigger.click();
+    else window.print();
   };
 
   const anotherBtn = document.createElement('button');

@@ -4,18 +4,18 @@
 // permanent delete). Search by name, Student ID, or parent phone. Siblings may share phone.
 import { db } from '../config/firebase-config.js';
 import { collection, getDocs, query, where, doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.223';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.223';
-import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.223';
-import { createSelect } from '../components/ui-select.js?v=1.8.223';
-import { openMenu } from '../components/ui-menu.js?v=1.8.223';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.223';
-import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.223';
-import { isCourseActive } from '../utils/session-rules.js?v=1.8.223';
-import { localToday } from '../utils/school-lifecycle.js?v=1.8.223';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.223';
-import { loadStudentPhotos, getCachedStudentPhoto } from '../services/report.service.js?v=1.8.223';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.223';
+import { showToast } from '../components/toast.js?v=1.8.224';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.224';
+import { buildStats, buildToolbar } from '../components/list-page.js?v=1.8.224';
+import { createSelect } from '../components/ui-select.js?v=1.8.224';
+import { openMenu } from '../components/ui-menu.js?v=1.8.224';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.224';
+import { formatINR, formatDateIN, formatPersonName, initials } from '../utils/formatter.js?v=1.8.224';
+import { isCourseActive } from '../utils/session-rules.js?v=1.8.224';
+import { localToday } from '../utils/school-lifecycle.js?v=1.8.224';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.224';
+import { loadStudentPhotos, getCachedStudentPhoto } from '../services/report.service.js?v=1.8.224';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.224';
 
 const COL = 'students';
 const GENDER_LABELS = { male: 'Male', female: 'Female', other: 'Other' };

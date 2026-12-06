@@ -1,11 +1,11 @@
-import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.223';
-import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.223';
+import { ARCHIVE_VIEWER_OVERRIDES_CSS } from './archive-viewer-styles.js?v=1.8.224';
+import { ARCHIVE_RECEIPTS_VIEWER_JS } from './archive-viewer-receipts.js?v=1.8.224';
 
 /**
  * Builds the static viewer files packed into each archive ZIP:
  * index.html, README.txt, viewer/css/archive-overrides.css, viewer/js/receipts.js, viewer/js/app.js.
  * Pure classic scripts with zero ES modules, zero fetch() of local files, and full Chrome/Edge file:// compatibility.
- * Real live CMS stylesheets, woff2 fonts, Lucide icons, pdfmake, html2canvas, and jsPDF are bundled alongside by archive.service.js.
+ * Real live CMS stylesheets, woff2 fonts, and Lucide icons are bundled alongside by archive.service.js.
  */
 export function buildOfflineViewerAssets({
   sessionName = '',
@@ -38,10 +38,6 @@ export function buildOfflineViewerAssets({
   <div id="av-modal-root"></div>
   <div id="av-print-stage" aria-hidden="true"></div>
   <script src="viewer/vendor/lucide.min.js"><\/script>
-  <script src="viewer/vendor/pdfmake.min.js"><\/script>
-  <script src="viewer/vendor/vfs_fonts.js"><\/script>
-  <script src="viewer/vendor/html2canvas.min.js"><\/script>
-  <script src="viewer/vendor/jspdf.umd.min.js"><\/script>
   <script src="data/archive-data.js"><\/script>
   <script src="viewer/js/receipts.js"><\/script>
   <script src="viewer/js/app.js"><\/script>
@@ -989,7 +985,7 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
       courseLabel: courseCode || courseName || '-',
       branchLabel: branchCode || branchName || '',
       hasBranchCode: Boolean(branchCode),
-      tooltip: [fullCourse, fullBranch].filter(Boolean).join('\n')
+      tooltip: [fullCourse, fullBranch].filter(Boolean).join('\\n')
     };
   }
 
@@ -1056,8 +1052,36 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
     }));
   }
 
-  async function triggerPrintHtml(htmlContent) {
-    if (!PRINT_STAGE) { window.print(); return; }
+  function buildAvReceiptTitle(receiptNo, studentName, fallback) {
+    var clean = function(v, fb){
+      var s = String(v == null ? '' : v).replace(/[\\\\/:*?"<>|]+/g, '').trim().replace(/\\s+/g, '_');
+      return s || fb;
+    };
+    var no = clean(receiptNo, fallback || 'Receipt');
+    var nm = clean(studentName, '');
+    return nm ? ('Receipt_' + no + '_' + nm) : ('Receipt_' + no);
+  }
+
+  async function triggerPrintHtml(htmlContent, opts) {
+    opts = opts || {};
+    var origTitle = document.title;
+    var restored = false;
+    var titleTimer = null;
+    var restoreTitle = function(){
+      if (restored) return;
+      restored = true;
+      if (titleTimer) clearTimeout(titleTimer);
+      if (opts.pdfTitle && document.title === opts.pdfTitle) {
+        document.title = origTitle;
+      }
+    };
+    if (!PRINT_STAGE) {
+      if (opts.pdfTitle) document.title = opts.pdfTitle;
+      if (opts.showSaveHint) showToastNotice("Choose 'Save as PDF' as the destination.", 'info');
+      window.print();
+      titleTimer = setTimeout(restoreTitle, 1800);
+      return;
+    }
     PRINT_STAGE.innerHTML = htmlContent;
     await hydrateImages(PRINT_STAGE);
     paintIcons(PRINT_STAGE);
@@ -1066,13 +1090,14 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
     var cleanup = function(){
       document.body.classList.remove('av-printing');
       PRINT_STAGE.innerHTML = '';
+      restoreTitle();
       window.removeEventListener('afterprint', cleanup);
     };
     window.addEventListener('afterprint', cleanup);
-    setTimeout(function(){
-      window.print();
-      setTimeout(cleanup, 1200);
-    }, 60);
+    if (opts.pdfTitle) document.title = opts.pdfTitle;
+    if (opts.showSaveHint) showToastNotice("Choose 'Save as PDF' as the destination.", 'info');
+    window.print();
+    titleTimer = setTimeout(cleanup, 1800);
   }
 
   function openPaymentDetailsModal(entry) {
@@ -2093,26 +2118,18 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
           '<div class="ar-stage" id="av-adm-sheet">' + admPagesHtml + '</div>' +
         '</div>';
 
+      var admModel = window.ArchiveReceipts.buildAdmissionReceiptModel ? window.ArchiveReceipts.buildAdmissionReceiptModel(s, DATA) : null;
+      var admPdfTitle = buildAvReceiptTitle(admModel && admModel.receiptNo || s.receiptNo || s.admissionReceiptNo || s.studentId, s.name, s.studentId || s.id);
       document.getElementById('av-rc-back').onclick = function(){ NAV.page = NAV.receiptBackPage || 'receipts'; syncHashFromNav(false); renderView(); };
       document.getElementById('av-rc-profile').onclick = function(){ NAV.page = 'student-profile'; NAV.studentDocId = s.id; NAV.spTab = 'personal'; syncHashFromNav(false); renderView(); };
-      document.getElementById('av-rc-print').onclick = function(){ triggerPrintHtml(admPagesHtml); };
-      document.getElementById('av-rc-pdf').onclick = async function(){
-        var btn = document.getElementById('av-rc-pdf');
-        var orig = btn.innerHTML;
-        btn.disabled = true; btn.innerHTML = '<i data-lucide="loader-2" class="spin"></i><span>Preparing PDF...</span>'; paintIcons(btn);
-        try {
-          await window.ArchiveReceipts.downloadAdmissionReceiptPdf(s, DATA, resolveMediaUrl);
-          showToastNotice('Admission receipt PDF downloaded.', 'success');
-        } catch (err) {
-          showToastNotice(err && err.message ? err.message : 'PDF download failed; try Print.', 'error');
-        } finally {
-          btn.disabled = false; btn.innerHTML = orig; paintIcons(btn);
-        }
-      };
+      document.getElementById('av-rc-print').onclick = function(){ triggerPrintHtml(admPagesHtml, { pdfTitle: admPdfTitle, showSaveHint: false }); };
+      document.getElementById('av-rc-pdf').onclick = function(){ triggerPrintHtml(admPagesHtml, { pdfTitle: admPdfTitle, showSaveHint: true }); };
       return;
     }
 
     var payInnerHtml = window.ArchiveReceipts.buildPaymentReceiptHtml(NAV.receiptEntry, s, DATA);
+    var payHtmlWrap = '<div class="mpr-wrap"><div class="mpr-stage"><div class="mpr-page">' + payInnerHtml + '</div></div></div>';
+    var payPdfTitle = buildAvReceiptTitle(NAV.receiptEntry && (NAV.receiptEntry.receiptNo || NAV.receiptEntry.id), s.name || s.studentId, s.studentId || s.id);
     el.innerHTML =
       '<div class="mpr-wrap">' +
         '<div class="mpr-toolbar">' +
@@ -2122,8 +2139,8 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
           '</div>' +
           '<div class="mpr-toolbar-spacer"></div>' +
           '<div class="mpr-toolbar-right">' +
-            '<button type="button" class="ui-btn ghost" id="av-mpr-pdf"><i data-lucide="download"></i><span>Download PDF</span></button>' +
-            '<button type="button" class="ui-btn primary" id="av-mpr-print"><i data-lucide="printer"></i><span>Print</span></button>' +
+            '<button type="button" class="ui-btn primary" id="av-mpr-pdf"><i data-lucide="download"></i><span>Download PDF</span></button>' +
+            '<button type="button" class="ui-btn ghost" id="av-mpr-print"><i data-lucide="printer"></i><span>Print</span></button>' +
           '</div>' +
         '</div>' +
         '<div class="mpr-stage"><div class="mpr-page" id="av-mpr-sheet">' + payInnerHtml + '</div></div>' +
@@ -2131,27 +2148,8 @@ const ARCHIVE_APP_VIEWER_JS = `(function(){
 
     document.getElementById('av-mpr-back').onclick = function(){ NAV.page = NAV.receiptBackPage || 'payments'; syncHashFromNav(false); renderView(); };
     document.getElementById('av-mpr-profile').onclick = function(){ NAV.page = 'student-profile'; NAV.studentDocId = s.id; NAV.spTab = 'personal'; syncHashFromNav(false); renderView(); };
-    document.getElementById('av-mpr-print').onclick = function(){
-      triggerPrintHtml('<div class="mpr-wrap"><div class="mpr-stage"><div class="mpr-page">' + payInnerHtml + '</div></div></div>');
-    };
-    document.getElementById('av-mpr-pdf').onclick = async function(){
-      var btn = document.getElementById('av-mpr-pdf');
-      var orig = btn.innerHTML;
-      btn.disabled = true; btn.innerHTML = '<i data-lucide="loader-2" class="spin"></i><span>Preparing PDF...</span>'; paintIcons(btn);
-      try {
-        var sheetEl = document.getElementById('av-mpr-sheet');
-        var res = await window.ArchiveReceipts.downloadPaymentReceiptPdf(sheetEl, NAV.receiptEntry, s);
-        if (res && res.skippedTaintedImages) {
-          showToastNotice('PDF saved (tip: use Print -> Save as PDF to include photos from local folders).', 'info');
-        } else {
-          showToastNotice('Receipt PDF downloaded.', 'success');
-        }
-      } catch (err) {
-        showToastNotice(err && err.message ? err.message : 'PDF creation failed; try Print.', 'error');
-      } finally {
-        btn.disabled = false; btn.innerHTML = orig; paintIcons(btn);
-      }
-    };
+    document.getElementById('av-mpr-print').onclick = function(){ triggerPrintHtml(payHtmlWrap, { pdfTitle: payPdfTitle, showSaveHint: false }); };
+    document.getElementById('av-mpr-pdf').onclick = function(){ triggerPrintHtml(payHtmlWrap, { pdfTitle: payPdfTitle, showSaveHint: true }); };
   }
 
   function renderReportsView(el) {

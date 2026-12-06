@@ -1,6 +1,6 @@
 // admission-receipt.page.js — Youth Admission Receipt page module.
 // Renders the approved Youth admission receipt (matching reference-templates/Ui.html)
-// from saved Firestore snapshots. Provides vector PDF download via pdfmake.
+// from saved Firestore snapshots. Both Print and Download PDF share the browser print pipeline.
 import { db } from '../config/firebase-config.js';
 import {
   doc,
@@ -10,21 +10,21 @@ import {
   query,
   where
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.223';
-import { createSelect } from '../components/ui-select.js?v=1.8.223';
-import { buildYouthReceiptData, fmtRs } from '../utils/admission-receipt.js?v=1.8.223';
-import { downloadYouthReceiptPdf } from '../utils/admission-receipt-pdf.js?v=1.8.223';
-import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.223';
-import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.223';
+import { showToast } from '../components/toast.js?v=1.8.224';
+import { createSelect } from '../components/ui-select.js?v=1.8.224';
+import { buildYouthReceiptData, fmtRs } from '../utils/admission-receipt.js?v=1.8.224';
+import { printOrSaveReceiptPdf, cancelPendingReceiptPrintTitleRestore } from '../utils/receipt-print.js?v=1.8.224';
+import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.224';
+import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.224';
 
 const COL = 'students';
 let studentDocId = '';
 let currentReceiptData = null;
 let sessionSelectInstance = null;
-let isDownloadingPdf = false;
 let cleanupReceiptScale = null;
 
 export function unmount() {
+  cancelPendingReceiptPrintTitleRestore();
   if (cleanupReceiptScale) {
     cleanupReceiptScale();
     cleanupReceiptScale = null;
@@ -231,37 +231,21 @@ function setupActionBar(admission) {
     };
   }
 
-  if (downloadBtn) {
-    downloadBtn.onclick = async () => {
-      if (isDownloadingPdf || !currentReceiptData) return;
-      isDownloadingPdf = true;
-      const originalHtml = downloadBtn.innerHTML;
-      downloadBtn.disabled = true;
-      downloadBtn.innerHTML = '<i data-lucide="loader-2" class="spin"></i> Preparing...';
-      if (typeof lucide !== 'undefined') lucide.createIcons();
+  const triggerReceiptPrint = (asDownload) => printOrSaveReceiptPdf({
+    receiptNo: currentReceiptData?.receiptNo || studentDocId || 'Receipt',
+    studentName: currentReceiptData?.studentName || '',
+    fallback: studentDocId || 'Receipt',
+    stageEl: $('ar-sheet'),
+    asDownload,
+    showToastFn: asDownload ? showToast : null
+  });
 
-      try {
-        await downloadYouthReceiptPdf(currentReceiptData);
-        showToast({ type: 'success', message: 'Receipt downloaded successfully' });
-      } catch (err) {
-        console.error('[admission-receipt] PDF download failed', err);
-        showToast({
-          type: 'error',
-          message: 'Could not create PDF. Use Print -> Save as PDF instead.'
-        });
-      } finally {
-        downloadBtn.disabled = false;
-        downloadBtn.innerHTML = originalHtml;
-        isDownloadingPdf = false;
-        if (typeof lucide !== 'undefined') lucide.createIcons();
-      }
-    };
+  if (downloadBtn) {
+    downloadBtn.onclick = () => triggerReceiptPrint(true);
   }
 
   if (printBtn) {
-    printBtn.onclick = () => {
-      window.print();
-    };
+    printBtn.onclick = () => triggerReceiptPrint(false);
   }
 }
 

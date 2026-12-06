@@ -21,25 +21,25 @@ import {
   ref as storageRef,
   getDownloadURL
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js';
-import { APP_VERSION } from '../core/app.js?v=1.8.223';
-import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.223';
-import { todayISO, installmentSchedule, getOrgTimezone } from '../utils/session-rules.js?v=1.8.223';
+import { APP_VERSION } from '../core/app.js?v=1.8.224';
+import { loadAllSessions, getAllCachedSessions, hasFreshSessionsCache } from '../core/sessions.js?v=1.8.224';
+import { todayISO, installmentSchedule, getOrgTimezone } from '../utils/session-rules.js?v=1.8.224';
 import {
   calculateStudentFinancials,
   evaluateYouthStudentDues,
   normalizeYouthPaymentsLedger,
   installmentCourseFee,
   installmentBalanceDue
-} from './payment.service.js?v=1.8.223';
+} from './payment.service.js?v=1.8.224';
 import {
   loadUsersDirectory,
   resolveUserDisplay,
   getUserTitle
-} from './user-directory.service.js?v=1.8.223';
-import { formatPersonName, formatGenderDisplay } from '../utils/formatter.js?v=1.8.223';
-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.223';
-import { buildOfflineViewerAssets } from '../utils/archive-viewer-builder.js?v=1.8.223';
-import { buildYouthReceiptData } from '../utils/admission-receipt.js?v=1.8.223';
+} from './user-directory.service.js?v=1.8.224';
+import { formatPersonName, formatGenderDisplay } from '../utils/formatter.js?v=1.8.224';
+import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.224';
+import { buildOfflineViewerAssets } from '../utils/archive-viewer-builder.js?v=1.8.224';
+import { buildYouthReceiptData } from '../utils/admission-receipt.js?v=1.8.224';
 
 /** Feature flag keeping Phase 2 session deletion OFF until Phase 1 is verified and approved. */
 export const ENABLE_ARCHIVE_SESSION_DELETE = false;
@@ -100,11 +100,7 @@ const VIEWER_BINARY_ASSETS = [
   { src: 'vendor/archive/fonts/ibm-plex-sans-1.woff2', dest: 'viewer/fonts/ibm-plex-sans-1.woff2', compress: false },
   { src: 'vendor/archive/fonts/libre-franklin-2.woff2', dest: 'viewer/fonts/libre-franklin-2.woff2', compress: false },
   { src: 'vendor/archive/fonts/plus-jakarta-sans-3.woff2', dest: 'viewer/fonts/plus-jakarta-sans-3.woff2', compress: false },
-  { src: 'vendor/archive/lucide.min.js', dest: 'viewer/vendor/lucide.min.js', compress: true },
-  { src: 'vendor/archive/pdfmake.min.js', dest: 'viewer/vendor/pdfmake.min.js', compress: true },
-  { src: 'vendor/vfs_fonts.js', dest: 'viewer/vendor/vfs_fonts.js', compress: true },
-  { src: 'vendor/archive/html2canvas.min.js', dest: 'viewer/vendor/html2canvas.min.js', compress: true },
-  { src: 'vendor/jspdf.umd.min.js', dest: 'viewer/vendor/jspdf.umd.min.js', compress: true }
+  { src: 'vendor/archive/lucide.min.js', dest: 'viewer/vendor/lucide.min.js', compress: true }
 ];
 
 let viewerStaticCache = null;

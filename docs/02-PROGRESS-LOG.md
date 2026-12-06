@@ -39,6 +39,34 @@
 
 ---
 
+### [2026-12-06 18:30] Version 1.8.224 — Mobile Organisation/Modal/Topbar Alignment, Sidebar Logo & Exact Print-Parity Receipt PDFs
+
+**What was built / changed:**
+- **Organisation Mobile & Tablet Layout (`public/css/pages/settings.css`, `public/css/pages/branches.css`, `public/js/pages/authorised-users.js`):** Turned `#org-tabs` into a uniform 2×2 equal-width grid (`42px` min-height) on `<= 768px`, added `.au-super-actions` on the **Developer** card (`2×2` equal-height aligned grid at `390px`–`768px`, clean full-width 1-column stack at `<= 380px`), and aligned Organisation Details phone rows (`40px`), `Discard`/`Save changes` bar, Users controls, Authorised Users action cards, and Manage Data gate & console buttons on mobile.
+- **Photo & Document Upload Single-Row Footers (`public/js/components/profile-modal.js`, `public/js/pages/student-profile.page.js`, `public/css/pages/settings.css`, `public/css/pages/student-profile.css`):** Added `.pm-photo-foot` with compact `<= 480px` short labels (`Remove` / `Cancel` / `Save`) and `.sp-upload-foot` (`Cancel` / `Replace` on Student Profile Passport Photo & Signature replace modals) so action footers stay on one equal-height `40px` horizontal row down to `360px`.
+- **Uniform Topbar Control Framing (`public/css/layout/topbar.css`):** Aligned `#menu-btn`, `.ctx-switch`, `#session-btn`, bell `.icon-btn`, and `.user-chip-btn` to identical box height (`38px` desktop, `40px` `<= 768px`), `1px solid var(--border)`, and `6px` border-radius on a single vertical center line across Youth & Kids (`360/390/412/768/1280/1366/1920px`), preserving the round `1px` section-tinted `.chip-avatar`.
+- **Sidebar Footer White Institute Crest (`public/assets/images/logo-white.png`, `public/js/components/sidebar.js`, `public/css/layout/sidebar.css`):** Replaced `.sb-foot-crown` Lucide crown icon with `16×16px` monochrome white institute logo (`128×128` transparent PNG generated from `logo.png`).
+- **Receipt Download PDF = Print -> Save as PDF (`public/js/utils/receipt-print.js`, `public/css/components/toast.css`, receipt pages, `payment-popup.js`, `archive-viewer-builder.js`, `archive-viewer-receipts.js`, `archive.service.js`, `admission-receipt-pdf.js`):** Unified every live and offline-archive receipt Print and Download PDF flow onto the browser's exact print engine with clean `Receipt_<ReceiptNo>_<StudentName>` `document.title` suggestion + non-printing Save-as-PDF hint toast, keeping preview & print layouts completely untouched. Deleted unused `school-receipt-pdf.js`, `jspdf.umd.min.js`, `vendor/archive/html2canvas.min.js`, and `vendor/archive/pdfmake.min.js` while retaining `loadPdfMake`/`urlToDataUrl` and `vendor/pdfmake.min.js`+`vfs_fonts.js` solely for Financial Report PDF export (`report.service.js`). Fixed pre-existing unescaped `.join('\n')` -> `.join('\\n')` syntax bug in `archive-viewer-builder.js` line 988 caught by offline archive testing.
+- **Version Bump & Report (`v1.8.224`):** Ran `node tools/bump-version.js 1.8.224` (`424` `?v=1.8.224` refs), captured `v1.8.224-screens/` (`61` proof/comparison files), and wrote `docs/reports/v1.8.224-report.md` and `v1.8.224-changes.txt`.
+
+**Files touched:**
+- ADDED: `public/js/utils/receipt-print.js`, `docs/reports/v1.8.224-report.md`, `docs/reports/v1.8.224-changes.txt`, `docs/reports/v1.8.224-screens/` (`61` files)
+- DELETED: `public/js/utils/school-receipt-pdf.js`, `public/vendor/jspdf.umd.min.js`, `public/vendor/archive/html2canvas.min.js`, `public/vendor/archive/pdfmake.min.js`
+- MODIFIED: `19` functional files/assets + `49` version-bump-only files in `public/` (`69` added/modified + `4` deleted in `public/`), plus `docs/02-PROGRESS-LOG.md`
+
+**Firestore / Rules changes:**
+- None (`firestore.rules`, `storage.rules`, `firestore.indexes.json` untouched; nothing deployed).
+
+**Tested on (all run after final code edit, `exit 0`):**
+- `node tools/check-imports.js` (`124` files, `519` imports, `504` exports, `0` errors), `audit-static.mjs`, `run-tests.mjs`
+- `verify-v18224.mjs --mode=after` (Part 1 `360/390/412/768/1280/1366/1920px` + Part 2 4-receipt PDF proof: `streamSha256Match: true`, `pdfByteDiffs: 0`, `0%–0.0002%` WinRT diff, `0` console errors with `1` expected emulator-vs-prod CF `getCmsBackupStatus` 401 filtered)
+- `verify-archive-parity.mjs` (Chrome + Edge offline `file://` parity, SHA-256 manifest, `#av-rc-pdf`/`#av-mpr-pdf`), `run-emu-suite.mjs` (`9/9`), `verify-dashboard.mjs`, `verify-v18216.mjs`–`verify-v18221.mjs`, `audit-mobile-v18222.mjs --mode=after`
+
+**Next task:**
+- Await owner deploy approval for `v1.8.224` (`firebase deploy --only hosting`; no rules or index changes).
+
+---
+
 ### [2026-12-06 17:19] Version 1.8.223 — Topbar Photo, Auto-Hide Scrollbars, Slim Sidebar Footer & Kids Extra-Item Styling
 
 **What was built / changed:**

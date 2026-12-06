@@ -28,7 +28,10 @@
 }
 
 .ctx-switch {
-  display: flex;
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  box-sizing: border-box;
   gap: 2px;
   background: var(--bg);
   border: 1px solid var(--border);
@@ -39,7 +42,7 @@
 .ctx-btn {
   border: 0;
   background: none;
-  height: 32px;
+  height: 30px;
   padding: 0 12px;
   border-radius: var(--r-sm);
   font-size: 13px;
@@ -63,6 +66,7 @@
 
 #session-btn {
   height: 38px;
+  box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: var(--r);
   background: var(--surface);
@@ -131,6 +135,7 @@
 #menu-btn {
   width: 38px;
   height: 38px;
+  box-sizing: border-box;
   border-radius: var(--r);
   border: 1px solid var(--border);
   background: var(--surface);
@@ -167,17 +172,19 @@
   position: relative;
   display: flex;
   align-items: center;
-  margin-left: 4px;
+  margin-left: 0;
 }
 
 .user-chip-btn {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 8px 4px 4px;
-  border-radius: var(--radius, 6px);
-  border: 1px solid transparent;
-  background: transparent;
+  gap: 9px;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 2px 8px 2px 3px;
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  background: var(--surface);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -208,15 +215,15 @@
 }
 
 .chip-avatar {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
   box-sizing: border-box;
   background: var(--primary);
   color: #fff;
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -346,7 +353,10 @@
     display: none;
   }
   .user-chip-btn {
+    width: 38px;
+    height: 38px;
     padding: 3px;
+    justify-content: center;
   }
 }
 
@@ -362,11 +372,18 @@
   .icon-btn {
     width: 40px;
     height: 40px;
+    box-sizing: border-box;
+  }
+  .ctx-switch {
+    height: 40px;
+    box-sizing: border-box;
+    padding: 3px;
+    align-items: center;
   }
   .ctx-btn {
-    min-width: 40px;
-    height: 38px;
-    padding: 0 10px;
+    min-width: 38px;
+    height: 32px;
+    padding: 0 9px;
   }
   .ctx-btn span {
     display: none;
@@ -375,14 +392,26 @@
     min-width: 40px;
     height: 40px;
     padding: 0 10px;
+    box-sizing: border-box;
   }
   .user-chip {
     margin-left: auto;
   }
   .user-chip-btn {
+    width: 40px;
+    height: 40px;
     min-width: 40px;
     min-height: 40px;
+    padding: 3px;
     justify-content: center;
+    box-sizing: border-box;
+    border-radius: var(--r);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .chip-avatar {
+    width: 32px;
+    height: 32px;
   }
   .tb-menu,
   .tb-profile-menu {
@@ -396,6 +425,7 @@
     gap: 5px;
   }
   .ctx-btn {
+    min-width: 36px;
     padding: 0 8px;
   }
 }

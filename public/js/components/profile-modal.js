@@ -1,17 +1,17 @@
 import { auth } from '../config/firebase-config.js';
-import { openPopup } from './modal.js?v=1.8.223';
-import { showToast } from './toast.js?v=1.8.223';
-import { confirmDialog } from './ui-confirm.js?v=1.8.223';
-import { cropSquareAvatarToBlob, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.223';
-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.223';
+import { openPopup } from './modal.js?v=1.8.224';
+import { showToast } from './toast.js?v=1.8.224';
+import { confirmDialog } from './ui-confirm.js?v=1.8.224';
+import { cropSquareAvatarToBlob, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.224';
+import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.224';
 import {
   getRoleTitle,
   getUserTitle,
   resolveUserDisplay,
   saveOwnPhoto,
   saveUserFields
-} from '../services/user-directory.service.js?v=1.8.223';
-import { changeSuperAdminPassword, mapAuthError } from '../core/auth.js?v=1.8.223';
+} from '../services/user-directory.service.js?v=1.8.224';
+import { changeSuperAdminPassword, mapAuthError } from '../core/auth.js?v=1.8.224';
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);
@@ -142,10 +142,10 @@ export function openPhotoCropModal({ email, name, currentPhotoUrl = '', onSaved 
   errBox.hidden = true;
   wrap.appendChild(errBox);
 
-  const footer = el('div', 'pm-modal-actions');
+  const footer = el('div', 'pm-modal-actions pm-photo-foot');
   const removeBtn = el('button', 'ui-btn pm-btn-danger-outline');
   removeBtn.type = 'button';
-  removeBtn.innerHTML = '<i data-lucide="trash-2"></i> Remove Photo';
+  removeBtn.innerHTML = '<i data-lucide="trash-2"></i><span class="pm-btn-lbl-full">Remove Photo</span><span class="pm-btn-lbl-short">Remove</span>';
   removeBtn.hidden = !currentPhotoUrl;
 
   const rightBtns = el('div', 'pm-modal-actions-right');
@@ -153,7 +153,7 @@ export function openPhotoCropModal({ email, name, currentPhotoUrl = '', onSaved 
   cancelBtn.type = 'button';
   const saveBtn = el('button', 'ui-btn primary');
   saveBtn.type = 'button';
-  saveBtn.innerHTML = '<i data-lucide="check"></i> Save Photo';
+  saveBtn.innerHTML = '<i data-lucide="check"></i><span class="pm-btn-lbl-full">Save Photo</span><span class="pm-btn-lbl-short">Save</span>';
   saveBtn.disabled = true;
   rightBtns.append(cancelBtn, saveBtn);
   footer.append(removeBtn, rightBtns);
@@ -307,7 +307,7 @@ export function openPhotoCropModal({ email, name, currentPhotoUrl = '', onSaved 
     } catch (err) {
       showError(mapAuthError(err, 'Failed to upload profile photo. Please try again.'));
       setBusy(false);
-      saveBtn.innerHTML = '<i data-lucide="check"></i> Save Photo';
+      saveBtn.innerHTML = '<i data-lucide="check"></i><span class="pm-btn-lbl-full">Save Photo</span><span class="pm-btn-lbl-short">Save</span>';
       if (typeof lucide !== 'undefined') lucide.createIcons();
     }
   });

@@ -1154,6 +1154,31 @@
   box-sizing: border-box;
   flex-shrink: 0;
 }
+@media (max-width: 640px) {
+  .sp-modal-form .adm-view-foot.sp-upload-foot {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .sp-modal-form .adm-view-foot.sp-upload-foot .ui-btn {
+    width: auto;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 14px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+}
+@media (max-width: 420px) {
+  .sp-modal-form .adm-view-foot.sp-upload-foot .pm-btn-lbl-full {
+    display: none;
+  }
+  .sp-modal-form .adm-view-foot.sp-upload-foot .pm-btn-lbl-short {
+    display: inline;
+  }
+}
 /* Document Replace / Upload Modal */
 .sp-doc-current-bar {
   display: flex;

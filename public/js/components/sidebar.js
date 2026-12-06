@@ -1,8 +1,8 @@
-import { ROUTES } from '../core/router.js?v=1.8.223';
-import { APP_VERSION } from '../core/app.js?v=1.8.223';
-import { getRunningPeriod, getNextDueDate, formatDayMonth } from '../utils/date.utils.js?v=1.8.223';
-import { getRunningSession, toPeriod, daysLeft, expectedStatus } from '../core/sessions.js?v=1.8.223';
-import { initAutoHideScrollbars } from '../utils/dom-scroll.js?v=1.8.223';
+import { ROUTES } from '../core/router.js?v=1.8.224';
+import { APP_VERSION } from '../core/app.js?v=1.8.224';
+import { getRunningPeriod, getNextDueDate, formatDayMonth } from '../utils/date.utils.js?v=1.8.224';
+import { getRunningSession, toPeriod, daysLeft, expectedStatus } from '../core/sessions.js?v=1.8.224';
+import { initAutoHideScrollbars } from '../utils/dom-scroll.js?v=1.8.224';
 
 let removeSidebarBadgeListener = null;
 
@@ -213,15 +213,16 @@ export function renderSidebar({ profile, ctx, orgName, tagline, onNavigate, onLo
 
   const footLeft = document.createElement('div');
   footLeft.className = 'sb-foot-left';
-  const crownIcon = document.createElement('i');
-  crownIcon.className = 'sb-foot-crown';
-  crownIcon.setAttribute('data-lucide', 'crown');
-  crownIcon.setAttribute('aria-hidden', 'true');
+  const footLogo = document.createElement('img');
+  footLogo.className = 'sb-foot-logo';
+  footLogo.src = '/assets/images/logo-white.png';
+  footLogo.alt = '';
+  footLogo.setAttribute('aria-hidden', 'true');
   const footBrand = document.createElement('span');
   footBrand.className = 'sb-foot-brand';
   footBrand.textContent = 'Unique Infotech CMS';
   footBrand.title = 'Unique Infotech CMS';
-  footLeft.append(crownIcon, footBrand);
+  footLeft.append(footLogo, footBrand);
 
   const footRight = document.createElement('div');
   footRight.className = 'sb-foot-right';

@@ -3,24 +3,24 @@
 // Scope: Super Admin.
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.223';
-import { createSelect } from '../components/ui-select.js?v=1.8.223';
-import { formatDateIN } from '../utils/formatter.js?v=1.8.223';
-import { buildSchoolReceiptData, fmtRs } from '../utils/school-receipt.js?v=1.8.223';
-import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.223';
-import { downloadSchoolReceiptPdf } from '../utils/school-receipt-pdf.js?v=1.8.223';
-import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.223';
-import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.223';
+import { showToast } from '../components/toast.js?v=1.8.224';
+import { createSelect } from '../components/ui-select.js?v=1.8.224';
+import { formatDateIN } from '../utils/formatter.js?v=1.8.224';
+import { buildSchoolReceiptData, fmtRs } from '../utils/school-receipt.js?v=1.8.224';
+import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.224';
+import { printOrSaveReceiptPdf, cancelPendingReceiptPrintTitleRestore } from '../utils/receipt-print.js?v=1.8.224';
+import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.224';
+import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.224';
 
 const COL = 'students';
 let studentDocId = '';
 let currentReceiptData = null;
 let currentStudentId = '';
 let courseSelectInstance = null;
-let isDownloadingPdf = false;
 let cleanupReceiptScale = null;
 
 export function unmount() {
+  cancelPendingReceiptPrintTitleRestore();
   if (cleanupReceiptScale) {
     cleanupReceiptScale();
     cleanupReceiptScale = null;
@@ -151,9 +151,9 @@ export async function mount({ container, profile, ctx }) {
   const nfBackBtn = $('uk-nf-back');
   if (nfBackBtn) nfBackBtn.onclick = () => { location.hash = '#/school-students'; };
   const printBtn = $('uk-print');
-  if (printBtn) printBtn.onclick = () => { window.print(); };
+  if (printBtn) printBtn.onclick = () => triggerReceiptPrint(false);
   const dlBtn = $('uk-download');
-  if (dlBtn) dlBtn.onclick = downloadPdf;
+  if (dlBtn) dlBtn.onclick = () => triggerReceiptPrint(true);
 
   const profBtn = $('uk-profile-btn');
   if (profBtn) {
@@ -166,7 +166,7 @@ export async function mount({ container, profile, ctx }) {
   await setupCourseSelect(admission);
   if (/[?&]print=1\b/.test(location.hash)) {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    window.print();
+    triggerReceiptPrint(false);
   }
 }
 
@@ -602,38 +602,13 @@ function renderReceipt(container, d) {
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
-async function downloadPdf() {
-  if (isDownloadingPdf) return;
-  const btn = $('uk-download');
-  if (!btn) return window.print();
-
-  isDownloadingPdf = true;
-  const originalHtml = btn.innerHTML;
-  btn.disabled = true;
-  btn.innerHTML = '<i data-lucide="loader-2" class="spin"></i> Preparing...';
-  if (typeof lucide !== 'undefined') lucide.createIcons();
-
-  try {
-    const safeReceiptNo = String((currentReceiptData && currentReceiptData.receiptNo) || studentDocId || 'Receipt')
-      .replace(/\//g, '')
-      .trim()
-      .replace(/\s+/g, '_');
-    const safeStudentName = String((currentReceiptData && currentReceiptData.studentName) || 'STUDENT')
-      .replace(/\//g, '')
-      .trim()
-      .replace(/\s+/g, '_')
-      .toUpperCase();
-    const fileName = `Receipt_${safeReceiptNo}_${safeStudentName}.pdf`;
-
-    await downloadSchoolReceiptPdf(currentReceiptData, fileName);
-    showToast({ type: 'success', message: 'Receipt downloaded' });
-  } catch (err) {
-    console.error('[school-admission-receipt] downloadPdf failed', err);
-    showToast({ type: 'error', message: 'Could not create PDF' });
-  } finally {
-    isDownloadingPdf = false;
-    btn.disabled = false;
-    btn.innerHTML = originalHtml;
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-  }
+function triggerReceiptPrint(asDownload = false) {
+  return printOrSaveReceiptPdf({
+    receiptNo: (currentReceiptData && currentReceiptData.receiptNo) || studentDocId || 'Receipt',
+    studentName: (currentReceiptData && currentReceiptData.studentName) || 'STUDENT',
+    fallback: studentDocId || 'Receipt',
+    stageEl: $('uk-sheet'),
+    asDownload,
+    showToastFn: asDownload ? showToast : null
+  });
 }

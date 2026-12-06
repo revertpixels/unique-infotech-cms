@@ -11,21 +11,21 @@ import {
   serverTimestamp,
   runTransaction
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.223';
-import { openPopup } from '../components/modal.js?v=1.8.223';
-import { createSelect } from '../components/ui-select.js?v=1.8.223';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.223';
-import { openMenu } from '../components/ui-menu.js?v=1.8.223';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.223';
-import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.223';
-import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.223';
-import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.223';
-import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.223';
-import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.223';
-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.223';
-import { todayISO } from '../utils/session-rules.js?v=1.8.223';
-import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.223';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.223';
+import { showToast } from '../components/toast.js?v=1.8.224';
+import { openPopup } from '../components/modal.js?v=1.8.224';
+import { createSelect } from '../components/ui-select.js?v=1.8.224';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.224';
+import { openMenu } from '../components/ui-menu.js?v=1.8.224';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.224';
+import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.224';
+import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.224';
+import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.224';
+import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.224';
+import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.224';
+import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.224';
+import { todayISO } from '../utils/session-rules.js?v=1.8.224';
+import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.224';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.224';
 import {
   fetchStudentPayments,
   recordPaymentTx,
@@ -39,8 +39,8 @@ import {
   getExamFeeEligibility,
   hasExamPaymentRecord,
   isExamFeePaid
-} from '../services/payment.service.js?v=1.8.223';
-import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.223';
+} from '../services/payment.service.js?v=1.8.224';
+import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.224';
 import {
   isBreakOverdueReturn,
   formatBreakStatusText,
@@ -56,14 +56,14 @@ import {
   sumExtraItemsTotal,
   formatExtraItemsSummary,
   buildKidsCourseHistory
-} from '../utils/school-billing.js?v=1.8.223';
-import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.223';
+} from '../utils/school-billing.js?v=1.8.224';
+import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.224';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.223';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.223';
+} from '../utils/school-break-modals.js?v=1.8.224';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.224';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -74,7 +74,7 @@ import {
   patchYouthStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.223';
+} from '../services/report.service.js?v=1.8.224';
 
 const COL = 'students';
 
@@ -2040,13 +2040,14 @@ function openDocReplaceModal(key, label, existingDoc, droppedFile) {
 
   container.append(dropZone, fileInput);
 
-  const footer = mk('div', 'adm-view-foot');
+  const footer = mk('div', 'adm-view-foot sp-upload-foot');
   const cancelBtn = mk('button', 'ui-btn ghost', 'Cancel');
   cancelBtn.type = 'button';
   cancelBtn.onclick = () => popup.close();
 
-  const saveBtn = mk('button', 'ui-btn primary', isReplacing ? 'Replace Document' : 'Upload Document');
+  const saveBtn = mk('button', 'ui-btn primary');
   saveBtn.type = 'button';
+  saveBtn.innerHTML = `<span class="pm-btn-lbl-full">${isReplacing ? 'Replace Document' : 'Upload Document'}</span><span class="pm-btn-lbl-short">${isReplacing ? 'Replace' : 'Upload'}</span>`;
   saveBtn.disabled = true;
 
   footer.append(cancelBtn, saveBtn);
@@ -2253,7 +2254,7 @@ function openDocReplaceModal(key, label, existingDoc, droppedFile) {
       console.error('[student-profile] document upload failed', err);
       showToast({ type: 'error', message: 'Upload failed: ' + (err.message || 'Save error') });
       saveBtn.disabled = false;
-      saveBtn.textContent = isReplacing ? 'Replace Document' : 'Upload Document';
+      saveBtn.innerHTML = `<span class="pm-btn-lbl-full">${isReplacing ? 'Replace Document' : 'Upload Document'}</span><span class="pm-btn-lbl-short">${isReplacing ? 'Replace' : 'Upload'}</span>`;
     }
   };
 }

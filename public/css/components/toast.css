@@ -16,4 +16,5 @@
 @keyframes toastOut { to { opacity: 0; transform: translateY(8px); } }
 @media (max-width: 600px) { .ui-toast-stack { bottom: 16px; } .ui-toast { min-width: 0; width: calc(100vw - 32px); } }
 @media (prefers-reduced-motion: reduce) { .ui-toast, .ui-toast.leaving { animation: none; } }
+@media print { .ui-toast-stack { display: none !important; } }
 

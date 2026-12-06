@@ -1,14 +1,14 @@
 // payments.page.js — Payment History page for Youth Centre (#/payments) & Unique Kids (#/school-payments).
 // Follows Rule 1 (global toolbar session only, plain-text subtitle) & Rule 2 (shared [ Branch -> Batch ] box).
 
-import { createSelect } from '../components/ui-select.js?v=1.8.223';
-import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.223';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.223';
-import { openPopup } from '../components/modal.js?v=1.8.223';
-import { showToast } from '../components/toast.js?v=1.8.223';
-import { renderEmptyTableState } from '../components/list-page.js?v=1.8.223';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.223';
-import { mountFrKpiStrip } from '../utils/fr-kpis.js?v=1.8.223';
+import { createSelect } from '../components/ui-select.js?v=1.8.224';
+import { createBranchBatchFilter, clearPersistedBranchBatchFilters } from '../components/branch-batch-filter.js?v=1.8.224';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.224';
+import { openPopup } from '../components/modal.js?v=1.8.224';
+import { showToast } from '../components/toast.js?v=1.8.224';
+import { renderEmptyTableState } from '../components/list-page.js?v=1.8.224';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.224';
+import { mountFrKpiStrip } from '../utils/fr-kpis.js?v=1.8.224';
 import {
   formatCourseOption,
   formatCourseCell,
@@ -16,13 +16,13 @@ import {
   formatBranchCell,
   formatBatchOption,
   formatCollectorLabel
-} from '../utils/entity-labels.js?v=1.8.223';
+} from '../utils/entity-labels.js?v=1.8.224';
 import {
   getCachedSessions,
   loadSessions,
   getSelectedSession,
   hasFreshSessionsCache
-} from '../core/sessions.js?v=1.8.223';
+} from '../core/sessions.js?v=1.8.224';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -53,10 +53,10 @@ import {
   formatINR,
   fmtDate,
   todayISO
-} from '../services/report.service.js?v=1.8.223';
-import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.223';
-import { kidsPaymentPillClass, formatExtraItemsSummary } from '../utils/school-billing.js?v=1.8.223';
-import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.223';
+} from '../services/report.service.js?v=1.8.224';
+import { formatPersonName, initials } from '../utils/formatter.js?v=1.8.224';
+import { kidsPaymentPillClass, formatExtraItemsSummary } from '../utils/school-billing.js?v=1.8.224';
+import { resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.224';
 
 let state = null;
 let sessionListener = null;

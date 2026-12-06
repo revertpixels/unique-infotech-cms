@@ -57,4 +57,8 @@ td.br-actions { text-align: right; width: 1%; white-space: nowrap; }
 .org-phone-row .ui-input-wrap { flex: 1; }
 .org-phone-del { padding: 0 10px; min-width: 38px; height: 38px; }
 .org-phone-add { margin-top: 8px; align-self: flex-start; }
+@media (max-width: 768px) {
+  .org-phone-del { min-width: 40px; height: 40px; }
+  .org-phone-add { min-height: 40px; }
+}
 

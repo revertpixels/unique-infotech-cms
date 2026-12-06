@@ -210,7 +210,9 @@
 .chip-avatar {
   width: 34px;
   height: 34px;
-  border-radius: var(--r);
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
+  box-sizing: border-box;
   background: var(--primary);
   color: #fff;
   font-weight: 700;
@@ -227,6 +229,7 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  border-radius: 50%;
 }
 
 .chip-name {
@@ -372,6 +375,9 @@
     min-width: 40px;
     height: 40px;
     padding: 0 10px;
+  }
+  .user-chip {
+    margin-left: auto;
   }
   .user-chip-btn {
     min-width: 40px;

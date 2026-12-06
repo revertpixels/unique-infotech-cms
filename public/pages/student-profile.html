@@ -600,8 +600,9 @@
               </div>
               <div class="sp-pay-head-tools">
                 <div id="sp-kids-course-filter-wrap" class="sp-course-filter-wrap" hidden>
-                  <label for="sp-kids-course-filter" class="sp-course-filter-lbl">Course:</label>
-                  <select id="sp-kids-course-filter" class="ui-input sm sp-course-filter-sel" aria-label="Filter payment history by course"></select>
+                  <span class="sp-course-filter-lbl">Course:</span>
+                  <select id="sp-kids-course-filter" hidden aria-hidden="true" tabindex="-1"></select>
+                  <div id="sp-kids-course-filter-ui" class="sp-course-filter-ui"></div>
                 </div>
                 <button type="button" class="ui-btn primary sm" id="sp-kids-btn-record-payment" hidden>
                   <i data-lucide="plus-circle"></i><span>Record Payment</span>

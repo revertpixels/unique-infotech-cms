@@ -10,12 +10,12 @@ import {
   query,
   where
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.222';
-import { createSelect } from '../components/ui-select.js?v=1.8.222';
-import { buildYouthReceiptData, fmtRs } from '../utils/admission-receipt.js?v=1.8.222';
-import { downloadYouthReceiptPdf } from '../utils/admission-receipt-pdf.js?v=1.8.222';
-import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.222';
-import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.222';
+import { showToast } from '../components/toast.js?v=1.8.223';
+import { createSelect } from '../components/ui-select.js?v=1.8.223';
+import { buildYouthReceiptData, fmtRs } from '../utils/admission-receipt.js?v=1.8.223';
+import { downloadYouthReceiptPdf } from '../utils/admission-receipt-pdf.js?v=1.8.223';
+import { getStudentDocRecord } from '../utils/student-media.js?v=1.8.223';
+import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.223';
 
 const COL = 'students';
 let studentDocId = '';

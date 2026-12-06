@@ -1,0 +1,45 @@
+v1.8.223 - Topbar photo alignment & border, auto-hide scrollbars, slim frosted sidebar footer, Kids extra-item UI
+
+NEW FILES / ARTIFACTS:
+- docs/reports/v1.8.223-report.md
+- docs/reports/v1.8.223-changes.txt
+- docs/reports/v1.8.223-screens/before-*.png (11 files)
+- docs/reports/v1.8.223-screens/after-*.png (15 files)
+
+MODIFIED CODE / CSS / HTML (11 functional files + 57 ?v=1.8.223 version-bump-only files = 68 files in public/):
+- public/css/layout/topbar.css
+    Added 1px section-tinted circular border around .chip-avatar / .chip-avatar img across desktop and mobile,
+    and pushed .user-chip flush right on <=768px via margin-left: auto.
+- public/css/main.css, public/css/components/course-view.css, public/js/utils/dom-scroll.js, public/index.html
+    Removed global scrollbar-width: thin override (moved Firefox fallback to @supports not selector(::-webkit-scrollbar)),
+    styled inner scroll areas (#app *, .ui-modal-back, .ui-select-list, .ui-menu) with 4px rounded auto-hide thumbs
+    hidden at rest and fading out over ~1.0s via initAutoHideScrollbars() passive scroll/wheel/touchmove listeners,
+    and removed conflicting 6px .cv-body scrollbar styles in course-view.css.
+- public/css/layout/sidebar.css, public/js/components/sidebar.js
+    Replaced bulky sidebar user name/role footer block with single slim 42px/44px frosted-glass .sb-foot-bar
+    (backdrop-filter: blur(8px), soft 1px top divider): left = 14px gold Lucide crown + "Unique Infotech CMS";
+    right = "v1.8.223" + quiet "Log out" icon button (.sb-identity-btn.sb-logout-btn preserving guard.js wiring);
+    preserved Youth .sb-session card above footer and centered crown + logout icons when collapsed (72px).
+- public/js/components/payment-popup.js, public/css/pages/student-profile.css
+    Replaced native <select> in Kids extra-items rows with custom createSelect dropdown (Kit / Study material / Other
+    plus Element.value property shim), updated placeholders to "Item name" / "Amount Rs" and Lucide x remove icon,
+    styled white #FFFFFF card & inputs (1px #D4D4D4 border, 40px height, 6px radius) inside light outlined rows,
+    and stacked dropdown full-width above the 3-column second row on <=600px.
+- public/pages/student-profile.html, public/js/pages/student-profile.page.js
+    Added #sp-kids-course-filter-ui custom select replacing the visible native #sp-kids-course-filter dropdown while
+    keeping the hidden native select synced for test compatibility.
+- docs/02-PROGRESS-LOG.md
+    Prepended v1.8.223 release entry.
+- Version bump (node tools/bump-version.js 1.8.223):
+    Updated APP_VERSION, window.__BUILD__, and 426 ?v=1.8.223 query parameters across 61 files (57 version-only).
+
+VERIFICATION SUMMARY (ALL PASSED AFTER FINAL CODE EDIT, EXIT 0, 0 CONSOLE ERRORS):
+- node tools/check-imports.js (124 files, 521 imports, 507 exports, 0 errors)
+- audit-static.mjs (0 BOM, 426 ?v=1.8.223)
+- run-tests.mjs (all unit & parity suites)
+- verify-v18223.mjs (topbar Youth/Kids 360/390/412/768/1366, auto-hide scrollbars, slim frosted footer expanded &
+  collapsed + mobile drawers, Kids extra items desktop & 390/360 mobile, #sp-kids-course-filter-ui, desktop
+  1280/1366/1920 0 overflow, 0 console errors)
+- run-emu-suite.mjs (9/9 suites)
+- verify-dashboard.mjs, verify-v18216.mjs, verify-v18217.mjs, verify-v18218.mjs, verify-v18219.mjs,
+  verify-v18220.mjs, verify-v18221.mjs

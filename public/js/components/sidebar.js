@@ -1,10 +1,9 @@
-import { ROUTES } from '../core/router.js?v=1.8.222';
-import { APP_VERSION } from '../core/app.js?v=1.8.222';
-import { getRunningPeriod, getNextDueDate, formatDayMonth } from '../utils/date.utils.js?v=1.8.222';
-import { getRunningSession, toPeriod, daysLeft, expectedStatus } from '../core/sessions.js?v=1.8.222';
-import { getUserTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.222';
+import { ROUTES } from '../core/router.js?v=1.8.223';
+import { APP_VERSION } from '../core/app.js?v=1.8.223';
+import { getRunningPeriod, getNextDueDate, formatDayMonth } from '../utils/date.utils.js?v=1.8.223';
+import { getRunningSession, toPeriod, daysLeft, expectedStatus } from '../core/sessions.js?v=1.8.223';
+import { initAutoHideScrollbars } from '../utils/dom-scroll.js?v=1.8.223';
 
-let removeSidebarProfileListener = null;
 let removeSidebarBadgeListener = null;
 
 let drawerOpen = false;
@@ -127,6 +126,7 @@ export function refreshSessionCard(ctx) {
 }
 
 export function renderSidebar({ profile, ctx, orgName, tagline, onNavigate, onLogout }) {
+  initAutoHideScrollbars();
   const sidebar = document.getElementById('sidebar');
   sidebar.textContent = '';
 
@@ -200,7 +200,7 @@ export function renderSidebar({ profile, ctx, orgName, tagline, onNavigate, onLo
   }
   sidebar.appendChild(nav);
 
-  // footer
+  // footer (Youth Running Session card above a single slim glass footer bar)
   const footer = document.createElement('div');
   footer.className = 'sb-footer';
 
@@ -208,59 +208,40 @@ export function renderSidebar({ profile, ctx, orgName, tagline, onNavigate, onLo
   const sessionCard = buildSessionCard(ctx, dueDay);
   if (sessionCard) footer.appendChild(sessionCard);
 
-  // temporary identity row
-  const identity = document.createElement('div');
-  identity.className = 'sb-identity';
-  const idLeft = document.createElement('div');
-  const idName = document.createElement('div');
-  idName.className = 'sb-identity-name';
-  idLeft.appendChild(idName);
-  const idRole = document.createElement('div');
-  idRole.className = 'sb-identity-role';
-  idLeft.appendChild(idRole);
-  identity.appendChild(idLeft);
+  const footBar = document.createElement('div');
+  footBar.className = 'sb-foot-bar';
 
-  function syncSidebarIdentity() {
-    const disp = resolveUserDisplay(profile.email, profile.name, profile.designation);
-    idName.textContent = disp.name || profile.name || profile.email || '';
-    idRole.textContent = getUserTitle(profile) || disp.designation || 'Staff';
-  }
-  syncSidebarIdentity();
-  if (removeSidebarProfileListener) {
-    removeSidebarProfileListener();
-    removeSidebarProfileListener = null;
-  }
-  const onSidebarProfileChange = () => syncSidebarIdentity();
-  window.addEventListener('uic:profile-updated', onSidebarProfileChange);
-  window.addEventListener('uic:users-updated', onSidebarProfileChange);
-  window.addEventListener('uic:branding-updated', onSidebarProfileChange);
-  removeSidebarProfileListener = () => {
-    window.removeEventListener('uic:profile-updated', onSidebarProfileChange);
-    window.removeEventListener('uic:users-updated', onSidebarProfileChange);
-    window.removeEventListener('uic:branding-updated', onSidebarProfileChange);
-  };
+  const footLeft = document.createElement('div');
+  footLeft.className = 'sb-foot-left';
+  const crownIcon = document.createElement('i');
+  crownIcon.className = 'sb-foot-crown';
+  crownIcon.setAttribute('data-lucide', 'crown');
+  crownIcon.setAttribute('aria-hidden', 'true');
+  const footBrand = document.createElement('span');
+  footBrand.className = 'sb-foot-brand';
+  footBrand.textContent = 'Unique Infotech CMS';
+  footBrand.title = 'Unique Infotech CMS';
+  footLeft.append(crownIcon, footBrand);
+
+  const footRight = document.createElement('div');
+  footRight.className = 'sb-foot-right';
+  const verSpan = document.createElement('span');
+  verSpan.className = 'sb-ver';
+  verSpan.textContent = 'v' + APP_VERSION;
 
   const signout = document.createElement('button');
   signout.type = 'button';
-  signout.className = 'sb-identity-btn';
-  signout.title = 'Sign out';
-  signout.setAttribute('aria-label', 'Sign out');
+  signout.className = 'sb-identity-btn sb-logout-btn';
+  signout.title = 'Log out';
+  signout.setAttribute('aria-label', 'Log out');
   const signoutIcon = document.createElement('i');
   signoutIcon.setAttribute('data-lucide', 'log-out');
   signout.appendChild(signoutIcon);
   signout.addEventListener('click', () => { if (onLogout) onLogout(); });
-  identity.appendChild(signout);
-  footer.appendChild(identity);
 
-  const ver = document.createElement('div');
-  ver.className = 'sb-ver';
-  const vspan = document.createElement('span');
-  vspan.textContent = 'v' + APP_VERSION;
-  ver.appendChild(vspan);
-  const bd = document.createElement('span');
-  bd.className = 'bd';
-  ver.appendChild(bd);
-  footer.appendChild(ver);
+  footRight.append(verSpan, signout);
+  footBar.append(footLeft, footRight);
+  footer.appendChild(footBar);
 
   sidebar.appendChild(footer);
 
@@ -383,10 +364,6 @@ function loadSavedCollapsed() {
 export function initSidebar() { setCollapsed(loadSavedCollapsed()); }
 
 export function destroySidebar() {
-  if (removeSidebarProfileListener) {
-    removeSidebarProfileListener();
-    removeSidebarProfileListener = null;
-  }
   if (removeSidebarBadgeListener) {
     removeSidebarBadgeListener();
     removeSidebarBadgeListener = null;

@@ -174,3 +174,77 @@ export function setupReceiptResponsiveScale(stageEl, pageSelector) {
     window.removeEventListener('afterprint', onAfterPrint);
   };
 }
+
+let autoHideScrollBound = false;
+const scrollHideTimers = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+function isInnerScrollable(el) {
+  if (!(el instanceof Element) || el === document.documentElement || el === document.body) return false;
+  if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) return false;
+  const cs = getComputedStyle(el);
+  const oy = cs.overflowY;
+  const ox = cs.overflowX;
+  return oy === 'auto' || oy === 'scroll' || ox === 'auto' || ox === 'scroll';
+}
+
+function flashScrollingClass(el, delayMs = 740) {
+  if (!(el instanceof Element) || el === document.documentElement || el === document.body) return;
+  el.classList.remove('is-scroll-fade-1', 'is-scroll-fade-2');
+  el.classList.add('is-scrolling');
+  if (!scrollHideTimers) return;
+  const prev = scrollHideTimers.get(el);
+  if (prev) {
+    prev.forEach((id) => clearTimeout(id));
+  }
+  const t1 = setTimeout(() => {
+    el.classList.remove('is-scrolling');
+    el.classList.add('is-scroll-fade-1');
+  }, delayMs);
+  const t2 = setTimeout(() => {
+    el.classList.remove('is-scroll-fade-1');
+    el.classList.add('is-scroll-fade-2');
+  }, delayMs + 130);
+  const t3 = setTimeout(() => {
+    scrollHideTimers.delete(el);
+    el.classList.remove('is-scrolling', 'is-scroll-fade-1', 'is-scroll-fade-2');
+  }, delayMs + 260);
+  scrollHideTimers.set(el, [t1, t2, t3]);
+}
+
+function findScrollableAncestor(startEl) {
+  if (!(startEl instanceof Element)) return null;
+  const fastHint = startEl.closest('.sb-nav');
+  if (fastHint && isInnerScrollable(fastHint)) return fastHint;
+  let cur = startEl;
+  let steps = 0;
+  while (cur && cur !== document.body && cur !== document.documentElement && steps < 10) {
+    if (isInnerScrollable(cur)) return cur;
+    cur = cur.parentElement;
+    steps += 1;
+  }
+  return null;
+}
+
+/**
+ * Shows thin scrollbars on inner containers (sidebar, popups, dropdown lists,
+ * table scrollers) only during active scroll or wheel interaction, then hides
+ * them smoothly after scrolling stops. Safe to call multiple times.
+ */
+export function initAutoHideScrollbars() {
+  if (autoHideScrollBound || typeof document === 'undefined') return;
+  autoHideScrollBound = true;
+
+  document.addEventListener('scroll', (ev) => {
+    const t = ev.target;
+    if (t instanceof Element && t !== document.documentElement && t !== document.body) {
+      flashScrollingClass(t);
+    }
+  }, { capture: true, passive: true });
+
+  const onInteract = (ev) => {
+    const scroller = findScrollableAncestor(ev.target);
+    if (scroller) flashScrollingClass(scroller);
+  };
+  document.addEventListener('wheel', onInteract, { capture: true, passive: true });
+  document.addEventListener('touchmove', onInteract, { capture: true, passive: true });
+}

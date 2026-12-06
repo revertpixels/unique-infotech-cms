@@ -39,9 +39,115 @@
 @import url('./components/badges.css');
 @import url('./components/tables.css');
 
-/* ---------- Global scrollbars ---------- */
-* { scrollbar-width: thin; scrollbar-color: #C7CBE0 transparent; }
-*::-webkit-scrollbar { width: 8px; height: 8px; }
-*::-webkit-scrollbar-track { background: transparent; }
-*::-webkit-scrollbar-thumb { background: #C7CBE0; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
-*::-webkit-scrollbar-thumb:hover { background: #A5ABCB; background-clip: padding-box; }
+/* ---------- Global & auto-hiding thin scrollbars (v1.8.223) ---------- */
+@supports selector(::-webkit-scrollbar) {
+  html::-webkit-scrollbar { width: 8px; height: 8px; }
+  html::-webkit-scrollbar-track { background: transparent; }
+  html::-webkit-scrollbar-thumb { background: #C7CBE0; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+  html::-webkit-scrollbar-thumb:hover { background: #A5ABCB; background-clip: padding-box; }
+
+  #app *::-webkit-scrollbar,
+  .ui-modal-back::-webkit-scrollbar,
+  .ui-modal-back *::-webkit-scrollbar,
+  .ui-select-list::-webkit-scrollbar,
+  .ui-menu::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  #app *::-webkit-scrollbar-track,
+  .ui-modal-back::-webkit-scrollbar-track,
+  .ui-modal-back *::-webkit-scrollbar-track,
+  .ui-select-list::-webkit-scrollbar-track,
+  .ui-menu::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  #app *::-webkit-scrollbar-button,
+  .ui-modal-back::-webkit-scrollbar-button,
+  .ui-modal-back *::-webkit-scrollbar-button,
+  .ui-select-list::-webkit-scrollbar-button,
+  .ui-menu::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  #app *::-webkit-scrollbar-thumb,
+  .ui-modal-back::-webkit-scrollbar-thumb,
+  .ui-modal-back *::-webkit-scrollbar-thumb,
+  .ui-select-list::-webkit-scrollbar-thumb,
+  .ui-menu::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 999px;
+  }
+
+  #app *.is-scrolling::-webkit-scrollbar-thumb,
+  .ui-modal-back.is-scrolling::-webkit-scrollbar-thumb,
+  .ui-modal-back *.is-scrolling::-webkit-scrollbar-thumb,
+  .ui-select-list.is-scrolling::-webkit-scrollbar-thumb,
+  .ui-menu.is-scrolling::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.48);
+  }
+  #app *.is-scroll-fade-1::-webkit-scrollbar-thumb,
+  .ui-modal-back.is-scroll-fade-1::-webkit-scrollbar-thumb,
+  .ui-modal-back *.is-scroll-fade-1::-webkit-scrollbar-thumb,
+  .ui-select-list.is-scroll-fade-1::-webkit-scrollbar-thumb,
+  .ui-menu.is-scroll-fade-1::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.30);
+  }
+  #app *.is-scroll-fade-2::-webkit-scrollbar-thumb,
+  .ui-modal-back.is-scroll-fade-2::-webkit-scrollbar-thumb,
+  .ui-modal-back *.is-scroll-fade-2::-webkit-scrollbar-thumb,
+  .ui-select-list.is-scroll-fade-2::-webkit-scrollbar-thumb,
+  .ui-menu.is-scroll-fade-2::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.14);
+  }
+
+  .sidebar .is-scrolling::-webkit-scrollbar-thumb,
+  #app .sb-nav.is-scrolling::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.34);
+  }
+  .sidebar .is-scroll-fade-1::-webkit-scrollbar-thumb,
+  #app .sb-nav.is-scroll-fade-1::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.20);
+  }
+  .sidebar .is-scroll-fade-2::-webkit-scrollbar-thumb,
+  #app .sb-nav.is-scroll-fade-2::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  #app *::-webkit-scrollbar-thumb:hover,
+  .ui-modal-back::-webkit-scrollbar-thumb:hover,
+  .ui-modal-back *::-webkit-scrollbar-thumb:hover,
+  .ui-select-list::-webkit-scrollbar-thumb:hover,
+  .ui-menu::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.56);
+  }
+  .sidebar *::-webkit-scrollbar-thumb:hover,
+  #app .sb-nav::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.44);
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-width: thin; scrollbar-color: #C7CBE0 transparent; }
+  #app *,
+  .ui-modal-back,
+  .ui-modal-back *,
+  .ui-select-list,
+  .ui-menu {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  #app *.is-scrolling,
+  .ui-modal-back.is-scrolling,
+  .ui-modal-back *.is-scrolling,
+  .ui-select-list.is-scrolling,
+  .ui-menu.is-scrolling {
+    scrollbar-color: rgba(148, 163, 184, 0.48) transparent;
+  }
+  #app .sb-nav.is-scrolling {
+    scrollbar-color: rgba(255, 255, 255, 0.34) transparent;
+  }
+}

@@ -39,6 +39,31 @@
 
 ---
 
+### [2026-12-06 17:19] Version 1.8.223 — Topbar Photo, Auto-Hide Scrollbars, Slim Sidebar Footer & Kids Extra-Item Styling
+
+**What was built / changed:**
+- **Topbar Profile Photo Alignment & Border (`public/css/layout/topbar.css`):** Added `margin-left: auto` on `.user-chip` under `@media (max-width: 768px)` so mobile/tablet topbar avatars sit flush at the far right edge in Youth and Kids (`360/390/412/768px`), and added a soft `1px` section-tinted circular border around `.chip-avatar` / `.chip-avatar img` across all viewports.
+- **Auto-Hiding 4px Rounded Scrollbars (`public/css/main.css`, `public/css/components/course-view.css`, `public/js/utils/dom-scroll.js`, `public/index.html`, `public/js/components/sidebar.js`):** Replaced the global `scrollbar-width: thin` rule (scoped Firefox fallback cleanly) with auto-hiding `4px` rounded thumbs across `#app *`, `.ui-modal-back`, `.ui-select-list`, and `.ui-menu` (keeping outer `html` `8px` page scrollbar), driven by passive `scroll`/`wheel`/`touchmove` capture listeners in `initAutoHideScrollbars()` fading out smoothly over ~`1.0s` (`740ms -> +130ms -> +260ms`).
+- **Slim Frosted-Glass Sidebar Footer (`public/js/components/sidebar.js`, `public/css/layout/sidebar.css`):** Removed `.sb-identity` user name/role block and unused `user-directory.service.js` imports, preserved Youth `.sb-session` above, and added `.sb-foot-bar` (`42px` desktop / `44px` mobile drawer, `backdrop-filter: blur(8px)`, soft `1px` top border): left = `14px` gold `crown` icon + `"Unique Infotech CMS"`; right = `'v' + APP_VERSION` (`v1.8.223`) + `"Log out"` icon button (`.sb-identity-btn.sb-logout-btn` keeping `guard.js` wiring), collapsing to centered crown + logout icons at `72px`.
+- **Kids Extra-Items UI & `<select>` Audit (`public/js/components/payment-popup.js`, `public/css/pages/student-profile.css`, `public/pages/student-profile.html`, `public/js/pages/student-profile.page.js`):** Switched Kids extra-item type `<select>` to `createSelect` (`Kit` / `Study material` / `Other` with icons & `value` shim), styled white outlined inputs/buttons (`40px`, `1px #D4D4D4`, `6px` radius) in light outlined rows (`10px` equal spacing, stacked 2-row layout on `<= 600px`), Lucide `x` remove icon, and upgraded visible Kids profile `#sp-kids-course-filter-ui` to `createSelect` while auditing remaining `<select>` elements (`#adm-noPaymentReason` hidden, `15` `.ui-select-native` selects in offline `archive-viewer-builder.js`).
+- **Documentation & Version Bump (`v1.8.223`):** Saved `26` BEFORE/AFTER screenshots (`docs/reports/v1.8.223-screens/`), wrote `docs/reports/v1.8.223-report.md` and `v1.8.223-changes.txt`, and ran `node tools/bump-version.js 1.8.223` (`426` replacements across `61` files; `68` files modified in `public/`).
+
+**Files touched:**
+- CODE / HTML / CSS (`11` functional + `57` `?v=1.8.223`-only = `68` files in `public/`): `public/css/layout/topbar.css`, `public/css/main.css`, `public/css/components/course-view.css`, `public/js/utils/dom-scroll.js`, `public/index.html`, `public/css/layout/sidebar.css`, `public/js/components/sidebar.js`, `public/js/components/payment-popup.js`, `public/css/pages/student-profile.css`, `public/pages/student-profile.html`, `public/js/pages/student-profile.page.js`; plus `?v=1.8.223` bump across `public/`
+- DOCS / SCREENS: `docs/02-PROGRESS-LOG.md`, `docs/reports/v1.8.223-report.md`, `docs/reports/v1.8.223-changes.txt`, `docs/reports/v1.8.223-screens/{before,after}-*.png` (`26` files)
+
+**Firestore / Rules changes:**
+- None (`firestore.rules`, `storage.rules`, `firestore.indexes.json` untouched; nothing deployed).
+
+**Tested on:**
+- `verify-v18223.mjs` (Youth & Kids topbar `360/390/412/768/1366px`, auto-hide scrollbar rest/scroll/fade, expanded/collapsed/drawer sidebar footer, Kids extra items desktop & `390/360px`, `#sp-kids-course-filter-ui`, desktop `1280/1366/1920px` `0` overflow, `0` console errors): ✅ `exit 0`
+- Suites passed after final code edit: `node tools/check-imports.js`, `audit-static.mjs`, `run-tests.mjs`, `run-emu-suite.mjs` (`9/9`), `verify-dashboard.mjs`, `verify-v18216.mjs`, `verify-v18217.mjs`, `verify-v18218.mjs`, `verify-v18219.mjs`, `verify-v18220.mjs`, `verify-v18221.mjs`
+
+**Next task:**
+- Await owner deploy approval for `v1.8.223` (`firebase deploy --only hosting`; no rules or index changes).
+
+---
+
 ### [2026-12-06 13:15] Version 1.8.222 — Mobile Responsive Fixes & Full App Mobile Sweep (Youth + Kids)
 
 **What was built / changed:**

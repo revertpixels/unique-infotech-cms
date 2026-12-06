@@ -2,21 +2,21 @@
 // Matches reference-templates/monthly-payment-receipt (2).html and monthly-payment-receipt-late-fine (1).html
 import { db } from '../config/firebase-config.js';
 import { doc, getDoc, getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { inWords } from '../utils/admission-receipt.js?v=1.8.222';
-import { showToast } from '../components/toast.js?v=1.8.222';
-import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.222';
-import { formatPersonName } from '../utils/formatter.js?v=1.8.222';
-import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.222';
-import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.222';
-import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.222';
-import { dueDateForMonth, formatShortMonthYear, formatExtraItemTypeLabel, normalizeExtraItems, sumExtraItemsTotal } from '../utils/school-billing.js?v=1.8.222';
-import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.222';
+import { inWords } from '../utils/admission-receipt.js?v=1.8.223';
+import { showToast } from '../components/toast.js?v=1.8.223';
+import { fmtDate, todayISO } from '../utils/session-rules.js?v=1.8.223';
+import { formatPersonName } from '../utils/formatter.js?v=1.8.223';
+import { getStudentPhotoSrc } from '../utils/student-media.js?v=1.8.223';
+import { setupReceiptResponsiveScale } from '../utils/dom-scroll.js?v=1.8.223';
+import { getRoleTitle } from '../services/user-directory.service.js?v=1.8.223';
+import { dueDateForMonth, formatShortMonthYear, formatExtraItemTypeLabel, normalizeExtraItems, sumExtraItemsTotal } from '../utils/school-billing.js?v=1.8.223';
+import { KIDS_BILLING_RULES } from '../utils/kids-billing-rules.js?v=1.8.223';
 import {
   fetchStudentPayments,
   isInstallmentPaid,
   installmentCourseFee,
   installmentBalanceDue
-} from '../services/payment.service.js?v=1.8.222';
+} from '../services/payment.service.js?v=1.8.223';
 
 function $(id) {
   return document.getElementById(id);

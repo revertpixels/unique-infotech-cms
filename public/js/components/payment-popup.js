@@ -1,14 +1,14 @@
 // payment-popup.js — Single Shared Payment Popup for Student Profile and Pay Fees
 import { auth } from '../config/firebase-config.js';
-import { openPopup } from './modal.js?v=1.8.222';
-import { createSelect } from './ui-select.js?v=1.8.222';
-import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.222';
-import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.222';
-import { todayISO } from '../utils/session-rules.js?v=1.8.222';
-import { getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.222';
-import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.222';
-import { showToast } from './toast.js?v=1.8.222';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.222';
+import { openPopup } from './modal.js?v=1.8.223';
+import { createSelect } from './ui-select.js?v=1.8.223';
+import { formatINR, formatDateIN } from '../utils/formatter.js?v=1.8.223';
+import { formatCourseOption } from '../utils/entity-labels.js?v=1.8.223';
+import { todayISO } from '../utils/session-rules.js?v=1.8.223';
+import { getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.223';
+import { getRoleTitle, resolveUserDisplay } from '../services/user-directory.service.js?v=1.8.223';
+import { showToast } from './toast.js?v=1.8.223';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.223';
 import {
   recordPayment,
   recordAdmissionWithPayment,
@@ -18,7 +18,7 @@ import {
   isAdmissionFeePaid,
   isMaterialFeePaid,
   canCollectExamFee
-} from '../services/payment.service.js?v=1.8.222';
+} from '../services/payment.service.js?v=1.8.223';
 import {
   computeLateFee,
   formatShortMonthYear,
@@ -28,7 +28,7 @@ import {
   formatExtraItemTypeLabel,
   normalizeExtraItems,
   sumExtraItemsTotal
-} from '../utils/school-billing.js?v=1.8.222';
+} from '../utils/school-billing.js?v=1.8.223';
 
 function formatDateTime(d) {
   const dt = d instanceof Date ? d : new Date(d);
@@ -817,20 +817,24 @@ export async function openPaymentPopup({
   extraErr.className = 'ui-err';
   extraWrap.append(extraHead, extraRowsHost, extraErr);
 
+  const EXTRA_TYPE_OPTIONS = [
+    { value: 'kit', label: 'Kit', icon: 'package' },
+    { value: 'material', label: 'Study material', icon: 'book-open' },
+    { value: 'other', label: 'Other', icon: 'tag' }
+  ];
+
   function addExtraItemRow() {
     const row = document.createElement('div');
     row.className = 'pk-extra-row';
 
-    const typeSelect = document.createElement('select');
-    typeSelect.className = 'ui-input pk-extra-type';
-    typeSelect.setAttribute('aria-label', 'Item type');
-    typeSelect.innerHTML = '<option value="kit">Kit</option><option value="material">Study material</option><option value="other">Other</option>';
+    const typeHost = document.createElement('div');
+    typeHost.className = 'pk-extra-type';
 
     const nameInp = document.createElement('input');
     nameInp.type = 'text';
     nameInp.className = 'ui-input pk-extra-name';
     nameInp.maxLength = 80;
-    nameInp.placeholder = 'Item name (e.g. Abacus Kit)';
+    nameInp.placeholder = 'Item name';
     nameInp.setAttribute('aria-label', 'Item name');
 
     const priceInp = document.createElement('input');
@@ -838,7 +842,7 @@ export async function openPaymentPopup({
     priceInp.min = '1';
     priceInp.step = '1';
     priceInp.className = 'ui-input pk-extra-amt';
-    priceInp.placeholder = 'Amount ₹';
+    priceInp.placeholder = 'Amount Rs';
     priceInp.setAttribute('aria-label', 'Item amount');
 
     const delBtn = document.createElement('button');
@@ -846,9 +850,9 @@ export async function openPaymentPopup({
     delBtn.className = 'ui-btn ghost sm pk-extra-del';
     delBtn.title = 'Remove item';
     delBtn.setAttribute('aria-label', 'Remove item');
-    delBtn.innerHTML = '<i data-lucide="trash-2"></i>';
+    delBtn.innerHTML = '<i data-lucide="x"></i>';
 
-    const stateObj = { row, typeSelect, nameInp, priceInp };
+    const stateObj = { row, typeSelect: typeHost, nameInp, priceInp };
     extraRowsState.push(stateObj);
     const onInput = () => {
       nameInp.classList.remove('is-invalid');
@@ -856,7 +860,18 @@ export async function openPaymentPopup({
       extraErr.textContent = '';
       recalculate();
     };
-    typeSelect.addEventListener('change', onInput);
+    const typeSel = createSelect(typeHost, {
+      options: EXTRA_TYPE_OPTIONS,
+      value: 'kit',
+      ariaLabel: 'Item type',
+      onChange: onInput
+    });
+    Object.defineProperty(typeHost, 'value', {
+      get: () => typeSel.value || 'kit',
+      set: (v) => { typeSel.setValue(v || 'kit'); },
+      configurable: true
+    });
+    typeHost.addEventListener('change', onInput);
     nameInp.addEventListener('input', onInput);
     priceInp.addEventListener('input', onInput);
     delBtn.addEventListener('click', () => {
@@ -867,7 +882,7 @@ export async function openPaymentPopup({
       recalculate();
     });
 
-    row.append(typeSelect, nameInp, priceInp, delBtn);
+    row.append(typeHost, nameInp, priceInp, delBtn);
     extraRowsHost.appendChild(row);
     if (typeof lucide !== 'undefined') lucide.createIcons();
     nameInp.focus();

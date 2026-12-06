@@ -11,21 +11,21 @@ import {
   serverTimestamp,
   runTransaction
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.222';
-import { openPopup } from '../components/modal.js?v=1.8.222';
-import { createSelect } from '../components/ui-select.js?v=1.8.222';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.222';
-import { openMenu } from '../components/ui-menu.js?v=1.8.222';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.222';
-import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.222';
-import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.222';
-import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.222';
-import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.222';
-import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.222';
-import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.222';
-import { todayISO } from '../utils/session-rules.js?v=1.8.222';
-import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.222';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.222';
+import { showToast } from '../components/toast.js?v=1.8.223';
+import { openPopup } from '../components/modal.js?v=1.8.223';
+import { createSelect } from '../components/ui-select.js?v=1.8.223';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.223';
+import { openMenu } from '../components/ui-menu.js?v=1.8.223';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.223';
+import { formatCourseOption, formatBranchOption, formatBranchCell, formatCollectorLabel } from '../utils/entity-labels.js?v=1.8.223';
+import { validatePhone, validateEmail, validateDOB, validateName } from '../utils/validator.js?v=1.8.223';
+import { registerDirty } from '../utils/unsaved-guard.js?v=1.8.223';
+import { resolveUserDisplay, getRoleTitle, loadUsersDirectory } from '../services/user-directory.service.js?v=1.8.223';
+import { compressTo100KB, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.223';
+import { getStudentPhotoSrc, getStudentDocRecord, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.223';
+import { todayISO } from '../utils/session-rules.js?v=1.8.223';
+import { getSelectedSessionId, getCachedSessions, loadSessions } from '../core/sessions.js?v=1.8.223';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.223';
 import {
   fetchStudentPayments,
   recordPaymentTx,
@@ -39,8 +39,8 @@ import {
   getExamFeeEligibility,
   hasExamPaymentRecord,
   isExamFeePaid
-} from '../services/payment.service.js?v=1.8.222';
-import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.222';
+} from '../services/payment.service.js?v=1.8.223';
+import { courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.223';
 import {
   isBreakOverdueReturn,
   formatBreakStatusText,
@@ -56,14 +56,14 @@ import {
   sumExtraItemsTotal,
   formatExtraItemsSummary,
   buildKidsCourseHistory
-} from '../utils/school-billing.js?v=1.8.222';
-import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.222';
+} from '../utils/school-billing.js?v=1.8.223';
+import { formatKidsLateFineRuleText } from '../utils/kids-billing-rules.js?v=1.8.223';
 import {
   openKidsStartBreakModal,
   openKidsResumeBreakModal,
   openKidsUpgradePackageModal
-} from '../utils/school-break-modals.js?v=1.8.222';
-import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.222';
+} from '../utils/school-break-modals.js?v=1.8.223';
+import { firstMonthlyMonth } from '../utils/school-receipt.js?v=1.8.223';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -74,7 +74,7 @@ import {
   patchYouthStudentInWarmCaches,
   isCacheStale,
   scheduleDelayedSkeleton
-} from '../services/report.service.js?v=1.8.222';
+} from '../services/report.service.js?v=1.8.223';
 
 const COL = 'students';
 
@@ -3792,20 +3792,34 @@ async function renderKidsPaymentsTab() {
     const histModel = getCourseHistoryModel();
     const filterWrap = $('sp-kids-course-filter-wrap');
     const filterSel = $('sp-kids-course-filter');
+    const filterUiHost = $('sp-kids-course-filter-ui');
     if (filterWrap && filterSel) {
       if ((histModel.previous || []).length > 0) {
         filterWrap.hidden = false;
         const opts = [
-          { value: 'all', label: `All courses (${bills.length})` },
-          { value: 'current', label: `Current: ${histModel.current?.courseName || 'Active'} (${histModel.current?.bills?.length || 0})` },
+          { value: 'all', label: `All courses (${bills.length})`, icon: 'layers' },
+          { value: 'current', label: `Current: ${histModel.current?.courseName || 'Active'} (${histModel.current?.bills?.length || 0})`, icon: 'book-open' },
           ...(histModel.previous || []).map((p) => ({
             value: p.key,
-            label: `Previous: ${p.courseName || 'Prior'} (${p.bills?.length || 0})`
+            label: `Previous: ${p.courseName || 'Prior'} (${p.bills?.length || 0})`,
+            icon: 'history'
           }))
         ];
         if (!opts.some((o) => o.value === selectedCourseHistoryFilter)) selectedCourseHistoryFilter = 'all';
         filterSel.innerHTML = opts.map((o) => `<option value="${o.value.replace(/"/g, '&quot;')}">${o.label.replace(/</g, '&lt;')}</option>`).join('');
         filterSel.value = selectedCourseHistoryFilter;
+        if (filterUiHost) {
+          createSelect(filterUiHost, {
+            options: opts,
+            value: selectedCourseHistoryFilter,
+            ariaLabel: 'Filter payment history by course',
+            onChange: (val) => {
+              selectedCourseHistoryFilter = val || 'all';
+              filterSel.value = selectedCourseHistoryFilter;
+              renderKidsPaymentsTab();
+            }
+          });
+        }
         filterSel.onchange = () => {
           selectedCourseHistoryFilter = filterSel.value || 'all';
           renderKidsPaymentsTab();

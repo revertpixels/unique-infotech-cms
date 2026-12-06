@@ -15,15 +15,15 @@ import {
   arrayUnion,
   addDoc
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
-import { showToast } from '../components/toast.js?v=1.8.222';
-import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.222';
-import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.222';
-import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.222';
-import { createSelect } from '../components/ui-select.js?v=1.8.222';
-import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.222';
-import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.222';
-import { openMenu } from '../components/ui-menu.js?v=1.8.222';
-import { confirmDialog } from '../components/ui-confirm.js?v=1.8.222';
+import { showToast } from '../components/toast.js?v=1.8.223';
+import { registerDirty, confirmLeave, clearDirty } from '../utils/unsaved-guard.js?v=1.8.223';
+import { buildStats, buildToolbar, renderEmptyTableState } from '../components/list-page.js?v=1.8.223';
+import { renderPagination, PAGINATION_PAGE_SIZE } from '../components/pagination.js?v=1.8.223';
+import { createSelect } from '../components/ui-select.js?v=1.8.223';
+import { createDateRangeFilter } from '../components/date-range-control.js?v=1.8.223';
+import { createBranchBatchFilter } from '../components/branch-batch-filter.js?v=1.8.223';
+import { openMenu } from '../components/ui-menu.js?v=1.8.223';
+import { confirmDialog } from '../components/ui-confirm.js?v=1.8.223';
 import {
   openStudentActionModal,
   smAlert,
@@ -35,23 +35,23 @@ import {
   smHelp,
   smNote,
   smButtons
-} from '../components/student-action-modal.js?v=1.8.222';
-import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.222';
-import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.222';
+} from '../components/student-action-modal.js?v=1.8.223';
+import { createDatePicker } from '../components/ui-datepicker.js?v=1.8.223';
+import { getSelectedSessionId, getSelectedSession, getCachedSessions, loadSessions, hasFreshSessionsCache, todayISO } from '../core/sessions.js?v=1.8.223';
 import {
   scrollElementBelowTopbar,
   focusFirstFormField,
   cancelPendingScroll,
   markRouteScrollHandled
-} from '../utils/dom-scroll.js?v=1.8.222';
-import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.222';
-import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.222';
-import { formatCourseOption, formatCourseCell, formatBranchOption, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.222';
-import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.222';
-import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.222';
-import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.222';
-import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.222';
-import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.222';
+} from '../utils/dom-scroll.js?v=1.8.223';
+import { firstInstallmentOf, admissionState, sessionLabel, installmentSchedule, batchAllowsCourse, batchCourseLabel, isCourseActive } from '../utils/session-rules.js?v=1.8.223';
+import { formatINR, formatDateIN, formatPersonName, formatGenderDisplay, initials } from '../utils/formatter.js?v=1.8.223';
+import { formatCourseOption, formatCourseCell, formatBranchOption, formatBatchOption, formatBatchCell } from '../utils/entity-labels.js?v=1.8.223';
+import { validatePhone, validateEmail, validateDOB, validateName, validateRequired } from '../utils/validator.js?v=1.8.223';
+import { listStudentsRaw, checkDuplicatePhone, readStudentId, readReceiptNo, writeCounter, createStudentWithDocs, updateStudentWithDocs, updateStudent, deleteStudent } from '../services/admission.service.js?v=1.8.223';
+import { feeTotal, courseFeeOf, discountOf } from '../utils/fees.js?v=1.8.223';
+import { compressTo100KB, readAsDataURL, blobToDataURL, isImageFile, formatBytes } from '../utils/image-compress.js?v=1.8.223';
+import { fetchStudentPayments, calculateStudentFinancials, buildReceiptMenuItems } from '../services/payment.service.js?v=1.8.223';
 import {
   ensureReferenceData,
   getCachedReferenceData,
@@ -62,16 +62,16 @@ import {
   scheduleDelayedSkeleton,
   loadStudentPhotos,
   getCachedStudentPhoto
-} from '../services/report.service.js?v=1.8.222';
+} from '../services/report.service.js?v=1.8.223';
 import {
   openDeleteStudentsModal,
   getStudentDueAmount,
   createStudentSelectionController
-} from '../utils/student-cleanup.js?v=1.8.222';
-import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.222';
-import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.222';
-import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.222';
-import { APP_CACHE } from '../core/app.js?v=1.8.222';
+} from '../utils/student-cleanup.js?v=1.8.223';
+import { getStudentPhotoSrc, getStudentDocSrc, getStudentDocMime } from '../utils/student-media.js?v=1.8.223';
+import { playPaymentSuccessSound } from '../utils/sound.js?v=1.8.223';
+import { openPaymentPopup } from '../components/payment-popup.js?v=1.8.223';
+import { APP_CACHE } from '../core/app.js?v=1.8.223';
 
 const COL = 'students';
 
